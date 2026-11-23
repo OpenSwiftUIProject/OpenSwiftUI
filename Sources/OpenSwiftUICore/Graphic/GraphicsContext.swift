@@ -8,11 +8,6 @@
 public import OpenCoreGraphicsShims
 package import OpenRenderBoxShims
 
-package enum PathDrawingStyle {
-    case fill(FillStyle)
-    case stroke(StrokeStyle)
-}
-
 // MARK: - GraphicsContext [WIP]
 
 /// An immediate mode drawing destination, and its current state.
