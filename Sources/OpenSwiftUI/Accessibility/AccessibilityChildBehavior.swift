@@ -17,6 +17,51 @@ import OpenSwiftUICore
 public struct AccessibilityChildBehavior: Hashable {
     var modifier: AnyAccessibilityViewModifier
 
+    public func hash(into hasher: inout Hasher) {
+        modifier.hash(into: &hasher)
+    }
+
+    public static func == (lhs: AccessibilityChildBehavior, rhs: AccessibilityChildBehavior) -> Bool {
+        lhs.modifier.isEqual(to: rhs.modifier)
+    }
+}
+
+@available(*, unavailable)
+extension AccessibilityChildBehavior: Sendable {}
+
+// MARK: - View + accessibilityElement
+
+extension View {
+    nonisolated func _accessibilityElement(children: AccessibilityChildBehavior) -> ModifiedContent<Self, AccessibilityAttachmentModifier> {
+        modifier(AccessibilityAttachmentModifier(
+            storage: MutableBox(.properties(AccessibilityProperties(reserving: 4))),
+            behavior: children
+        ))
+    }
+
+    /// Creates a new accessibility element, or modifies the
+    /// ``AccessibilityChildBehavior`` of the existing accessibility element.
+    ///
+    /// See also:
+    /// - ``AccessibilityChildBehavior/ignore``
+    /// - ``AccessibilityChildBehavior/combine``
+    /// - ``AccessibilityChildBehavior/contain``
+    ///
+    /// - Parameters:
+    ///     -   children: The behavior to use when creating or
+    ///     transforming an accessibility element.
+    ///     The default is ``AccessibilityChildBehavior/ignore``
+    @available(OpenSwiftUI_v1_0, *)
+    nonisolated public func accessibilityElement(children: AccessibilityChildBehavior = .ignore) -> some View {
+        modifier(AccessibilityContainerModifier(behavior: children))
+    }
+}
+
+// MARK: - AccessibilityChildBehavior + Type
+
+@available(OpenSwiftUI_v1_0, *)
+extension AccessibilityChildBehavior {
+
     /// Any child accessibility elements become hidden.
     ///
     /// Use this behavior when you want a view represented by
@@ -197,14 +242,6 @@ public struct AccessibilityChildBehavior: Hashable {
         properties.uiKitBridgedInteraction = nil
         #endif
         return properties
-    }
-
-    public func hash(into hasher: inout Hasher) {
-        modifier.hash(into: &hasher)
-    }
-
-    public static func == (lhs: AccessibilityChildBehavior, rhs: AccessibilityChildBehavior) -> Bool {
-        lhs.modifier.isEqual(to: rhs.modifier)
     }
 
     // MARK: - AccessibilityChildBehaviorProvider Types [TBA]
@@ -415,9 +452,6 @@ public struct AccessibilityChildBehavior: Hashable {
     }
 }
 
-@available(*, unavailable)
-extension AccessibilityChildBehavior: Sendable {}
-
 // MARK: - View + AccessibilityChildBehavior
 
 extension View {
@@ -430,12 +464,9 @@ extension View {
                 provider: AccessibilityChildBehavior.Combine(options: options)
             )
         )
-        return modifier(AccessibilityAttachmentModifier(
-            storage: MutableBox(.properties(AccessibilityProperties(reserving: 4))),
-            behavior: behavior
-        ))
-        .update(AccessibilityProperties.TraitsKey.self, combining: .init(removing: ignoredTraits))
-        .update(AccessibilityProperties.VisibilityKey.self, combining: .init(adding: .childrenIgnored))
+        return _accessibilityElement(children: behavior)
+            .accessibilityRemoveTraits(ignoredTraits)
+            .update(AccessibilityProperties.VisibilityKey.self, combining: .init(adding: .childrenIgnored))
     }
 }
 

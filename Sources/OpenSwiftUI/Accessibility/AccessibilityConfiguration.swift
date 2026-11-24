@@ -319,6 +319,19 @@ struct AccessibilityGroupBoxContentModifier<Content: View>: AccessibilityConfigu
     }
 }
 
+#if os(macOS)
+// MARK: - AccessibilityRadioGroupModifier
+
+struct AccessibilityRadioGroupModifier<Content>: AccessibilityConfigurationModifier where Content: View {
+    func body(content: Content) -> some View {
+        content
+            .accessibilityAddTraits(.isRadioButton)
+            ._accessibilityElement(children: .contain)
+            .accessibilityAddTraits(.isRadioGroup)
+    }
+}
+#endif
+
 // TODO: AccessibilityDisclosureModifier
 // TODO: AccessibilityTableCellModifier
 // TODO: AccessibilityListCoreCellModifier

@@ -336,21 +336,11 @@ private struct AccessibilityControlStyle<Label>: View where Label: View {
     var label: Label
 
     var body: some View {
-        // FIXME: accessibilityRemoveTraits
-        var labelProperties = AccessibilityProperties()
-        labelProperties.traits[.isLabel] = false
-        var controlProperties = AccessibilityProperties(reserving: 4)
-        controlProperties.traits[.isImage] = false
-        controlProperties.traits[.isStaticText] = false
-        controlProperties.visibility[.childrenIgnored] = true
-        return Color.clear
+        Color.clear
             .overlay { label }
-            .modifier(AccessibilityAttachmentModifier(labelProperties))
+            .accessibilityRemoveTraits(.isLabel)
             .accessibilityIgnoreViewResponders()
-            .modifier(AccessibilityAttachmentModifier(
-                storage: MutableBox(.properties(controlProperties)),
-                behavior: .combine
-            ))
+            .accessibilityCombinedElement(options: [], ignoredTraits: [.isImage, .isStaticText])
     }
 }
 
