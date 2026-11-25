@@ -66,7 +66,7 @@ public struct Link<Label>: View where Label: View {
         #if os(macOS)
         .modifier(
             PrimitiveButtonStyleContainerModifier(style: LinkButtonStyle())
-                .requiring(ButtonStylePredicate<DefaultButtonStyle>.self)
+                .requiring(buttonStyle: .automatic)
         )
         #endif
     }
@@ -137,7 +137,7 @@ extension Link: ConditionallyArchivableView {
             }
             .modifier(
                 ButtonStyleModifier(style: WidgetLinkButtonStyle())
-                    .requiring(ButtonStylePredicate<DefaultButtonStyle>.self)
+                    .requiring(buttonStyle: .automatic)
             )
         } else: {
             label

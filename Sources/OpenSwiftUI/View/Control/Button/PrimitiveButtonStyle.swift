@@ -186,6 +186,14 @@ struct ButtonStylePredicate<Style>: ViewInputPredicate where Style: PrimitiveBut
     }
 }
 
+// MARK: - ViewModifier + requiring(buttonStyle:)
+
+extension ViewModifier {
+    func requiring<S>(buttonStyle: S) -> some ViewModifier where S: PrimitiveButtonStyle {
+        requiring(ButtonStylePredicate<S>.self)
+    }
+}
+
 // MARK: - ButtonStyleModifier
 
 struct ButtonStyleModifier<Style>: StyleModifier where Style: PrimitiveButtonStyle {

@@ -242,12 +242,6 @@ struct AppKitMenuConfiguration {
     }
 }
 
-extension ViewModifier {
-    func requiring<S>(buttonStyle: S) -> some ViewModifier where S: PrimitiveButtonStyle {
-        requiring(ButtonStylePredicate<S>.self)
-    }
-}
-
 extension View {
     func platformItemChildren<Children>(
         systemItem: PlatformItemList.Item.SystemItem?,
