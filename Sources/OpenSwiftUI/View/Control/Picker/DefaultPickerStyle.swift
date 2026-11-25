@@ -71,7 +71,7 @@ public struct DefaultPickerStyle: PickerStyle {
             ResolvedPicker(configuration: base.configuration)
                 .pickerStyle(ToolbarPickerStyle(), in: .toolbar)
                 .pickerStyle(MenuPickerStyle(), in: .menu)
-                .pickerStyle(MenuPickerStyle(), idiom: .mac)
+                .pickerStyle(MenuPickerStyle(), if: InterfaceIdiomPredicate<MacInterfaceIdiom>.self)
             #elseif os(iOS) || os(visionOS)
             ResolvedPicker(configuration: base.configuration)
                 .pickerStyle(ListMenuPickerStyle(), in: .hostingConfiguration)
