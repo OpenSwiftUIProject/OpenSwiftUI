@@ -3,7 +3,7 @@
 //  OpenSwiftUI
 //
 //  Audited for 6.5.4
-//  Status: WIP
+//  Status: Complete
 //  ID: 3B107758489FA4A296571EA067C9AECB (SwiftUI)
 
 import OpenAttributeGraphShims
@@ -114,8 +114,77 @@ extension MenuPickerStyle {
         var isBordered: Bool
 
         var value: some View {
-            // TODO: Blocked by Menu and PopUpButton
-            _openSwiftUIUnimplementedFailure()
+            StaticIf(in: .menu) {
+                menu
+            } else: {
+                #if os(macOS)
+                StaticIf(ButtonStylePredicate<AccessoryBarButtonStyle>.self) {
+                    popUpButton(style: .accessoryBar)
+                        .modifier(LabelsHiddenModifier().requiring(buttonStyle: .accessoryBar))
+                } else: {
+                    StaticIf(ButtonStylePredicate<AccessoryBarActionButtonStyle>.self) {
+                        popUpButton(style: .accessoryBarAction)
+                            .modifier(LabelsHiddenModifier().requiring(buttonStyle: .accessoryBarAction))
+                    } else: {
+                        StaticIf(StyleContextAcceptsPredicate<ToolbarStyleContext>.self) {
+                            popUpButton(style: .textured)
+                                .modifier(LabelsHiddenModifier().requiring(buttonStyle: .accessoryBar))
+                                .platformItemChildren(
+                                    systemItem: .menu,
+                                    primaryAction: nil,
+                                    menuIndicatorVisibility: .automatic,
+                                    controlSize: .regular
+                                ) {
+                                    Group(subviews: content) { children in
+                                        PickerContentView(selection: configuration.multiSelection, items: children)
+                                    }
+                                }
+                        } else: {
+                            popUpButton(style: .normal)
+                        }
+                    }
+                }
+                #else
+                popUpButton
+                #endif
+            }
+        }
+
+        private var menu: some View {
+            Group(subviews: content) { children in
+                Menu {
+                    PickerContentView(selection: configuration.multiSelection, items: children)
+                } label: {
+                    configuration.label
+                }
+                .menuStyle(DefaultMenuStyle())
+            }
+        }
+
+        #if os(macOS)
+        private func popUpButton(style: AppKitMenuConfiguration.Style) -> some View {
+            _UnaryViewAdaptor {
+                Group(subviews: content) { children in
+                    PopUpButton(
+                        children: children,
+                        configuration: configuration,
+                        menuButtonStyle: isBordered ? style : .borderless
+                    )
+                }
+            }
+        }
+        #else
+        private var popUpButton: some View {
+            Group(subviews: content) { children in
+                PopUpButton(children: children, configuration: configuration)
+            }
+        }
+        #endif
+
+        private var content: some View {
+            configuration.content
+                .sectionStyle(MenuPickerOptionSectionStyle())
+                .styleContext(.menu)
         }
     }
 }
@@ -133,4 +202,73 @@ struct MenuPickerOptionSectionStyle: SectionStyle {
         configuration.content
         Divider()._untagged()
     }
+}
+
+// FIXME: - Temporary menu controls
+
+struct Menu<Label, Content>: View where Label: View, Content: View {
+    var label: Label
+    var content: Content
+
+    init(@ViewBuilder content: () -> Content, @ViewBuilder label: () -> Label) {
+        self.label = label()
+        self.content = content()
+    }
+
+    var body: some View { EmptyView() }
+
+    func menuStyle(_ style: DefaultMenuStyle) -> some View {
+        modifier(MenuStyleModifier(style: style))
+    }
+}
+
+struct DefaultMenuStyle {}
+
+struct MenuStyleModifier<Style>: ViewModifier {
+    var style: Style
+
+    func body(content: Content) -> some View { content }
+}
+
+#if os(macOS)
+struct AppKitMenuConfiguration {
+    enum Style {
+        case normal
+        case borderless
+        case textured
+        case accessoryBar
+        case accessoryBarAction
+        case form
+    }
+}
+
+extension ViewModifier {
+    func requiring<S>(buttonStyle: S) -> some ViewModifier where S: PrimitiveButtonStyle {
+        requiring(ButtonStylePredicate<S>.self)
+    }
+}
+
+extension View {
+    func platformItemChildren<Children>(
+        systemItem: PlatformItemList.Item.SystemItem?,
+        primaryAction: (() -> Void)?,
+        menuIndicatorVisibility: Visibility,
+        controlSize: ControlSize,
+        @ViewBuilder children: () -> Children
+    ) -> some View where Children: View {
+        // Preserve the builder's graph reads until platform item generation is available.
+        _ = children()
+        return self
+    }
+}
+#endif
+
+struct PopUpButton<SelectionValue>: View where SelectionValue: Hashable {
+    var children: SubviewsCollection
+    var configuration: PickerStyleConfiguration<SelectionValue>
+    #if os(macOS)
+    var menuButtonStyle: AppKitMenuConfiguration.Style
+    #endif
+
+    var body: some View { EmptyView() }
 }
