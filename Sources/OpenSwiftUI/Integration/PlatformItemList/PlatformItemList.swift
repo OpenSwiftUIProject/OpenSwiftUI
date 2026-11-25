@@ -13,6 +13,15 @@ import OpenAttributeGraphShims
 import OpenSwiftUICore
 
 extension View {
+    func platformItemSystemType(_ type: PlatformItemList.Item.SystemItem?) -> some View {
+        transformPlatformItemList(LayoutPlatformItemListFlags.self) { list in
+            guard let type else { return }
+            for index in list.items.indices {
+                list.items[index].systemItem = type
+            }
+        }
+    }
+
     func platformItemToggleState(_ state: ToggleState) -> some View {
         transformPlatformItemList(LayoutPlatformItemListFlags.self) { list in
             for index in list.items.indices {
