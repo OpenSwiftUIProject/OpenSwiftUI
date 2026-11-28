@@ -109,6 +109,7 @@ extension BorderlessMenuPickerStyle: Sendable {}
 // MARK: - MenuPickerStyle.Body
 
 extension MenuPickerStyle {
+    // Construct subview groups in this module to avoid a generic copy failure with static linking in Swift 6.3.3.
     struct Body<SelectionValue>: Rule where SelectionValue: Hashable {
         @Attribute var configuration: PickerStyleConfiguration<SelectionValue>
         var isBordered: Bool
@@ -135,8 +136,10 @@ extension MenuPickerStyle {
                                     menuIndicatorVisibility: .automatic,
                                     controlSize: .regular
                                 ) {
-                                    Group(subviews: content) { children in
-                                        PickerContentView(selection: configuration.multiSelection, items: children)
+                                    Group {
+                                        GroupElementsOfContent(subviews: content) { children in
+                                            PickerContentView(selection: configuration.multiSelection, items: children)
+                                        }
                                     }
                                 }
                         } else: {
@@ -151,32 +154,38 @@ extension MenuPickerStyle {
         }
 
         private var menu: some View {
-            Group(subviews: content) { children in
-                Menu {
-                    PickerContentView(selection: configuration.multiSelection, items: children)
-                } label: {
-                    configuration.label
+            Group {
+                GroupElementsOfContent(subviews: content) { children in
+                    Menu {
+                        PickerContentView(selection: configuration.multiSelection, items: children)
+                    } label: {
+                        configuration.label
+                    }
+                    .menuStyle(DefaultMenuStyle())
                 }
-                .menuStyle(DefaultMenuStyle())
             }
         }
 
         #if os(macOS)
         private func popUpButton(style: AppKitMenuConfiguration.Style) -> some View {
             _UnaryViewAdaptor {
-                Group(subviews: content) { children in
-                    PopUpButton(
-                        children: children,
-                        configuration: configuration,
-                        menuButtonStyle: isBordered ? style : .borderless
-                    )
+                Group {
+                    GroupElementsOfContent(subviews: content) { children in
+                        PopUpButton(
+                            children: children,
+                            configuration: configuration,
+                            menuButtonStyle: isBordered ? style : .borderless
+                        )
+                    }
                 }
             }
         }
         #else
         private var popUpButton: some View {
-            Group(subviews: content) { children in
-                PopUpButton(children: children, configuration: configuration)
+            Group {
+                GroupElementsOfContent(subviews: content) { children in
+                    PopUpButton(children: children, configuration: configuration)
+                }
             }
         }
         #endif
@@ -206,17 +215,7 @@ struct MenuPickerOptionSectionStyle: SectionStyle {
 
 // FIXME: - Temporary menu controls
 
-struct Menu<Label, Content>: View where Label: View, Content: View {
-    var label: Label
-    var content: Content
-
-    init(@ViewBuilder content: () -> Content, @ViewBuilder label: () -> Label) {
-        self.label = label()
-        self.content = content()
-    }
-
-    var body: some View { EmptyView() }
-
+extension Menu {
     func menuStyle(_ style: DefaultMenuStyle) -> some View {
         modifier(MenuStyleModifier(style: style))
     }
@@ -242,19 +241,6 @@ struct AppKitMenuConfiguration {
     }
 }
 
-extension View {
-    func platformItemChildren<Children>(
-        systemItem: PlatformItemList.Item.SystemItem?,
-        primaryAction: (() -> Void)?,
-        menuIndicatorVisibility: Visibility,
-        controlSize: ControlSize,
-        @ViewBuilder children: () -> Children
-    ) -> some View where Children: View {
-        // Preserve the builder's graph reads until platform item generation is available.
-        _ = children()
-        return self
-    }
-}
 #endif
 
 struct PopUpButton<SelectionValue>: View where SelectionValue: Hashable {
