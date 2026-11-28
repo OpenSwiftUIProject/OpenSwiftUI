@@ -24,7 +24,6 @@ struct MatchedGeometryEffectUITests {
         }
         openSwiftUIAssertAnimationSnapshot(
             of: ContentView(),
-            precision: 0.98, // FIXME: Text and button rendering differ in the middle frame
             size: CGSize(width: 300, height: 150)
         )
     }
@@ -42,7 +41,6 @@ struct MatchedGeometryEffectUITests {
         }
         openSwiftUIAssertAnimationSnapshot(
             of: ContentView(),
-            precision: 0.98, // FIXME: Text and button rendering differ in the middle frame
             size: CGSize(width: 300, height: 150)
         )
     }
