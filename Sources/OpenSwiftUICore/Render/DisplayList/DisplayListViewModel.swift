@@ -54,7 +54,7 @@ extension DisplayList.ViewUpdater {
                 }
             }
             if !requirements.contains(.inheritedView),
-               state.transform != .identity,
+               !state.transform.isTranslation,
                !item.canMergeWithTransform {
                 requirements.insert(.inheritedView)
             }
