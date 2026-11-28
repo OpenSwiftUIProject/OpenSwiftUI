@@ -19,17 +19,24 @@
 #endif
 
 // NOTE:
-// On macOS, UIKit is not imported. For Mac Catalyst support (system == UIKit),
-// we declare the needed UIImage selectors here so they can be called on id.
+// On macOS, UIKit is not imported. Describe the needed UIImage selectors on a
+// local protocol for non-AppKit system paths without adding them to NSObject.
 #if OPENSWIFTUI_TARGET_OS_OSX
-@interface NSObject (OpenSwiftUICorePlatformImage_UIImage)
-- (instancetype)initWithCGImage:(CGImageRef)cgImage scale:(CGFloat)scale orientation:(NSInteger)orientation; // UIImage
-- (NSInteger)renderingMode; // UIImage
-- (id)imageWithRenderingMode:(NSInteger)renderingMode; // UIImage
-- (CGFloat)baselineOffsetFromBottom; // UIImage
-- (id)imageWithBaselineOffsetFromBottom:(CGFloat)offset; // UIImage
-- (CGImageRef)CGImage; // UIImage
-- (NSInteger)imageOrientation; // UIImage
+typedef NS_ENUM(NSInteger, UIImageRenderingMode) {
+    UIImageRenderingModeAutomatic,
+    UIImageRenderingModeAlwaysOriginal,
+    UIImageRenderingModeAlwaysTemplate,
+};
+
+@protocol OpenSwiftUICorePlatformUIImage <NSObject>
+@property (nonatomic, readonly) UIImageRenderingMode renderingMode;
+@property (nonatomic, readonly) CGFloat baselineOffsetFromBottom;
+@property (nullable, nonatomic, readonly) CGImageRef CGImage;
+@property (nonatomic, readonly) CGFloat scale;
+@property (nonatomic, readonly) NSInteger imageOrientation;
+- (instancetype)initWithCGImage:(CGImageRef)cgImage scale:(CGFloat)scale orientation:(NSInteger)orientation;
+- (id<OpenSwiftUICorePlatformUIImage>)imageWithRenderingMode:(UIImageRenderingMode)renderingMode;
+- (id<OpenSwiftUICorePlatformUIImage>)imageWithBaselineOffsetFromBottom:(CGFloat)offset;
 @end
 #endif
 
@@ -41,7 +48,6 @@ Class _Nullable _OpenSwiftUICorePlatformImageClass(OpenSwiftUICoreSystem system)
         #if OPENSWIFTUI_TARGET_OS_IOS || OPENSWIFTUI_TARGET_OS_VISION
         Class class = NSClassFromString(@"UIImage");
         #elif OPENSWIFTUI_TARGET_OS_OSX
-        // [Q]: Should we check the system here to lookup UIImage for non AppKit system?
         Class class = NSClassFromString(@"NSImage");
         #else
         Class class = nil;
@@ -63,14 +69,14 @@ NSObject* _OpenSwiftUICorePlatformImageMakeKitImage(OpenSwiftUICoreSystem system
         NSImage *kitImage = [[imageClass alloc] initWithCGImage:cgImage size:size];
         return kitImage;
     } else {
-        id kitImage = [[imageClass alloc] initWithCGImage:cgImage scale:scale orientation:orientation];
-        if ([kitImage renderingMode] == 2 /* UIImageRenderingModeAlwaysTemplate */) {
-            kitImage = [kitImage imageWithRenderingMode:2 /* UIImageRenderingModeAlwaysTemplate */];
+        id<OpenSwiftUICorePlatformUIImage> kitImage = [(id<OpenSwiftUICorePlatformUIImage>)[imageClass alloc] initWithCGImage:cgImage scale:scale orientation:orientation];
+        if (kitImage.renderingMode == UIImageRenderingModeAlwaysTemplate) {
+            kitImage = [kitImage imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
         }
-        if ([kitImage baselineOffsetFromBottom] > 0.0) {
-            kitImage = [kitImage imageWithBaselineOffsetFromBottom:[kitImage baselineOffsetFromBottom]];
+        if (kitImage.baselineOffsetFromBottom > 0.0) {
+            kitImage = [kitImage imageWithBaselineOffsetFromBottom:kitImage.baselineOffsetFromBottom];
         }
-        return kitImage;
+        return (NSObject *)kitImage;
     }
     #else
     UIImage *kitImage = [[imageClass alloc] initWithCGImage:cgImage scale:scale orientation:orientation];
@@ -89,7 +95,7 @@ BOOL _OpenSwiftUICorePlatformImageIsTemplate(OpenSwiftUICoreSystem system, id ki
     if (system == OpenSwiftUICoreSystemAppKit) {
         return NO;
     } else {
-        return [kitImage renderingMode] == 2 /* UIImageRenderingModeAlwaysTemplate */;
+        return [(id<OpenSwiftUICorePlatformUIImage>)kitImage renderingMode] == UIImageRenderingModeAlwaysTemplate;
     }
     #else
     return [(UIImage *)kitImage renderingMode] == UIImageRenderingModeAlwaysTemplate;
@@ -102,9 +108,9 @@ CGImageRef _OpenSwiftUICorePlatformImageGetCGImage(OpenSwiftUICoreSystem system,
     }
     #if OPENSWIFTUI_TARGET_OS_OSX
     if (system == OpenSwiftUICoreSystemAppKit) {
-        return [kitImage CGImageForProposedRect:nil context:nil hints:nil];
+        return [(NSImage *)kitImage CGImageForProposedRect:nil context:nil hints:nil];
     } else {
-        return [kitImage CGImage];
+        return [(id<OpenSwiftUICorePlatformUIImage>)kitImage CGImage];
     }
     #else
     return [(UIImage *)kitImage CGImage];
@@ -127,7 +133,7 @@ CGFloat _OpenSwiftUICorePlatformImageGetScale(OpenSwiftUICoreSystem system, id k
         CGFloat scale = kitImageWidth / cgImageWidth;
         return scale;
     } else {
-        return [kitImage scale];
+        return [(id<OpenSwiftUICorePlatformUIImage>)kitImage scale];
     }
     #else
     return [(UIImage *)kitImage scale];
@@ -139,7 +145,7 @@ uint8_t _OpenSwiftUICorePlatformImageGetImageOrientation(OpenSwiftUICoreSystem s
     if (system == OpenSwiftUICoreSystemAppKit) {
         return 0;
     } else {
-        return (uint8_t)[kitImage imageOrientation];
+        return (uint8_t)[(id<OpenSwiftUICorePlatformUIImage>)kitImage imageOrientation];
     }
     #else
     return [(UIImage *)kitImage imageOrientation];
@@ -151,7 +157,7 @@ CGFloat _OpenSwiftUICorePlatformImageGetBaselineOffsetFromBottom(OpenSwiftUICore
     if (system == OpenSwiftUICoreSystemAppKit) {
         return [(NSImage *)kitImage alignmentRect].origin.y;
     } else {
-        return [kitImage baselineOffsetFromBottom];
+        return [(id<OpenSwiftUICorePlatformUIImage>)kitImage baselineOffsetFromBottom];
     }
     #else
     return [(UIImage *)kitImage baselineOffsetFromBottom];
