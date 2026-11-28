@@ -1,5 +1,5 @@
 {
-  "originHash" : "e01d125d0fdc742144792e760800e1e19403cc6af8bb07b7711dba73afdaffde",
+  "originHash" : "49774deb0eea6df28b2da53180899b38786b8ce3d505629393d7651f0244dd69",
   "pins" : [
     {
       "identity" : "darwinprivateframeworks",
@@ -67,7 +67,7 @@
     {
       "identity" : "symbollocator",
       "kind" : "remoteSourceControl",
-      "location" : "https://github.com/OpenSwiftUIProject/SymbolLocator",
+      "location" : "https://github.com/OpenSwiftUIProject/SymbolLocator.git",
       "state" : {
         "revision" : "546053c03f282df1a8270853da6692e1b078be09",
         "version" : "0.2.1"
