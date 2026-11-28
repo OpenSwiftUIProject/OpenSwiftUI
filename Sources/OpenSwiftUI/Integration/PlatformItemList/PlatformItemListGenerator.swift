@@ -10,6 +10,28 @@ import OpenAttributeGraphShims
 @_spi(ForOpenSwiftUIOnly)
 import OpenSwiftUICore
 
+// MARK: - PlatformItemCollection
+
+struct PlatformItemCollection: RandomAccessCollection {
+    private enum Storage {
+        case attribute(WeakAttribute<PlatformItemList>)
+        case list(PlatformItemList)
+    }
+
+    private var storage: Storage
+
+    private var items: [PlatformItemList.Item] {
+        switch storage {
+        case let .attribute(attribute): attribute.wrappedValue?.items ?? []
+        case let .list(list): list.items
+        }
+    }
+
+    var startIndex: Int { 0 }
+    var endIndex: Int { items.endIndex }
+    subscript(index: Int) -> PlatformItemList.Item { items[index] }
+}
+
 // MARK: - PlatformItemListGenerator
 
 struct PlatformItemListGenerator<Flags, Content>: StatefulRule where Flags: PlatformItemListFlags, Content: View {
