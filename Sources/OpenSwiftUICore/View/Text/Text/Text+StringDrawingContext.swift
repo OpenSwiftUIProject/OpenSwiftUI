@@ -586,5 +586,9 @@ extension ResolvedStyledText {
     }
 
     // FIXME
-    package class TextLayoutManager: ResolvedStyledText {}
+    package class TextLayoutManager: ResolvedStyledText {
+        override package var majorAxis: Axis {
+            layoutProperties.writingMode == .horizontalTopToBottom ? .vertical : .horizontal
+        }
+    }
 }
