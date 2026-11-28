@@ -185,7 +185,13 @@ extension FocusStore {
         var focusScopes: [Namespace.ID]
         private var target: Target
 
-        private enum Target {
+        // FIXME: Restore `private` once we adopt a Swift 6.5+ toolchain.
+        // A Swift IRGen bug (fixed in swiftlang/swift#90634, Swift 6.5) emits
+        // mismatched `linkonce_odr` outlined value-witness signatures across
+        // files under incremental Debug builds when a generic struct contains
+        // a `private`/`fileprivate` nested type, causing memory corruption and
+        // random crashes at runtime.
+        /* private */ enum Target {
             case focusResponder(WeakBox<ViewResponder>, WeakBox<FocusBridge>)
             case searchField(Binding<SearchFieldState>)
         }
