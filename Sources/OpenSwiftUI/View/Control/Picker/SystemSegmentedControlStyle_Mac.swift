@@ -102,7 +102,7 @@ private struct SystemSegmentedControl: NSViewRepresentable {
         control.segmentCount = items.count
         control.trackingMode = .selectOne
         control.target = context.coordinator
-        control.segmentDistribution = .fit
+        control.segmentDistribution = .fillEqually
         control.autoresizingMask = [.width]
         control.action = #selector(SegmentedControlCoordinator.selectionChanged(_:))
         return control
