@@ -265,6 +265,9 @@ struct PlatformItem {
 
         struct Options: OptionSet {
             let rawValue: Int
+
+            static let _1 = Options(rawValue: 1 << 0)
+            static let _2 = Options(rawValue: 1 << 2)
         }
     }
 
