@@ -163,9 +163,52 @@ private struct PlatformItemChildrenModifier<Children: View>: PrimitiveViewModifi
 }
 #endif
 
-// MARK: - PlatformItemLabelView [WIP]
+// MARK: - PlatformItemListContentModifier
 
-private struct PlatformItemLabelView<Flags, Label, Content>: View where Flags: PlatformItemListFlags, Label: View, Content: View {
+struct PlatformItemListContentModifier: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .frame(width: 0, height: 0)
+            .modifier(HiddenModifierAllowingPlatformItemList())
+    }
+}
+
+// MARK: - PlatformItemListGeneratingViewModifier
+
+private struct PlatformItemListGeneratingViewModifier<Flags, Content>: PrimitiveViewModifier, MultiViewModifier
+    where Flags: PlatformItemListFlags, Content: View {
+    var secondaryView: Content
+
+    nonisolated static func _makeView(
+        modifier: _GraphValue<Self>,
+        inputs: _ViewInputs,
+        body: @escaping (_Graph, _ViewInputs) -> _ViewOutputs
+    ) -> _ViewOutputs {
+        var primaryInputs = inputs
+        primaryInputs.base.pushStableIndex(0)
+        var outputs = body(_Graph(), primaryInputs)
+        guard inputs.preferences.requiresPlatformItemList,
+              inputs.platformItemListFlags.contains(Flags.flags) else {
+            return outputs
+        }
+        let secondaryView = modifier[offset: { .of(&$0.secondaryView) }]
+        var secondaryInputs = inputs.withoutGeometryDependencies
+        secondaryInputs.base.pushStableIndex(1)
+        secondaryInputs.preferences.remove(AccessibilityNodesKey.self)
+        let secondaryOutputs = Content.makeDebuggableView(view: secondaryView, inputs: secondaryInputs)
+        var visitor = PairwisePreferenceCombinerVisitor(outputs: (outputs, secondaryOutputs))
+        for key in inputs.preferences.keys {
+            key.visitKey(&visitor)
+        }
+        outputs.preferences = visitor.result.preferences
+        return outputs
+    }
+}
+
+// MARK: - PlatformItemLabelView
+
+private struct PlatformItemLabelView<Flags, Label, Content>: View
+    where Flags: PlatformItemListFlags, Label: View, Content: View {
     var flags: Flags
 
     var label: Label
@@ -174,6 +217,26 @@ private struct PlatformItemLabelView<Flags, Label, Content>: View where Flags: P
 
     var body: some View {
         content
+            .mergePlatformItems()
+            .modifier(
+                PlatformItemListGeneratingViewModifier<Flags, _>(
+                    secondaryView: label
+                        .modifier(PlatformItemListContentModifier())
+                        .mergePlatformItems()
+                )
+            )
+            .transformPlatformItemList(Flags.self, applyLabel)
+    }
+
+    nonisolated private func applyLabel(_ list: inout PlatformItemList) {
+        guard var item = list.items.first else {
+            return
+        }
+        if list.items.count > 1 {
+            let labelItem = list.items[1]
+            item.label = labelItem.label ?? labelItem.text
+        }
+        list.items = [item]
     }
 }
 
