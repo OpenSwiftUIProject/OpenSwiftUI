@@ -55,7 +55,8 @@ extension AccessibilityCore {
         idiom: AnyInterfaceIdiom? = nil,
         separator: String = ", "
     ) -> String? {
-        _openSwiftUIUnimplementedFailure()
+        _openSwiftUIUnimplementedWarning()
+        return nil
     }
 
     package static func textResolvedToAttributedText(
@@ -66,7 +67,8 @@ extension AccessibilityCore {
         updateResolvableAttributes: Bool = true,
         idiom: AnyInterfaceIdiom? = nil
     ) -> NSAttributedString? {
-        _openSwiftUIUnimplementedFailure()
+        _openSwiftUIUnimplementedWarning()
+        return nil
     }
 
     @discardableResult
@@ -75,7 +77,8 @@ extension AccessibilityCore {
         environment: EnvironmentValues,
         includeResolvableAttributes: Bool = false
     ) -> Bool {
-        _openSwiftUIUnimplementedFailure()
+        _openSwiftUIUnimplementedWarning()
+        return false
     }
 
     package static func resolveAttributedTextAttributes(

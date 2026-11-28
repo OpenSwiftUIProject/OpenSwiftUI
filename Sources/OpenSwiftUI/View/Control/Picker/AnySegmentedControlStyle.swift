@@ -20,12 +20,6 @@ struct AnySegmentedControlStyle: SegmentedControlStyle {
     func body(configuration: ResolvedSegmentedControl) -> AnyView {
         box.body(configuration: configuration)
     }
-
-    static let `default` = Self(SystemSegmentedControlStyle())
-
-    #if os(macOS)
-    static let _textured = Self(SystemSegmentedControlStyle(isTextured: true))
-    #endif
 }
 
 // MARK: - AnyStyleBox

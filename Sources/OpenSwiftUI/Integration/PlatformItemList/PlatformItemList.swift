@@ -457,7 +457,7 @@ package struct PlatformItemList {
 
 extension PlatformItemList.Item {
     #if os(macOS)
-    var platformImage: NSImage? {
+    var image: NSImage? {
         if let image = resolvedImage?.basePlatformItemImage as? NSImage { return image }
         if let named = namedResolvedImage {
             switch named.location {
@@ -473,7 +473,7 @@ extension PlatformItemList.Item {
         return NSImage(cgImage: image, size: resolvedImage.size)
     }
     #elseif os(iOS) || os(visionOS)
-    var platformImage: UIImage? {
+    var image: UIImage? {
         if let image = resolvedImage?.basePlatformItemImage as? UIImage { return image }
         if let named = namedResolvedImage {
             switch named.location {

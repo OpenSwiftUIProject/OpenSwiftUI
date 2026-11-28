@@ -76,6 +76,10 @@ OPENSWIFTUI_ASSUME_NONNULL_BEGIN
 - (void)_setCustomWidth:(CGFloat)width;
 @end
 
+@interface UISegmentedControl (OpenSwiftUI_SPI)
+- (nullable id)_accessibilitySegmentItemAtIndex:(NSUInteger)index OPENSWIFTUI_SWIFT_NAME(_accessibilitySegmentItem(at:));
+@end
+
 @interface UIResponder (OpenSwiftUI_SPI)
 - (void)_performMainMenuShortcutKeyCommand:(UIKeyCommand *)keyCommand; // FIXME
 @end
