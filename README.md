@@ -102,7 +102,8 @@ for various platforms:
 | **iOS** | [![iOS](https://github.com/OpenSwiftUIProject/OpenSwiftUI/actions/workflows/ios.yml/badge.svg)](https://github.com/OpenSwiftUIProject/OpenSwiftUI/actions/workflows/ios.yml) | ⭐️⭐️⭐️⭐️ *[^2] | ✅ | ✅ | ✅[^5] | [@Kyle-Ye](https://github.com/Kyle-Ye) |
 | **Ubuntu 22.04** | [![Ubuntu](https://github.com/OpenSwiftUIProject/OpenSwiftUI/actions/workflows/ubuntu.yml/badge.svg)](https://github.com/OpenSwiftUIProject/OpenSwiftUI/actions/workflows/ubuntu.yml) | ⭐️⭐️ *[^3] | ✅ | ✅ | ✅[^3] | [@Kyle-Ye](https://github.com/Kyle-Ye) |
 | **visionOS** | [![visionOS](https://github.com/OpenSwiftUIProject/OpenSwiftUI/actions/workflows/visionos.yml/badge.svg)](https://github.com/OpenSwiftUIProject/OpenSwiftUI/actions/workflows/visionos.yml) | ⭐️ *[^4] | ✅ | Not tested in CI | ✅[^4] | [@Kyle-Ye](https://github.com/Kyle-Ye) |
-| **Android** | None | Not supported yet | ❌ | ❌ | ❌ | |
+| **Android** | None | Beta ([`android/dev`](https://github.com/OpenSwiftUIProject/OpenSwiftUI/tree/android/dev)) | ✅ | Manual emulator smoke tests | [arm64 APK (API 28+)](https://github.com/OpenSwiftUIProject/OpenSwiftUI/blob/android/dev/Android/OpenSwiftUIAndroidDemo/README.md) | |
+| **WASI** | None | Beta ([`wasi/dev`](https://github.com/OpenSwiftUIProject/OpenSwiftUI/tree/wasi/dev)) | ✅ | Browser gesture smoke tests | [Static web bundle](https://github.com/OpenSwiftUIProject/OpenSwiftUI/blob/wasi/dev/Renderer/Web/README.md) | |
 | **Windows** | None | Not supported yet | ❌ | ❌ | ❌ | |
 | **Embedded** | None | Preview[^6] | ✅ | ✅ | ✅ | [@Kyle-Ye](https://github.com/Kyle-Ye) |
 
