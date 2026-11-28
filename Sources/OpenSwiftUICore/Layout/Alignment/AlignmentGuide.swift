@@ -793,6 +793,19 @@ extension HorizontalAlignment {
             parentValue = min(childValue, parentValue ?? .infinity)
         }
     }
+
+    @_spi(Private)
+    @available(OpenSwiftUI_v3_0, *)
+    @available(OpenSwiftUI_iOS_v4_0, *)
+    @available(OpenSwiftUI_tvOS_v4_0, *)
+    @available(OpenSwiftUI_watchOS_v4_0, *)
+    public static let formDetailLeading = HorizontalAlignment(FormDetailLeading.self)
+
+    private enum FormDetailLeading: AlignmentID {
+        static func defaultValue(in context: ViewDimensions) -> CGFloat {
+            context[.leading]
+        }
+    }
 }
 
 // MARK: - VerticalAlignment Const [6.4.41]

@@ -44,6 +44,9 @@ OPENSWIFTUI_EXPORT
 BOOL NSAccessibilityEntryPointPerformAction(id element, NSAccessibilityActionName action);
 
 OPENSWIFTUI_EXPORT
+void NSAccessibilitySetOverridesAlwaysTakePrecedence(id element, BOOL flag);
+
+OPENSWIFTUI_EXPORT
 NSAccessibilityAttributeName const NSAccessibilityIsAccessibilityElementAttribute;
 
 OPENSWIFTUI_EXPORT
@@ -83,6 +86,21 @@ typedef OPENSWIFTUI_ENUM(NSInteger, NSViewVibrantBlendingStyle) {
 
 @interface NSSliderCell (OpenSwiftUI_SPI)
 - (NSInteger)closestTickMarkIndexToValue:(double)value;
+@end
+
+@interface NSSegmentedControl (OpenSwiftUI_SPI)
+- (void)setAccessibilityIdentifier:(nullable NSString *)identifier forSegment:(NSInteger)segment;
+@end
+
+@interface NSSegmentedCell (OpenSwiftUI_SPI)
+- (double)_menuDelayTimeForSegment:(NSInteger)segment OPENSWIFTUI_SWIFT_NAME(_menuDelayTime(forSegment:));
+- (void)_setKeySegment:(NSInteger)segment;
+- (CGSize)_cellSizeForBounds:(CGRect)bounds distribution:(NSSegmentDistribution)distribution OPENSWIFTUI_SWIFT_NAME(_cellSize(forBounds:distribution:));
+- (void)setAccessibilityLabel:(nullable NSString *)label forSegment:(NSInteger)segment;
+@end
+
+@interface NSEvent (OpenSwiftUI_SPI)
+- (BOOL)_matchesKeyEquivalent:(NSString *)characters modifierMask:(NSEventModifierFlags)modifierMask;
 @end
 
 @interface NSMenu (OpenSwiftUI_SPI)

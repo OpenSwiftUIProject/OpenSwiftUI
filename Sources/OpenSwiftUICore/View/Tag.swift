@@ -248,7 +248,7 @@ private class TagIndexProjection<Value>: Projection where Value: Hashable {
             }
             tagMap[tag] = nextIndex
             var index = nextIndex
-            var count = list.count
+            var count = sublist.count
             Swift.precondition(index + count >= index)
             while count != 0 {
                 indexMap[index] = tag

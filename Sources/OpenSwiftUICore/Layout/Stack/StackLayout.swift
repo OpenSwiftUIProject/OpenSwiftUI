@@ -708,3 +708,25 @@ extension StackLayout {
         }
     }
 }
+
+// MARK: - View + verticalStackOrientation
+
+extension View {
+    package func verticalStackOrientation() -> some View {
+        modifier(VerticalStackOrientationModifier())
+    }
+}
+
+// MARK: - VerticalStackOrientationModifier
+
+struct VerticalStackOrientationModifier: PrimitiveViewModifier, MultiViewModifier {
+    nonisolated static func _makeView(
+        modifier: _GraphValue<Self>,
+        inputs: _ViewInputs,
+        body: @escaping (_Graph, _ViewInputs) -> _ViewOutputs
+    ) -> _ViewOutputs {
+        var inputs = inputs
+        inputs.stackOrientation = .vertical
+        return body(_Graph(), inputs)
+    }
+}

@@ -7,10 +7,21 @@
 
 import OpenSwiftUICore
 
-struct AnyListStyleContext: StyleContext {}
+protocol ListStyleContext: StyleContext {}
 
-// TODO: ListStyleContext conformance and matching rules.
-struct PlainListStyleContext: StyleContext {}
+extension ListStyleContext {
+    static func accepts<Q>(_ query: Q.Type, at: Int) -> Bool {
+        query == AnyListStyleContext.self || query == Self.self
+    }
+}
+
+struct AnyListStyleContext: ListStyleContext {
+    static func accepts<Q>(_ query: Q.Type, at: Int) -> Bool {
+        query is any ListStyleContext.Type
+    }
+}
+
+struct PlainListStyleContext: ListStyleContext {}
 
 extension StyleContext where Self == PlainListStyleContext {
     static var plainList: PlainListStyleContext {
@@ -18,7 +29,7 @@ extension StyleContext where Self == PlainListStyleContext {
     }
 }
 
-struct SidebarListStyleContext: StyleContext {}
+struct SidebarListStyleContext: ListStyleContext {}
 
 #if os(macOS)
 // TODO: ListStyleContext conformance and matching rules.
@@ -31,7 +42,7 @@ extension StyleContext where Self == SidebarListStyleContext {
     }
 }
 
-struct InsetListStyleContext: StyleContext {}
+struct InsetListStyleContext: ListStyleContext {}
 
 extension StyleContext where Self == InsetListStyleContext {
     static var insetList: InsetListStyleContext {
@@ -39,7 +50,7 @@ extension StyleContext where Self == InsetListStyleContext {
     }
 }
 
-struct GroupedListStyleContext: StyleContext {}
+struct GroupedListStyleContext: ListStyleContext {}
 
 extension StyleContext where Self == GroupedListStyleContext {
     static var groupedList: GroupedListStyleContext {
@@ -47,7 +58,7 @@ extension StyleContext where Self == GroupedListStyleContext {
     }
 }
 
-struct InsetGroupedListStyleContext: StyleContext {}
+struct InsetGroupedListStyleContext: ListStyleContext {}
 
 extension StyleContext where Self == InsetGroupedListStyleContext {
     static var insetGroupedList: InsetGroupedListStyleContext {
@@ -63,8 +74,6 @@ extension StyleContext where Self == GroupedFormStyleContext {
     }
 }
 
-struct ColumnsFormStyleContext: StyleContext {}
-
 struct AnyFormStyleContext: StyleContext {}
 
 struct GroupedFormValueStyleContext: StyleContext {}
@@ -72,12 +81,6 @@ struct GroupedFormValueStyleContext: StyleContext {}
 struct GroupedFormTextFieldStyleContext: StyleContext {}
 
 struct RadioGroupStyleContext: StyleContext {}
-
-struct ColumnarLabeledContentStyle: LabeledContentStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        _openSwiftUIUnimplementedFailure()
-    }
-}
 
 struct GroupedFormLabeledContentStyle: LabeledContentStyle {
     func makeBody(configuration: Configuration) -> some View {

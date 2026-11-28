@@ -99,7 +99,7 @@ public struct ButtonToggleStyle: ToggleStyle {
         .modifier(StaticIf(
             idiom: .widget,
             then: ButtonStyleModifier(style: WidgetBorderedProminentButtonStyle())
-                .requiring(ButtonStylePredicate<DefaultButtonStyle>.self),
+                .requiring(buttonStyle: .automatic),
             else: EmptyModifier()
         ))
     }

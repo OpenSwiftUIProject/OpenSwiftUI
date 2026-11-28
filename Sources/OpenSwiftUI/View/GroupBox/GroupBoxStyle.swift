@@ -91,10 +91,7 @@ struct ResolvedGroupBoxStyle: StyleableView {
         _UnaryViewAdaptor(
             GroupBox(configuration)
                 ._addingBackgroundGroup()
-                .modifier(AccessibilityAttachmentModifier(
-                    storage: MutableBox(.properties(AccessibilityProperties(reserving: 4))),
-                    behavior: .contain
-                ))
+                ._accessibilityElement(children: .contain)
         )
     }
 }
