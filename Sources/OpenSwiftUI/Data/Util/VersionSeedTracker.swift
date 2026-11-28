@@ -19,9 +19,23 @@ package struct VersionSeedSetTracker {
 
     private var values: [VersionSeedSetTracker.Value]
 
+    package init() {
+        self.values = []
+    }
+
     package mutating func addPreference<Key>(_ key: Key.Type) where Key: HostPreferenceKey {
         let value = Value(key: key, seed: .invalid)
         values.append(value)
+    }
+
+    package mutating func removePreference<Key>(_ key: Key.Type) where Key: HostPreferenceKey {
+        if let index = values.firstIndex(where: { $0.key == key }) {
+            values.remove(at: index)
+        }
+    }
+
+    func hasChanges(in preferences: PreferenceValues) -> Bool {
+        values.contains { !$0.seed.matches(preferences.seed(for: $0.key)) }
     }
 
     package mutating func updateSeeds(to preferences: PreferenceValues) {
