@@ -286,6 +286,17 @@ where Content: PlatformViewRepresentable {
     }
 
     #if os(iOS) || os(visionOS)
+    override func _traitCollection(forChildEnvironment childEnvironment: UITraitEnvironment) -> UITraitCollection {
+        if Content.isViewController, host?.as(UIViewControllerProvider.self)?.uiViewController != nil {
+            return super._traitCollection(forChildEnvironment: childEnvironment)
+        }
+        return traitCollection.byOverriding(
+            with: environment,
+            viewPhase: viewPhase,
+            focusedValues: focusedValues
+        )
+    }
+
     override func didAddSubview(_ subview: PlatformView) {
         super.didAddSubview(subview)
         guard let viewController = representedViewProvider as? PlatformViewController else {
