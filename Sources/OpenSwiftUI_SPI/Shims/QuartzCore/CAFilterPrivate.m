@@ -141,7 +141,7 @@ void _CAFilterSetInput(CAFilter *filter, id value, CAFilterInputKey key) {
 }
 
 NSMutableArray<CAFilter *> *_CAFilterArrayCreate(void) {
-    return (__bridge NSMutableArray *)CFArrayCreateMutable(NULL, 0, &kCFTypeArrayCallBacks);
+    return CFBridgingRelease(CFArrayCreateMutable(NULL, 0, &kCFTypeArrayCallBacks));
 }
 
 void _CAFilterArrayAppend(NSMutableArray<CAFilter *> *array, CAFilter *filter) {

@@ -34,7 +34,9 @@ BOOL OpenSwiftUICoreColorPlatformColorGetComponents(OpenSwiftUICoreSystem system
     }
     #if OPENSWIFTUI_TARGET_OS_OSX
     if (system == OpenSwiftUICoreSystemAppKit) {
-        id colorSpace = NSColorSpaceForCGColorSpace(CGColorSpaceCreateWithName(kCGColorSpaceExtendedSRGB));
+        CGColorSpaceRef cgColorSpace = CGColorSpaceCreateWithName(kCGColorSpaceExtendedSRGB);
+        id colorSpace = NSColorSpaceForCGColorSpace(cgColorSpace);
+        CGColorSpaceRelease(cgColorSpace);
         NSColor *nameSpaceColor = [color colorUsingColorSpace:colorSpace];
         if (nameSpaceColor) {
             [nameSpaceColor getRed:red green:green blue: blue alpha: alpha];
@@ -57,7 +59,9 @@ id OpenSwiftUICorePlatformColorForRGBA(OpenSwiftUICoreSystem system, CGFloat red
     }
     #if OPENSWIFTUI_TARGET_OS_OSX
     if (system == OpenSwiftUICoreSystemAppKit) {
-        id colorSpace = NSColorSpaceForCGColorSpace(CGColorSpaceCreateWithName(kCGColorSpaceExtendedSRGB));
+        CGColorSpaceRef cgColorSpace = CGColorSpaceCreateWithName(kCGColorSpaceExtendedSRGB);
+        id colorSpace = NSColorSpaceForCGColorSpace(cgColorSpace);
+        CGColorSpaceRelease(cgColorSpace);
         return [colorClass colorWithColorSpace:colorSpace components:(CGFloat[]){red, green, blue, alpha} count:4];
     } else {
         return [(id<OpenSwiftUICorePlatformUIColor>)[colorClass alloc] initWithRed:red green:green blue:blue alpha:alpha];

@@ -21,7 +21,7 @@ struct KitCoreUINamedColorProvider: CoreUINamedColorProvider {
             cuiColor: cuiColor,
             environment: environment
         ) {
-            let color = UIColor.perform(selector).takeRetainedValue() as! UIColor
+            let color = UIColor.perform(selector).takeUnretainedValue() as! UIColor
             return color.cgColor
         }
         #elseif os(macOS) // 6.5.4
@@ -29,7 +29,7 @@ struct KitCoreUINamedColorProvider: CoreUINamedColorProvider {
             return nil
         }
         return withAppearance(cuiColor: cuiColor, environment: environment) {
-            let color = NSColor.perform(selector).takeRetainedValue() as! NSColor
+            let color = NSColor.perform(selector).takeUnretainedValue() as! NSColor
             return color.cgColor
         }
         #endif

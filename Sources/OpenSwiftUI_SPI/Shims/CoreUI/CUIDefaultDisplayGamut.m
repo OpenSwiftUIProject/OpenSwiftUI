@@ -15,7 +15,7 @@ CUIDisplayGamut _CUIDefaultDisplayGamut() {
     static CUIDisplayGamut defaultGamut;
     static dispatch_once_t once;
     dispatch_once(&once, ^{
-        NSString *answer = (__bridge NSString *)(MGCopyAnswer((__bridge CFStringRef)@"ArtworkTraitDisplayGamut", nil));
+        NSString *answer = CFBridgingRelease(MGCopyAnswer((__bridge CFStringRef)@"ArtworkTraitDisplayGamut", nil));
         if ([answer isEqualToString:@"P3"]) {
             defaultGamut = CUIDisplayGamutP3;
         } else {
