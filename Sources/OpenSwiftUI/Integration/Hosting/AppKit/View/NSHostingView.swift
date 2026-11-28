@@ -1319,15 +1319,11 @@ extension NSHostingView: HitTestingLeafPlatformView {
 extension NSHostingView: ViewRendererHost {
     // FIXME
     package func updateEnvironment() {
-        var environment: EnvironmentValues
-        if let inheritedEnvironment {
-            environment = inheritedEnvironment
-        } else if let initialInheritedEnvironment {
-            environment = initialInheritedEnvironment
-        } else {
-            environment = EnvironmentValues()
-            environment.configureForRoot()
-        }
+        let superviews = sequence(first: self as NSView, next: \.superview).dropFirst()
+        var environment = inheritedEnvironment
+            ?? superviews.first(ofType: AnyPlatformViewHost.self)?.environment
+            ?? initialInheritedEnvironment
+            ?? EnvironmentValues().configuredForRoot()
         if let environmentOverride {
             environment.plist.override(with: environmentOverride.plist)
         }
