@@ -13,6 +13,11 @@ import OpenAttributeGraphShims
 
 protocol AnyPlatformViewHost: AnyObject {
     var responder: PlatformViewResponder? { get }
+    #if os(macOS)
+    var environment: EnvironmentValues { get }
+    var viewPhase: _GraphInputs.Phase { get }
+    var focusedValues: FocusedValues { get }
+    #endif
 }
 
 // MARK: - AnyPlatformViewProviderHost
