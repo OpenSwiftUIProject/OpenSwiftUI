@@ -6,12 +6,28 @@
 
 import Foundation
 import OpenAttributeGraphShims
-@_spi(ForOpenSwiftUIOnly) @testable import OpenSwiftUICore
+import OpenCoreGraphicsShims
+@_spi(DisplayList_ViewSystem) @_spi(ForOpenSwiftUIOnly) @testable import OpenSwiftUICore
 import Testing
 
 @MainActor
 @Suite
 struct DisplayListTransformsTests {
+    @Test(arguments: [(CGFloat(1), false), (CGFloat(2), true)])
+    func translatedRoundedClip(scale: CGFloat, needsInheritedView: Bool) {
+        typealias Model = DisplayList.ViewUpdater.Model
+        let updater = DisplayList.ViewUpdater(platform: .init(definition: PlatformViewDefinition.self), host: nil)
+        let globals = Model.State.Globals(updater: updater, time: .zero, maxVersion: .init(), environment: .invalid)
+        let path = Path(roundedRect: CGRect(x: 0, y: 0, width: 50, height: 50), cornerRadius: 8)
+        var clip = item(.effect(.clip(path, FillStyle()), DisplayList()), version: 1)
+        withUnsafePointer(to: globals) { pointer in
+            var state = Model.State(globals: pointer)
+            state.transform = CGAffineTransform(translationX: 8, y: 3).scaledBy(x: scale, y: scale)
+            let requirements = Model.merge(item: &clip, index: .init(), into: &state)
+            #expect(requirements.contains(.inheritedView) == needsInheritedView)
+        }
+    }
+
     @Test
     func stateSelectsMatchingDisplayList() {
         let firstHash = StrongHash(of: 1)

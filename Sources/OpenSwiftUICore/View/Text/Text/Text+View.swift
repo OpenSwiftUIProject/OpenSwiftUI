@@ -307,16 +307,20 @@ package struct StyledTextContentView: UnaryView, PrimitiveView, ShapeStyledLeafV
                 outputs = .init()
             } else {
                 let group = _ShapeStyle_InterpolatorGroup()
-                if inputs.needsGeometry {
-                    newInputs.position = inputs.animatedPosition()
-                }
+                newInputs.containerPosition = inputs.animatedPosition()
                 outputs = makeLeafView(
                     view: view,
                     inputs: newInputs,
                     styles: shapeStyles,
                     interpolatorGroup: group
                 )
-                // TODO: outputs.applyInterpolatorGroup
+                outputs.applyInterpolatorGroup(
+                    group,
+                    content: view[offset: { .of(&$0.text) }].value,
+                    inputs: inputs,
+                    animatesSize: false,
+                    defersRender: false
+                )
             }
         } else {
             outputs = makeLeafView(
@@ -986,6 +990,87 @@ extension ResolvedStyledText {
 
 @available(*, unavailable)
 extension ResolvedStyledText: Sendable {}
+
+// MARK: - ResolvedStyledText + InterpolatableContent
+
+extension ResolvedStyledText: InterpolatableContent {
+    package static var defaultTransition: ContentTransition {
+        isLinkedOnOrAfter(.v4) ? .text : .identity
+    }
+
+    package func requiresTransition(to other: ResolvedStyledText) -> Bool {
+        guard self !== other else { return false }
+        guard features.contains(.checkInterpolationStrategy),
+              let storage,
+              let otherStorage = other.storage
+        else { return true }
+
+        typealias Strategy = AttributeScopes.OpenSwiftUIAttributes.InterpolationStrategy
+        let strategyKey = NSAttributedString.Key(Strategy.name)
+        var offset = 0
+        storage.enumerateAttributes(in: storage.range) { attributes, range, stop in
+            guard offset < otherStorage.length else {
+                stop.pointee = true
+                return
+            }
+            var otherRange = NSRange()
+            let otherAttributes = otherStorage.attributes(at: offset, effectiveRange: &otherRange)
+            guard Self.attributesMatch(attributes, otherAttributes) else {
+                stop.pointee = true
+                return
+            }
+            if attributes[strategyKey] as? Strategy != .unanimated,
+               storage.attributedSubstring(from: range).string != otherStorage.attributedSubstring(from: otherRange).string {
+                stop.pointee = true
+                return
+            }
+            offset += otherRange.length
+        }
+        return offset != otherStorage.length
+    }
+
+    private static func attributesMatch(_ lhs: NSAttributedStringAttributes, _ rhs: NSAttributedStringAttributes) -> Bool {
+        #if canImport(Darwin)
+        guard AttributeContainer(lhs) == AttributeContainer(rhs) else { return false }
+        // Foundation's default bridge does not load the OpenSwiftUI attribute scope.
+        if let lhs = try? AttributeContainer(lhs, including: \.openSwiftUI),
+           let rhs = try? AttributeContainer(rhs, including: \.openSwiftUI) {
+            return lhs == rhs
+        }
+        #endif
+        return NSDictionary(dictionary: lhs).isEqual(to: rhs)
+    }
+
+    package var appliesTransitionsForSizeChanges: Bool { true }
+
+    package var addsDrawingGroup: Bool { features.contains(.customRenderer) }
+
+    package func modifyTransition(state: inout ContentTransition.State, to other: ResolvedStyledText) {
+        if !state.options.contains(.animatesDifferentContent), storage?.string != other.storage?.string {
+            switch state.transition.storage {
+            case .named(var named):
+                switch named.name {
+                case .identity, .opacity, .numericText:
+                    break
+                case .text:
+                    named.name = .text(different: true)
+                    state.transition.storage = .named(named)
+                case .default, .diff, .fadeIfDifferent:
+                    state.transition.storage = ContentTransition.fadeIfDifferent.storage
+                }
+            case .custom, .symbolReplace:
+                state.transition.storage = ContentTransition.fadeIfDifferent.storage
+            }
+        }
+        if case var .named(named) = state.transition.storage,
+           case var .numericText(configuration) = named.name,
+           configuration.axis == nil {
+            configuration.axis = majorAxis.otherAxis
+            named.name = .numericText(configuration)
+            state.transition.storage = .named(named)
+        }
+    }
+}
 
 // FIXME: RB
 package class ORBCGStyleHandler {}
