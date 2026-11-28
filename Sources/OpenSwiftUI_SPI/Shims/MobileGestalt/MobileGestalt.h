@@ -37,8 +37,8 @@ typedef enum {
 
 #pragma mark - API
 
-FOUNDATION_EXPORT CFTypeRef MGCopyAnswer(CFStringRef question, CFDictionaryRef options);
-FOUNDATION_EXPORT CFTypeRef MGCopyAnswerWithError(CFStringRef question, CFDictionaryRef options, int *error);
+FOUNDATION_EXPORT CF_RETURNS_RETAINED CFTypeRef MGCopyAnswer(CFStringRef question, CFDictionaryRef options);
+FOUNDATION_EXPORT CF_RETURNS_RETAINED CFTypeRef MGCopyAnswerWithError(CFStringRef question, CFDictionaryRef options, int *error);
 
 FOUNDATION_EXPORT bool MGGetBoolAnswer(CFStringRef question);
 FOUNDATION_EXPORT bool MGIsQuestionValid(CFStringRef question);
@@ -48,7 +48,7 @@ FOUNDATION_EXPORT SInt64 MGGetSInt64Answer(CFStringRef question, SInt64 defaultV
 
 FOUNDATION_EXPORT Float32 MGGetFloat32Answer(CFStringRef question, Float32 defaultValue);
 
-FOUNDATION_EXPORT CFPropertyListRef MGCopyMultipleAnswers(CFArrayRef questions, CFDictionaryRef options);
+FOUNDATION_EXPORT CF_RETURNS_RETAINED CFPropertyListRef MGCopyMultipleAnswers(CFArrayRef questions, CFDictionaryRef options);
 
 FOUNDATION_EXPORT CF_RETURNS_RETAINED CFStringRef MGGetStringAnswer(CFStringRef question);
 
