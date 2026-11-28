@@ -1,5 +1,5 @@
 //
-//  OpenSwiftUICoreColor.h
+//  OpenSwiftUICoreColor.m
 //  OpenSwiftUI_SPI
 //
 //  Audited for 6.0.87
@@ -20,6 +20,11 @@ Class OpenSwiftUICoreColorClass(OpenSwiftUICoreSystem system);
 #if OPENSWIFTUI_TARGET_OS_OSX
 id NSColorSpaceForCGColorSpace(CGColorSpaceRef cgColorSpace);
 Class NSColorSpaceClass(void);
+
+@protocol OpenSwiftUICorePlatformUIColor <NSObject>
+- (instancetype)initWithRed:(CGFloat)red green:(CGFloat)green blue:(CGFloat)blue alpha:(CGFloat)alpha;
+- (BOOL)getRed:(nullable CGFloat *)red green:(nullable CGFloat *)green blue:(nullable CGFloat *)blue alpha:(nullable CGFloat *)alpha;
+@end
 #endif
 
 BOOL OpenSwiftUICoreColorPlatformColorGetComponents(OpenSwiftUICoreSystem system, id color, CGFloat *red, CGFloat *green, CGFloat *blue, CGFloat *alpha) {
@@ -28,7 +33,7 @@ BOOL OpenSwiftUICoreColorPlatformColorGetComponents(OpenSwiftUICoreSystem system
         return NO;
     }
     #if OPENSWIFTUI_TARGET_OS_OSX
-    if (system) {
+    if (system == OpenSwiftUICoreSystemAppKit) {
         id colorSpace = NSColorSpaceForCGColorSpace(CGColorSpaceCreateWithName(kCGColorSpaceExtendedSRGB));
         NSColor *nameSpaceColor = [color colorUsingColorSpace:colorSpace];
         if (nameSpaceColor) {
@@ -38,11 +43,7 @@ BOOL OpenSwiftUICoreColorPlatformColorGetComponents(OpenSwiftUICoreSystem system
             return NO;
         }
     } else {
-        // For OPENSWIFTUI_TARGET_OS_MACCATALYST
-        typedef BOOL (*Func)(id, SEL, CGFloat *, CGFloat *, CGFloat *, CGFloat *);
-        IMP imp = [color methodForSelector:@selector(getRed:green:blue:alpha:)];
-        Func func = (Func)imp;
-        return func(color, @selector(getRed:green:blue:alpha:), red, green, blue, alpha);
+        return [(id<OpenSwiftUICorePlatformUIColor>)color getRed:red green:green blue:blue alpha:alpha];
     }
     #else
     return [color getRed:red green:green blue:blue alpha:alpha];
@@ -59,7 +60,7 @@ id OpenSwiftUICorePlatformColorForRGBA(OpenSwiftUICoreSystem system, CGFloat red
         id colorSpace = NSColorSpaceForCGColorSpace(CGColorSpaceCreateWithName(kCGColorSpaceExtendedSRGB));
         return [colorClass colorWithColorSpace:colorSpace components:(CGFloat[]){red, green, blue, alpha} count:4];
     } else {
-        return [[colorClass alloc] initWithRed:red green:green blue:blue alpha:alpha];
+        return [(id<OpenSwiftUICorePlatformUIColor>)[colorClass alloc] initWithRed:red green:green blue:blue alpha:alpha];
     }
     #else
     return [[colorClass alloc] initWithRed:red green:green blue:blue alpha:alpha];
