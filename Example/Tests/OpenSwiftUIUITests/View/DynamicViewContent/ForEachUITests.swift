@@ -21,7 +21,7 @@ struct ForEachUITests {
         openSwiftUIAssertSnapshot(of: ForEachKeyPathExample())
     }
 
-    @Test
+    @Test(.bug("https://github.com/OpenSwiftUIProject/OpenSwiftUI/issues/632", id: 632))
     func insertAnimation() {
         struct ContentView: AnimationTestView {
             nonisolated static var model: AnimationTestModel {
@@ -43,10 +43,7 @@ struct ForEachUITests {
                 }
             }
         }
-        withKnownIssue("#632") {
-            Issue.record("AttributeGraph precondition failure: accessing attribute in a different namespace: 36376.")
-            // openSwiftUIAssertAnimationSnapshot(of: ContentView())
-        }
+        openSwiftUIAssertAnimationSnapshot(of: ContentView())
     }
 
     @Test(
