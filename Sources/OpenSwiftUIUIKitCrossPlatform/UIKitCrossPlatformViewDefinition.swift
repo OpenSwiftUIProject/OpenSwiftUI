@@ -10,12 +10,20 @@ class UIKitCrossPlatformView: UIView {
 }
 
 private final class UIKitCrossPlatformShapeView: UIKitCrossPlatformView {
-    let fillView = UIKitCrossPlatformGradientView(frame: .zero)
+    let fillView = UIKitCrossPlatformShapeFillView(frame: .zero)
 
     override init(frame: UIKit.CGRect) {
         super.init(frame: frame)
         fillView.isUserInteractionEnabled = false
         addSubview(fillView)
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let radius = Foundation.CGFloat(layer.cornerRadius)
+        fillView.roundedClip = clipsToBounds && radius > 0
+            ? Path(roundedRect: bounds.foundationRect, cornerRadius: radius)
+            : nil
     }
 }
 
@@ -76,11 +84,12 @@ final class UIKitCrossPlatformViewDefinition: PlatformViewDefinition, @unchecked
                 rect = rounded.rect
                 radius = rounded.clampedCornerRadius
             default:
-                return false
+                view.fillView.setFill(path: path, paint: .color(color), style: style)
+                return true
             }
             view.fillView.frame = rect.uiRect
             view.fillView.layer.cornerRadius = Double(radius)
-            view.fillView.gradient = nil
+            view.fillView.fill = nil
             setBackgroundColor(color, of: view.fillView)
             return true
         }
@@ -94,16 +103,8 @@ final class UIKitCrossPlatformViewDefinition: PlatformViewDefinition, @unchecked
     ) -> Bool {
         MainActor.assumeIsolated {
             guard let view = view as? UIKitCrossPlatformShapeView else { return false }
-            switch path.storage {
-            case .rect, .roundedRect, .ellipse, .empty:
-                view.fillView.frame = path.boundingRect.isNull ? .zero : path.boundingRect.uiRect
-                view.fillView.layer.cornerRadius = 0
-                view.fillView.backgroundColor = .clear
-                view.fillView.gradient = .init(path: path, paint: gradient, antialias: style.isAntialiased)
-                return true
-            default:
-                return false
-            }
+            view.fillView.setFill(path: path, paint: .gradient(gradient), style: style)
+            return true
         }
     }
 
@@ -176,7 +177,13 @@ final class UIKitCrossPlatformViewDefinition: PlatformViewDefinition, @unchecked
     }
 
     override static func setCornerRadius(_ radius: Foundation.CGFloat, of view: AnyObject) {
-        MainActor.assumeIsolated { (view as! UIView).layer.cornerRadius = Double(radius) }
+        MainActor.assumeIsolated {
+            let view = view as! UIView
+            if view.layer.cornerRadius != Double(radius) {
+                view.layer.cornerRadius = Double(radius)
+                view.setNeedsLayout()
+            }
+        }
     }
 
     override static func setIgnoresEvents(_ state: Bool, of view: AnyObject) {
