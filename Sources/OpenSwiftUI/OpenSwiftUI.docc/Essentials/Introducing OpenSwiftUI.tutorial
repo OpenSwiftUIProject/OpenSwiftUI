@@ -10,4 +10,24 @@
         set up data flow, and build the navigation while watching it unfold in
         Xcode’s preview.
     }
+
+    @Chapter(name: "Build Cross-Platform Game2048") {
+        Game2048 uses the same Swift views for its board, tiles, and score on
+        macOS, iOS, Android, and the web.
+
+        On a Mac with Xcode and mise installed, clone the
+        [`main` branch of OpenSwiftUI-Samples](https://github.com/OpenSwiftUIProject/OpenSwiftUI-Samples/tree/main#build-and-run).
+        From the root of the checkout, run `make apple_setup`. Then run
+        `make macOS_run SAMPLE=Game2048` to play on your Mac or
+        `make iOS_run SAMPLE=Game2048` to play in an iOS simulator.
+
+        Follow the Android tutorial to build an APK from `android/dev` or the
+        WASI tutorial to build a static web bundle from `wasi/dev`. All three
+        branches also accept `SAMPLE=HelloWorld` in the build and run commands.
+
+        @Image(source: game2048-macos.png, alt: "Game2048 running in a macOS window.")
+        @TutorialReference(tutorial: "doc:Build-Game2048-for-macOS")
+        @TutorialReference(tutorial: "doc:Build-Game2048-for-Android")
+        @TutorialReference(tutorial: "doc:Build-Game2048-for-WASI")
+    }
 }

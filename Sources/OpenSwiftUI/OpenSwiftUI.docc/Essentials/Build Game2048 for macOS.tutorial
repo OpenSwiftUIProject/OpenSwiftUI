@@ -1,0 +1,44 @@
+@Article(time: 15) {
+    @Intro(title: "Build Game2048 for macOS") {
+        Build the Game2048 sample with OpenSwiftUI and play it in a window on your Mac.
+    }
+
+    ## Get the sample
+
+    Install Xcode 26.6 or later and mise. Clone the
+    [`main` branch of OpenSwiftUI-Samples](https://github.com/OpenSwiftUIProject/OpenSwiftUI-Samples/tree/main).
+
+    ```sh
+    git clone --branch main \
+        https://github.com/OpenSwiftUIProject/OpenSwiftUI-Samples.git samples-macos
+    cd samples-macos
+    ```
+
+    ## Generate the Xcode workspace
+
+    From the root of the checkout, run the setup target. It uses mise to install
+    Tuist and generates `OpenSwiftUISamples.xcworkspace`, which includes the
+    `Game2048App` scheme. The default configuration builds OpenSwiftUI from source.
+
+    ```sh
+    make apple_setup
+    ```
+
+    ## Build and play the game
+
+    Build Game2048 and open it on your Mac.
+
+    ```sh
+    make macOS_run SAMPLE=Game2048
+    ```
+
+    @ContentAndMedia {
+        Use the arrow keys to slide the tiles. When two tiles with the same
+        number merge, the score increases. Click the restart button to start
+        a new game.
+
+        @Image(source: game2048-macos.png, alt: "A macOS window with the Game2048 board, score, and restart button.")
+    }
+
+    To build the app without launching it, run `make macOS SAMPLE=Game2048`.
+}
