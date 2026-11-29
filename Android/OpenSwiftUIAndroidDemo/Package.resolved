@@ -114,7 +114,7 @@
       "location" : "https://github.com/OpenSwiftUIProject/UIKit-cross-platform",
       "state" : {
         "branch" : "android/dev",
-        "revision" : "d4291383f0848a35cfc994942377d89eda64a149"
+        "revision" : "a0c9c1d908088eaf88de2f873de6e59dec1a919a"
       }
     }
   ],
