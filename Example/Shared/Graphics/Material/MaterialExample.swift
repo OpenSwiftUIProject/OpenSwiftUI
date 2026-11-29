@@ -25,7 +25,7 @@ struct MaterialImageBackgroundExample: View {
     var body: some View {
         ZStack {
             // Use the bundled logo in place of the documentation's chili_peppers image.
-            Image("logo")
+            Image("openswiftuiproject-logo")
                 .resizable()
                 .aspectRatio(contentMode: .fit)
             Label("Flag", systemImage: "flag.fill")

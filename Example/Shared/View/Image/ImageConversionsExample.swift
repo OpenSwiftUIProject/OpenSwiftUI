@@ -12,18 +12,18 @@ struct ImageConversionsExample: View {
     var body: some View {
         HStack(spacing: 0) {
             VStack(spacing: 0) {
-                Image("logo")
+                Image("openswiftuiproject-logo")
                     .resizable()
                     .frame(width: 100, height: 100)
-                Image(platformImage: PlatformImage(named: "logo")!)
+                Image(platformImage: PlatformImage(named: "openswiftuiproject-logo")!)
                     .resizable()
                     .frame(width: 100, height: 100)
             }.environment(\.colorScheme, .light)
             VStack(spacing: 0) {
-                Image("logo")
+                Image("openswiftuiproject-logo")
                     .resizable()
                     .frame(width: 100, height: 100)
-                Image(platformImage: PlatformImage(named: "logo")!)
+                Image(platformImage: PlatformImage(named: "openswiftuiproject-logo")!)
                     .resizable()
                     .frame(width: 100, height: 100)
             }.environment(\.colorScheme, .dark)
