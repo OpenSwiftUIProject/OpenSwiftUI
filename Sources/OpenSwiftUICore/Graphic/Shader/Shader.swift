@@ -616,8 +616,8 @@ extension Shader.ResolvedShader: ResolvedPaint {
 
     package static var leafProtobufTag: CodableResolvedPaint.Tag? { .shader }
 
-    package var rbFillFlags: UInt32 {
-        options.contains(.dithersColor) ? 1 : 0
+    package var rbFillFlags: ORBShaderFillFlags {
+        options.contains(.dithersColor) ? .dithersColor : []
     }
 }
 
@@ -639,18 +639,18 @@ extension Shader.ResolvedShader: RendererEffect {
         .filter(.shader(.init(shader: self, size: size)))
     }
 
-    package var rbFilterFlags: UInt32 {
-        var flags: UInt32 = 0
+    package var rbFilterFlags: ORBShaderFilterFlags {
+        var flags: ORBShaderFilterFlags = []
         if options.contains(.colorFilter) {
-            flags |= 1 << 0
+            flags.insert(.color)
         } else if options.contains(.distortionFilter) {
-            flags |= 1 << 1
+            flags.insert(.distortion)
         }
         if options.contains(.dithersColor) {
-            flags |= 1 << 4
+            flags.insert(.dithersColor)
         }
         if options.contains(.alphaOnlyLayer) {
-            flags |= 1 << 6
+            flags.insert(.alphaOnlyLayer)
         }
         return flags
     }

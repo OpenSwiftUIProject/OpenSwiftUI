@@ -33,8 +33,8 @@ struct ShaderTests {
 
         let enabled = shader.resolve(in: EnvironmentValues(), maxSampleOffset: offset)
         #expect(enabled.maxSampleOffset == offset)
-        #expect(enabled.rbFilterFlags == 0x52)
-        #expect(enabled.rbFillFlags == 1)
+        #expect(enabled.rbFilterFlags == [.distortion, .dithersColor, .alphaOnlyLayer])
+        #expect(enabled.rbFillFlags == .dithersColor)
         guard case let .filter(.shader(filter)) = enabled.effectValue(size: CGSize(width: 8, height: 10)) else {
             Issue.record("Expected a shader filter")
             return
