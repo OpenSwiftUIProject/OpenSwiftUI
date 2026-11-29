@@ -1,0 +1,63 @@
+@Article(time: 20) {
+    @Intro(title: "Build Game2048 for WASI") {
+        Compile Game2048 for the WebAssembly System Interface (WASI), then serve
+        the game from your computer and play it in a browser.
+    }
+
+    ## Get the sample
+
+    On macOS or Linux, use Git to clone the [`wasi/dev` branch of OpenSwiftUI-Samples](https://github.com/OpenSwiftUIProject/OpenSwiftUI-Samples/tree/wasi/dev).
+    Run the remaining commands from the root of this checkout.
+
+    ```sh
+    git clone --branch wasi/dev \
+        https://github.com/OpenSwiftUIProject/OpenSwiftUI-Samples.git samples-wasi
+    cd samples-wasi
+    ```
+
+    ## Prepare the build tools
+
+    Install Make and Python 3. Use
+    [Swiftly](https://www.swift.org/install/) to install the Swift 6.3.2 toolchain.
+
+    ```sh
+    swiftly install 6.3.2
+    ```
+
+    Install the matching Swift SDK for WebAssembly and fetch the sample’s dependencies.
+
+    ```sh
+    make web_setup WEB_INSTALL_SDK=1
+    ```
+
+    ## Build the web bundle
+
+    To build Game2048 as a static site, run the following command.
+
+    ```sh
+    make web SAMPLE=Game2048
+    ```
+
+    The `Web/dist/Game2048/` directory contains `index.html` and the compiled game
+    in `Bundle/Game2048Web.wasm`. To deploy the game, publish the entire directory
+    to a static web host.
+
+    ## Play the game
+
+    To build the game and serve it locally, run the following command.
+
+    ```sh
+    make web_run SAMPLE=Game2048
+    ```
+
+    @ContentAndMedia {
+        Open `http://127.0.0.1:8000/` in your browser. Click the board and use
+        the arrow keys to move the tiles. Press Control-C in the terminal to stop
+        the server.
+
+        @Image(source: game2048-web.png, alt: "Game2048 in a browser window with a four-by-four board and a score above it.")
+    }
+
+    For a different port or output directory, see the
+    [web build guide](https://github.com/OpenSwiftUIProject/OpenSwiftUI-Samples/blob/wasi/dev/Docs/OpenSwiftUI.md#web-build-and-deployment).
+}

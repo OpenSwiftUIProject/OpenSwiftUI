@@ -1,0 +1,72 @@
+@Article(time: 30) {
+    @Intro(title: "Build Game2048 for Android") {
+        Build the Game2048 sample as an Android APK and play it on an arm64 device or emulator.
+    }
+
+    ## Get the sample
+
+    On macOS or Linux, use Git to clone the [`android/dev` branch of OpenSwiftUI-Samples](https://github.com/OpenSwiftUIProject/OpenSwiftUI-Samples/tree/android/dev).
+    Run the remaining commands from the root of this checkout.
+
+    ```sh
+    git clone --branch android/dev \
+        https://github.com/OpenSwiftUIProject/OpenSwiftUI-Samples.git samples-android
+    cd samples-android
+    ```
+
+    ## Prepare the build tools
+
+    Install Make, Python 3, and JDK 17 or later.
+    Use [Swiftly](https://www.swift.org/install/) to install the Swift 6.3.2 toolchain.
+
+    ```sh
+    swiftly install 6.3.2
+    ```
+
+    Install the [Android SDK command-line tools](https://developer.android.com/tools/sdkmanager).
+    Set `ANDROID_HOME` to the Android SDK directory. Add its `cmdline-tools/latest/bin`
+    and `platform-tools` directories to your `PATH`. Install Android SDK Platform 35,
+    the platform tools, and Android NDK r27d.
+
+    ```sh
+    sdkmanager "platforms;android-35" "platform-tools" "ndk;27.3.13750724"
+    ```
+
+    Install the matching Swift SDK for Android and link it to the NDK. This command
+    also fetches OpenSwiftUI and the other dependencies for the sample.
+
+    ```sh
+    make android_setup ANDROID_INSTALL_SDK=1
+    ```
+
+    ## Build the APK
+
+    To build Game2048 without a device, run the following command.
+
+    ```sh
+    make android SAMPLE=Game2048
+    ```
+
+    The debug APK is at `Android/dist/Game2048/Game2048-debug-arm64-v8a.apk`.
+
+    ## Play the game
+
+    Connect a device with USB debugging enabled, or start a virtual device in
+    Android Studio’s Device Manager. Use an `arm64-v8a` device or system image with
+    API level 28 or later. When `adb devices` lists one device with status `device`,
+    build, install, and launch Game2048 with one command.
+
+    ```sh
+    make android_run SAMPLE=Game2048
+    ```
+
+    @ContentAndMedia {
+        Swipe across the board to move the tiles. When two tiles with the same
+        number merge, the score increases.
+
+        @Image(source: game2048-android.png, alt: "Game2048 on an Android phone, with numbered tiles and the score above the board.")
+    }
+
+    To select a device by serial number or start a named emulator, see the
+    [Android build guide](https://github.com/OpenSwiftUIProject/OpenSwiftUI-Samples/blob/android/dev/Docs/OpenSwiftUI.md#android-build-and-deployment).
+}

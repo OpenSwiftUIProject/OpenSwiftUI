@@ -12,7 +12,7 @@ You can integrate OpenSwiftUI views with objects from the [UIKit](https://develo
 
 ## Topics
 
-### Esentials
+### Essentials
 
 - <doc:Introducing-OpenSwiftUI>
 
