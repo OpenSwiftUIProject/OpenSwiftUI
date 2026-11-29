@@ -1,5 +1,5 @@
 //
-//  UIKitCrossPlatformGradientView.swift
+//  UIKitCrossPlatformShapeFillView.swift
 //  OpenSwiftUI
 
 #if UIKIT_CROSS_PLATFORM
@@ -7,27 +7,48 @@ import Foundation
 import UIKit
 @_spi(DisplayList_ViewSystem) import OpenSwiftUICore
 
-final class UIKitCrossPlatformGradientView: UIView {
-    struct Fill: Equatable {
-        let path: Path
-        let paint: PlatformGradient
-        let antialias: Bool
+final class UIKitCrossPlatformShapeFillView: UIView {
+    enum Paint: Equatable {
+        case color(Color.Resolved)
+        case gradient(PlatformGradient)
     }
 
-    var gradient: Fill? {
+    struct Fill: Equatable {
+        let path: Path
+        let paint: Paint
+        let style: FillStyle
+    }
+
+    var fill: Fill? {
         didSet {
-            guard gradient != oldValue else { return }
-            if gradient == nil { layer.contents = nil }
+            guard fill != oldValue else { return }
+            if fill == nil { layer.contents = nil }
             layer.setNeedsDisplay()
             UIKit.CALayer.layerTreeIsDirty = true
         }
     }
 
+    var roundedClip: Path? {
+        didSet {
+            guard roundedClip != oldValue, fill != nil else { return }
+            layer.setNeedsDisplay()
+            UIKit.CALayer.layerTreeIsDirty = true
+        }
+    }
+
+    func setFill(path: Path, paint: Paint, style: FillStyle) {
+        let bounds = path.boundingRect
+        frame = bounds.isNull ? .zero : bounds.uiRect
+        layer.cornerRadius = 0
+        backgroundColor = .clear
+        fill = Fill(path: path, paint: paint, style: style)
+    }
+
     override func display(_ layer: UIKit.CALayer) {
-        guard let gradient, let screen = UIScreen.main else { return }
-        let bounds = gradient.path.boundingRect
+        guard let fill, let screen = UIScreen.main else { return }
+        let bounds = fill.path.boundingRect
         guard bounds.width.isFinite, bounds.height.isFinite,
-              bounds.width > 0, bounds.height > 0, !gradient.paint.gradient.isClear else {
+              bounds.width > 0, bounds.height > 0 else {
             layer.contents = nil
             return
         }
@@ -35,22 +56,46 @@ final class UIKitCrossPlatformGradientView: UIView {
         let scale = min(screen.scale, 2048 / Double(max(bounds.width, bounds.height)))
         let width = max(1, Int(ceil(Double(bounds.width) * scale)))
         let height = max(1, Int(ceil(Double(bounds.height) * scale)))
-        let bytes = Self.rasterize(gradient, bounds: bounds, width: width, height: height)
+        // SDL clips sublayers to rectangular bounds. Apply a rounded clip to the texture itself.
+        var maskPath = fill.path
+        if case let .rect(rect) = fill.path.storage, let roundedClip, rect.contains(roundedClip.boundingRect) {
+            maskPath = roundedClip
+        }
+        let bytes = Self.rasterize(fill, maskPath: maskPath, bounds: bounds, width: width, height: height)
         layer.contents = bytes.withUnsafeBufferPointer {
             UIKit.CGImage.premultipliedRGBA($0.baseAddress!, width: width, height: height)
         }
     }
 
     @_optimize(speed)
-    private static func rasterize(_ fill: Fill, bounds: Foundation.CGRect, width: Int, height: Int) -> [UInt8] {
-        let ramp = GradientRamp(fill.paint.gradient)
-        let geometry = fill.paint.geometry
+    private static func rasterize(
+        _ fill: Fill, maskPath: Path, bounds: Foundation.CGRect, width: Int, height: Int
+    ) -> [UInt8] {
+        let sample: (Foundation.CGPoint) -> SIMD4<Float>
+        switch fill.paint {
+        case let .color(color):
+            let rgba = GradientRamp.premultiplied(color)
+            sample = { _ in rgba }
+        case let .gradient(paint):
+            let ramp = GradientRamp(paint.gradient)
+            sample = { ramp.sample(at: paint.geometry.fraction(at: $0)) }
+        }
         let dx = bounds.width / Foundation.CGFloat(width)
         let dy = bounds.height / Foundation.CGFloat(height)
         let offsetsX = [-dx * 0.25, dx * 0.25]
         let offsetsY = [-dy * 0.25, dy * 0.25]
         let isRect: Bool
-        if case .rect = fill.path.storage { isRect = true } else { isRect = false }
+        if case .rect = maskPath.storage { isRect = true } else { isRect = false }
+
+        let mask: [UInt8]?
+        #if os(Android) || os(Linux)
+        mask = isRect ? nil : UIKit.CGImage.pathCoverage(
+            commands: pixelCommands(for: maskPath, bounds: bounds, dx: dx, dy: dy),
+            width: width, height: height, evenOdd: fill.style.isEOFilled, antialias: fill.style.isAntialiased
+        )
+        #else
+        mask = nil
+        #endif
 
         return [UInt8](unsafeUninitializedCapacity: width * height * 4) { buffer, count in
             var index = 0
@@ -62,18 +107,20 @@ final class UIKitCrossPlatformGradientView: UIView {
                     let coverage: Float
                     if isRect {
                         coverage = 1
-                    } else if fill.antialias {
+                    } else if let mask {
+                        coverage = Float(mask[row * width + column]) / 255
+                    } else if fill.style.isAntialiased {
                         var hits = 0
                         for offsetY in offsetsY {
                             for offsetX in offsetsX {
-                                if fill.path.contains(.init(x: x + offsetX, y: y + offsetY)) { hits += 1 }
+                                if maskPath.contains(.init(x: x + offsetX, y: y + offsetY), eoFill: fill.style.isEOFilled) { hits += 1 }
                             }
                         }
                         coverage = Float(hits) * 0.25
                     } else {
-                        coverage = fill.path.contains(point) ? 1 : 0
+                        coverage = maskPath.contains(point, eoFill: fill.style.isEOFilled) ? 1 : 0
                     }
-                    let color = coverage == 0 ? .zero : ramp.sample(at: geometry.fraction(at: point)) * coverage
+                    let color = coverage == 0 ? .zero : sample(point) * coverage
                     buffer.initializeElement(at: index, to: UInt8((color.x * 255).rounded()))
                     buffer.initializeElement(at: index + 1, to: UInt8((color.y * 255).rounded()))
                     buffer.initializeElement(at: index + 2, to: UInt8((color.z * 255).rounded()))
@@ -84,6 +131,40 @@ final class UIKitCrossPlatformGradientView: UIView {
             count = index
         }
     }
+
+    #if os(Android) || os(Linux)
+    private static func pixelCommands(
+        for path: Path, bounds: Foundation.CGRect, dx: Foundation.CGFloat, dy: Foundation.CGFloat
+    ) -> [Float] {
+        var commands: [Float] = []
+        func append(_ point: Foundation.CGPoint) {
+            commands.append(Float((point.x - bounds.minX) / dx))
+            commands.append(Float((point.y - bounds.minY) / dy))
+        }
+        path.forEach { element in
+            switch element {
+            case let .move(point):
+                commands.append(0)
+                append(point)
+            case let .line(point):
+                commands.append(1)
+                append(point)
+            case let .quadCurve(point, control):
+                commands.append(2)
+                append(control)
+                append(point)
+            case let .curve(point, control1, control2):
+                commands.append(3)
+                append(control1)
+                append(control2)
+                append(point)
+            case .closeSubpath:
+                commands.append(4)
+            }
+        }
+        return commands
+    }
+    #endif
 }
 
 // Sample within a stop interval, never across coincident stops.
@@ -132,7 +213,7 @@ private struct GradientRamp {
         return interval[sample] * (1 - weight) + interval[sample + 1] * weight
     }
 
-    private static func premultiplied(_ color: Color.Resolved) -> SIMD4<Float> {
+    fileprivate static func premultiplied(_ color: Color.Resolved) -> SIMD4<Float> {
         func unit(_ value: Float) -> Float { min(1, max(0, value)) }
         let alpha = unit(color.opacity)
         return SIMD4(unit(color.red) * alpha, unit(color.green) * alpha, unit(color.blue) * alpha, alpha)

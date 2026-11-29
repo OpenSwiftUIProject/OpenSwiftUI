@@ -22,6 +22,25 @@ struct DemoApp {
         Android.exit(status)
     }
 }
+#elseif os(Linux) && UIKIT_CROSS_PLATFORM
+import OpenSwiftUIUIKitCrossPlatform
+import UIKit
+
+@main
+final class DemoApp: UIResponder, UIApplicationDelegate {
+    var window: UIWindow?
+
+    func application(
+        _ application: UIApplication,
+        didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]?
+    ) -> Bool {
+        let window = UIWindow()
+        window.rootViewController = UIKitCrossPlatformHostingController(rootView: ContentView())
+        window.makeKeyAndVisible()
+        self.window = window
+        return true
+    }
+}
 #else
 @main
 struct DemoApp: App {

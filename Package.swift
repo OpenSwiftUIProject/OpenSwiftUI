@@ -989,6 +989,10 @@ if !buildForDarwinPlatform || androidAppCondition {
 }
 if uikitCrossPlatformCondition {
     package.targets.append(openSwiftUIUIKitCrossPlatformTarget)
+    openSwiftUILinuxDemoTarget.dependencies += [
+        .target(name: "OpenSwiftUIUIKitCrossPlatform", condition: .when(platforms: [.linux])),
+        .product(name: "UIKit", package: "UIKit-cross-platform", condition: .when(platforms: [.linux])),
+    ]
 }
 if androidAppCondition {
     package.targets.append(openSwiftUIAndroidRuntimeShimsTarget)

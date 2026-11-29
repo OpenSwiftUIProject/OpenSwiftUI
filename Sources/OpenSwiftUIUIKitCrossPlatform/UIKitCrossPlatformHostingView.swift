@@ -31,6 +31,7 @@ final class UIKitCrossPlatformHostingView<Content: View>: UIKitCrossPlatformView
     deinit { displayLink.invalidate() }
 
     func startRendering() {
+        host.setSize(bounds.foundationRect.size)
         displayLink.callback = { [weak self] in
             MainActor.assumeIsolated { self?.host.renderIfNeeded() }
         }
