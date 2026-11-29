@@ -99,12 +99,13 @@ for various platforms:
 | **Platform** | **CI Status** | **Support Status** | Build | Test | Deploy | Owner |
 |-|:-|-|-|-|-|-|
 | **macOS** | [![macOS](https://github.com/OpenSwiftUIProject/OpenSwiftUI/actions/workflows/macos.yml/badge.svg)](https://github.com/OpenSwiftUIProject/OpenSwiftUI/actions/workflows/macos.yml) | ⭐️⭐️⭐️ *[^1] | ✅ | ✅ | ✅ | [@Kyle-Ye](https://github.com/Kyle-Ye), [@Mx-Iris](https://github.com/Mx-Iris) |
-| **iOS** | [![iOS](https://github.com/OpenSwiftUIProject/OpenSwiftUI/actions/workflows/ios.yml/badge.svg)](https://github.com/OpenSwiftUIProject/OpenSwiftUI/actions/workflows/ios.yml) | ⭐️⭐️⭐️⭐️ *[^2] | ✅ | ✅ | ✅[^5] | [@Kyle-Ye](https://github.com/Kyle-Ye) |
+| **iOS** | [![iOS](https://github.com/OpenSwiftUIProject/OpenSwiftUI/actions/workflows/ios.yml/badge.svg)](https://github.com/OpenSwiftUIProject/OpenSwiftUI/actions/workflows/ios.yml) | ⭐️⭐️⭐️⭐️ *[^2] | ✅ | ✅ | Simulator, devices with [Compute](Example/README.md#configure-attributegraph-backend) | [@Kyle-Ye](https://github.com/Kyle-Ye) |
 | **Ubuntu 22.04** | [![Ubuntu](https://github.com/OpenSwiftUIProject/OpenSwiftUI/actions/workflows/ubuntu.yml/badge.svg)](https://github.com/OpenSwiftUIProject/OpenSwiftUI/actions/workflows/ubuntu.yml) | ⭐️⭐️ *[^3] | ✅ | ✅ | ✅[^3] | [@Kyle-Ye](https://github.com/Kyle-Ye) |
 | **visionOS** | [![visionOS](https://github.com/OpenSwiftUIProject/OpenSwiftUI/actions/workflows/visionos.yml/badge.svg)](https://github.com/OpenSwiftUIProject/OpenSwiftUI/actions/workflows/visionos.yml) | ⭐️ *[^4] | ✅ | Not tested in CI | ✅[^4] | [@Kyle-Ye](https://github.com/Kyle-Ye) |
-| **Android** | None | Not supported yet | ❌ | ❌ | ❌ | |
+| **Android** | None | Preview ([`android/dev`](https://github.com/OpenSwiftUIProject/OpenSwiftUI/tree/android/dev)) | ✅ | Manual emulator smoke tests | [arm64 APK (API 28+)](https://github.com/OpenSwiftUIProject/OpenSwiftUI/blob/android/dev/Android/OpenSwiftUIAndroidDemo/README.md) | [@Kyle-Ye](https://github.com/Kyle-Ye) |
+| **WASI** | None | Preview ([`wasi/dev`](https://github.com/OpenSwiftUIProject/OpenSwiftUI/tree/wasi/dev)) | ✅ | Browser gesture smoke tests | [Static web bundle](https://github.com/OpenSwiftUIProject/OpenSwiftUI/blob/wasi/dev/Renderer/Web/README.md) | [@Kyle-Ye](https://github.com/Kyle-Ye) |
 | **Windows** | None | Not supported yet | ❌ | ❌ | ❌ | |
-| **Embedded** | None | Preview[^6] | ✅ | ✅ | ✅ | [@Kyle-Ye](https://github.com/Kyle-Ye) |
+| **Embedded** | None | Preview ([`embed/folotoy`](https://github.com/OpenSwiftUIProject/OpenSwiftUI/tree/embed/folotoy)) | ✅ | Host tests | [ESP32-C3](https://openswiftuiproject.org/blog/openswiftui-on-esp32-c3/) | [@Kyle-Ye](https://github.com/Kyle-Ye) |
 
 [^1]: AppKit integration is partially implemented.
 
@@ -113,10 +114,6 @@ for various platforms:
 [^3]: Build, test, and deployment with the [stdout renderer](Renderer/Stdout/README.md) are supported. Linux UI framework integration is not available yet.
 
 [^4]: visionOS support is experimental. Builds for visionOS devices and the visionOS Simulator need a UIKit header overlay. See [visionOS Build](Example/README.md#visionos-build). CI builds for the visionOS Simulator but does not run tests.
-
-[^5]: iOS Simulator is supported. iOS device builds require the Compute backend. Apple's AttributeGraph backend is limited to the simulator because required device symbols are missing.
-
-[^6]: Build and host tests are supported on the [`embed/folotoy`](https://github.com/OpenSwiftUIProject/OpenSwiftUI/tree/embed/folotoy) branch. For the ESP32-C3 deployment example, see [OpenSwiftUI on ESP32-C3](https://openswiftuiproject.org/blog/openswiftui-on-esp32-c3/).
 
 > [!NOTE]
 > The cross-platform OpenAttributeGraph is not fully implemented.
@@ -128,7 +125,7 @@ for various platforms:
 
 ### Current supported features
 
-- Color/Image/Path rendering
+- Color, image, and path rendering, including gradient fills on Darwin
 - `Text` layout and rendering on Darwin, including rich attributes and attachments
 - Text localization and formatted text (`LocalizedStringKey`, `FormatStyle`,
   dates, timers, and formatters)
@@ -138,8 +135,8 @@ for various platforms:
 - onAppear/onDisappear modifier
 - Basic geometry effect
 
-Non-Darwin text layout is not supported yet. See
-[SwiftUI Compatibility Gaps](Docs/SwiftUICompatibilityGaps.md) for remaining gaps.
+Text support varies by renderer. See [SwiftUI Compatibility Gaps](Docs/SwiftUICompatibilityGaps.md)
+for the limits on `main` and the platform preview branches.
 
 ## Architecture
 
