@@ -125,7 +125,7 @@ for various platforms:
 
 ### Current supported features
 
-- Color/Image/Path rendering
+- Color, image, and path rendering, including gradient fills on Darwin
 - `Text` layout and rendering on Darwin, including rich attributes and attachments
 - Text localization and formatted text (`LocalizedStringKey`, `FormatStyle`,
   dates, timers, and formatters)
@@ -135,8 +135,8 @@ for various platforms:
 - onAppear/onDisappear modifier
 - Basic geometry effect
 
-Non-Darwin text layout is not supported yet. See
-[SwiftUI Compatibility Gaps](Docs/SwiftUICompatibilityGaps.md) for remaining gaps.
+Text support varies by renderer. See [SwiftUI Compatibility Gaps](Docs/SwiftUICompatibilityGaps.md)
+for the limits on `main` and the platform preview branches.
 
 ## Architecture
 
