@@ -3,7 +3,7 @@
 //  OpenSwiftUICore
 //
 //  Audited for 6.5.4
-//  Status: Complete - Blocked by MeshGradient and Shader
+//  Status: Complete - Blocked by Shader
 //  ID: 4DBF651155A4B32ED86C55EAB1B96C61 (SwiftUICore)
 
 package import Foundation
@@ -497,8 +497,8 @@ extension _ShapeStyle_Pack.Fill: Animatable {
         case radialGradient(RadialGradient._Paint.AnimatableData)
         case ellipticalGradient(EllipticalGradient._Paint.AnimatableData)
         case angularGradient(AngularGradient._Paint.AnimatableData)
-        // TODO: MeshGradient + Shader
-        // case meshGradient(MeshGradient._Paint.AnimatableData)
+        case meshGradient(MeshGradient._Paint.AnimatableData)
+        // TODO: Shader
         // case shader(Shader.ResolvedShader.AnimatableData)
         case colorMatrix(_ColorMatrix)
 
@@ -555,7 +555,11 @@ extension _ShapeStyle_Pack.Fill: Animatable {
                     var visitor = PaintSetVisitor<AngularGradient._Paint>(data: data, result: .color(.clear))
                     anyPaint.visit(&visitor)
                     fill = visitor.result
-                // TODO: MeshGradient + Shader
+                case let .meshGradient(data):
+                    var visitor = PaintSetVisitor<MeshGradient._Paint>(data: data, result: .color(.clear))
+                    anyPaint.visit(&visitor)
+                    fill = visitor.result
+                // TODO: Shader
                 default:
                     break
                 }
@@ -602,6 +606,8 @@ extension _ShapeStyle_Pack.Fill: Animatable {
                 lhs = .ellipticalGradient(lhsData + rhsData)
             case let (.angularGradient(lhsData), .angularGradient(rhsData)):
                 lhs = .angularGradient(lhsData + rhsData)
+            case let (.meshGradient(lhsData), .meshGradient(rhsData)):
+                lhs = .meshGradient(lhsData + rhsData)
             case (.colorMatrix(var lhsData), .colorMatrix(let rhsData)):
                 lhsData.add(rhsData)
                 lhs = .colorMatrix(lhsData)
@@ -629,6 +635,8 @@ extension _ShapeStyle_Pack.Fill: Animatable {
                 lhs = .ellipticalGradient(lhsData - rhsData)
             case let (.angularGradient(lhsData), .angularGradient(rhsData)):
                 lhs = .angularGradient(lhsData - rhsData)
+            case let (.meshGradient(lhsData), .meshGradient(rhsData)):
+                lhs = .meshGradient(lhsData - rhsData)
             case (.colorMatrix(var lhsData), .colorMatrix(let rhsData)):
                 lhsData.subtract(rhsData)
                 lhs = .colorMatrix(lhsData)
@@ -647,6 +655,8 @@ extension _ShapeStyle_Pack.Fill: Animatable {
                 self = .ellipticalGradient(.zero - data)
             case let .angularGradient(data):
                 self = .angularGradient(.zero - data)
+            case let .meshGradient(data):
+                self = .meshGradient(.zero - data)
             case var .colorMatrix(data):
                 data.negate()
                 self = .colorMatrix(data)
@@ -692,6 +702,9 @@ extension _ShapeStyle_Pack.Fill: Animatable {
             case var .angularGradient(data):
                 data.scale(by: rhs)
                 self = .angularGradient(data)
+            case var .meshGradient(data):
+                data.scale(by: rhs)
+                self = .meshGradient(data)
             case var .colorMatrix(data):
                 data.scale(by: rhs)
                 self = .colorMatrix(data)
@@ -707,6 +720,7 @@ extension _ShapeStyle_Pack.Fill: Animatable {
             case let .radialGradient(data): return data.magnitudeSquared
             case let .ellipticalGradient(data): return data.magnitudeSquared
             case let .angularGradient(data): return data.magnitudeSquared
+            case let .meshGradient(data): return data.magnitudeSquared
             case let .colorMatrix(data): return data.magnitudeSquared
             }
         }
@@ -720,6 +734,7 @@ extension _ShapeStyle_Pack.Fill: Animatable {
             case let (.radialGradient(lhs), .radialGradient(rhs)): return lhs == rhs
             case let (.ellipticalGradient(lhs), .ellipticalGradient(rhs)): return lhs == rhs
             case let (.angularGradient(lhs), .angularGradient(rhs)): return lhs == rhs
+            case let (.meshGradient(lhs), .meshGradient(rhs)): return lhs == rhs
             case let (.colorMatrix(lhs), .colorMatrix(rhs)): return lhs == rhs
             default: return false
             }
@@ -751,8 +766,10 @@ extension _ShapeStyle_Pack.Fill: Animatable {
                     result.pointee = .ellipticalGradient(gradient.animatableData)
                 } else if let gradient = paint as? AngularGradient._Paint {
                     result.pointee = .angularGradient(gradient.animatableData)
+                } else if let gradient = paint as? MeshGradient._Paint {
+                    result.pointee = .meshGradient(gradient.animatableData)
                 }
-                // TODO: MeshGradient + Shader
+                // TODO: Shader
             }
         }
     }
