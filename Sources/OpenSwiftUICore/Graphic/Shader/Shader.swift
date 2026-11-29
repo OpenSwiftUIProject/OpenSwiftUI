@@ -7,7 +7,9 @@
 //  ID: 2BFAEFF753052DBF4DEF07051FF899A7 (SwiftUICore)
 
 public import Foundation
+#if canImport(Dispatch)
 import Dispatch
+#endif
 import OpenAttributeGraphShims
 import OpenCoreGraphicsShims
 package import OpenRenderBoxShims
@@ -374,6 +376,7 @@ extension Shader {
     /// - Parameter type: How the shader will be used for rendering.
     /// - Throws: An error that describes why compilation failed.
     public func compile(as type: UsageType) async throws {
+        #if canImport(Dispatch)
         guard let device = ORBDevice.sharedDefault() else { return }
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
             let shader = makeRBShader(in: nil)
@@ -386,6 +389,7 @@ extension Shader {
                 }
             }
         }
+        #endif
     }
 
     /// The ways a shader can be used to render.
