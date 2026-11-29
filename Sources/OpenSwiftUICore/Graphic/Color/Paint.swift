@@ -3,7 +3,7 @@
 //  OpenSwiftUICore
 //
 //  Audited for 6.5.4
-//  Status: Complete (Blocked by ImagePaint, Shader, and MeshGradient)
+//  Status: Complete (Blocked by ImagePaint and Shader)
 //  ID: 1A0B37DF690543DA63A8C3A51910F39C (SwiftUICore)
 
 package import Foundation
@@ -190,7 +190,7 @@ package protocol ResolvedPaintVisitor {
     mutating func visitPaint<P>(_ paint: P) where P: ResolvedPaint
 }
 
-// MARK: - CodableResolvedPaint [WIP: ImagePaint, Shader, MeshGradient]
+// MARK: - CodableResolvedPaint [WIP: ImagePaint, Shader]
 
 package struct CodableResolvedPaint: ProtobufMessage {
     package struct Tag: Equatable, ProtobufTag {
@@ -250,8 +250,8 @@ package struct CodableResolvedPaint: ProtobufMessage {
                     // TODO: Decode Shader.ResolvedShader.
                     _openSwiftUIUnimplementedFailure()
                 case Tag.meshGradient.rawValue:
-                    // TODO: Decode MeshGradient._Paint.
-                    _openSwiftUIUnimplementedFailure()
+                    let paint: MeshGradient._Paint = try decoder.messageField(field)
+                    base = _AnyResolvedPaint(paint)
                 default:
                     try decoder.skipField(field)
             }

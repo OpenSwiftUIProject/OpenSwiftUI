@@ -514,7 +514,7 @@ public struct GraphicsContext {
             case foreground
             case style(AnyShapeStyle)
             case gradient(EitherGradient, geometry: GradientGeometry, options: GradientOptions)
-            // case meshGradient(MeshGradient)
+            case meshGradient(MeshGradient)
             case tiledImage(Image, origin: CGPoint = .zero, sourceRect: CGRect = CGRect(x: 0, y: 0, width: 1, height: 1), scale: CGFloat = 1)
             case levels([Shading])
             indirect case resolved(ResolvedShading)
@@ -527,6 +527,14 @@ public struct GraphicsContext {
         }
 
         // TODO
+
+        /// Creates a shading that fills with a mesh gradient.
+        ///
+        /// - Parameter mesh: The mesh gradient that supplies the fill colors.
+        @available(OpenSwiftUI_v6_0, *)
+        public static func meshGradient(_ mesh: MeshGradient) -> Shading {
+            Shading(storage: .meshGradient(mesh))
+        }
 
         public static func linearGradient(
             _ gradient: Gradient,
@@ -694,7 +702,7 @@ public struct GraphicsContext {
         case shader(Shader.ResolvedShader, CGRect)
         case style(_ShapeStyle_Pack.Style)
         case gradient(ResolvedGradient, GradientGeometry, _: GradientOptions = .init())
-        // case meshGradient(MeshGradient._Paint, CGRect)
+        case meshGradient(MeshGradient._Paint, CGRect)
         case tiledImage(GraphicsImage, origin: CGPoint = .zero, sourceRect: CGRect = CGRect(x: 0, y: 0, width: 1, height: 1), scale: CGFloat = 1)
         case levels([GraphicsContext.ResolvedShading])
     }
