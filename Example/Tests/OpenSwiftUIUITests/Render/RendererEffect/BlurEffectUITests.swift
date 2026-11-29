@@ -26,7 +26,7 @@ struct BlurEffectUITests {
     func blurImage() {
         struct ContentView: View {
             var body: some View {
-                Image(decorative: "logo")
+                Image(decorative: "openswiftuiproject-logo")
                     .resizable()
                     .frame(width: 100, height: 100)
                     .blur(radius: 10)

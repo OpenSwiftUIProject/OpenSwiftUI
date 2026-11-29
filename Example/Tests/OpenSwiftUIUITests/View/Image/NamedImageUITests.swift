@@ -13,7 +13,7 @@ struct NamedImageUITests {
     func decorativeLogo() {
         struct ContentView: View {
             var body: some View {
-                Image(decorative: "logo")
+                Image(decorative: "openswiftuiproject-logo")
                     .resizable()
                     .frame(width: 100, height: 100)
             }
@@ -26,15 +26,15 @@ struct NamedImageUITests {
         struct ContentView: View {
             var body: some View {
                 VStack(spacing: .zero) {
-                    Image(decorative: "logo")
+                    Image(decorative: "openswiftuiproject-logo")
                         .renderingMode(.original)
                         .resizable()
                         .frame(width: 100, height: 100)
                     HStack(spacing: .zero) {
-                        Image(decorative: "logo")
+                        Image(decorative: "openswiftuiproject-logo")
                             .renderingMode(.template)
                             .resizable()
-                        Image(decorative: "logo")
+                        Image(decorative: "openswiftuiproject-logo")
                             .renderingMode(.template)
                             .resizable()
                             .foregroundStyle(.red)
