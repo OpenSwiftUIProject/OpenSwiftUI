@@ -11,7 +11,7 @@ public import Foundation
 import Dispatch
 #endif
 import OpenAttributeGraphShims
-import OpenCoreGraphicsShims
+public import OpenCoreGraphicsShims
 package import OpenRenderBoxShims
 
 // MARK: - ShaderLibrary
