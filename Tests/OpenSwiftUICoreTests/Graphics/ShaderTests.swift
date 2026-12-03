@@ -77,22 +77,42 @@ struct ShaderTests {
         #expect(updated.argument(at: 3).type == 6)
     }
 
+    #if os(macOS)
     @Test(.enabled(if: renderBoxVendor == .rb))
-    func resolvedShaderArchivePreservesArgumentsAndOptions() throws {
+    func resolvedShaderArchiveMatchesRenderBoxDecoding() throws {
         let library = ShaderLibrary(data: Data([1, 2, 3]))
         var shader = library.sample(.float3(2, 3, 4))
         shader.dithersColor = true
         let original = shader.resolve(in: EnvironmentValues(), maxSampleOffset: CGSize(width: 5, height: 6))
         let data = try ProtobufEncoder.encoding { try original.encode(to: &$0) }
         var decoder = ProtobufDecoder(data)
-        let decoded = try Shader.ResolvedShader(from: &decoder)
-        let argument = try #require(decoded.rbShader).argument(at: 0)
-
+        let decoded: Shader.ResolvedShader
+        do {
+            decoded = try Shader.ResolvedShader(from: &decoder)
+        } catch let error as NSError where error.domain == "RBCodableError" && error.code == -1 {
+            // Some RenderBox versions reject their own shader archives.
+            let rbShader = try #require(original.rbShader)
+            let delegate = ORBArchiveDelegate(0)
+            let archive = try rbShader.encodedData(for: delegate)
+            #expect(throws: error) {
+                try ORBShader.decodedObject(with: archive, delegate: delegate)
+            }
+            return
+        }
         #expect(decoded.maxSampleOffset == CGSize(width: 5, height: 6))
         #expect(decoded.options == [.dithersColor])
-        #expect(argument.type == 3)
-        #expect(argument.bytes?.load(as: Float.self) == 2)
+
+        let decodedShader = try #require(decoded.rbShader)
+        #expect(decodedShader.function == "sample")
+        try #require(decodedShader.numberOfArguments == 1)
+        let argument = decodedShader.argument(at: 0)
+        try #require(argument.type == 3 && argument.count == 1)
+        let values = try #require(argument.bytes).assumingMemoryBound(to: Float.self)
+        withExtendedLifetime(decodedShader) {
+            #expect(Array(UnsafeBufferPointer(start: values, count: 3)) == [2, 3, 4])
+        }
     }
+    #endif
 
     #if canImport(ObjectiveC)
     @Test(.enabled(if: renderBoxVendor == .rb && ORBDevice.sharedDefault() != nil))
