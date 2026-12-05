@@ -475,9 +475,21 @@ extension Text.Layout.Run: Sendable {}
 @available(*, unavailable)
 extension Text.Layout.RunSlice: Sendable {}
 
-// TODO: AnyTextLayoutRenderer
+// MARK: - AnyTextLayoutRenderer [TBA]
 
-class AnyTextLayoutRenderer {}
+class AnyTextLayoutRenderer {
+    #if canImport(CoreText)
+    func draw(
+        attachment: NSTextAttachment,
+        rect: CGRect,
+        attributes: CFDictionary,
+        range: CFRange,
+        in context: inout GraphicsContext
+    ) {
+        _openSwiftUIUnimplementedFailure()
+    }
+    #endif
+}
 
 // MARK: - Text.LayoutKey
 
@@ -537,7 +549,25 @@ extension Text.Layout {
     }
 }
 
-// TODO: GraphicsContext + draw for Text.Layout
+// MARK: - GraphicsContext + Text.Layout [TBA]
+
+@available(OpenSwiftUI_v5_0, *)
+extension GraphicsContext {
+    /// Draws `line` into the graphics context.
+    public func draw(_ line: Text.Layout.Line, options: Text.Layout.DrawingOptions = .init()) {
+        _openSwiftUIUnimplementedFailure()
+    }
+
+    /// Draws `run` into the graphics context.
+    public func draw(_ run: Text.Layout.Run, options: Text.Layout.DrawingOptions = .init()) {
+        _openSwiftUIUnimplementedFailure()
+    }
+
+    /// Draws `slice` into the graphics context.
+    public func draw(_ slice: Text.Layout.RunSlice, options: Text.Layout.DrawingOptions = .init()) {
+        _openSwiftUIUnimplementedFailure()
+    }
+}
 
 // TODO: Text.Layout + foregroundColor
 
