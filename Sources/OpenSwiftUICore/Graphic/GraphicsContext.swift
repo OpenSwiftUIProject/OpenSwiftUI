@@ -954,6 +954,117 @@ extension GraphicsContext.ResolvedShading {
     }
 }
 
+// MARK: - ORBFill
+
+extension ORBFill {
+    fileprivate func setImage(_ image: GraphicsImage, destRect: CGRect, in colorSpace: ORBColor.ColorSpace) {
+        image.withRBImage { bitmap in
+            let tint: ORBColor
+            let flags: UInt32
+            if let maskColor = image.maskColor {
+                tint = maskColor.rbColor(in: colorSpace)
+                flags = 1
+            } else {
+                tint = .white
+                flags = 0
+            }
+            let resizing = image.resizingInfo ?? .resizable
+            let insets = resizing.capInsets
+            let orientation = image.bitmapOrientation
+            if !insets.isEmpty {
+                let size = image.size
+                let xScale = 1 / size.width
+                let yScale = 1 / size.height
+                var transform = ORBImage.transform(for: CGRect(origin: destRect.origin, size: size))
+                transform.apply(orientation)
+                set9PartImage(
+                    bitmap,
+                    transform: transform,
+                    destination: CGRect(x: 0, y: 0, width: destRect.width * xScale, height: destRect.height * yScale),
+                    insets: .init(
+                        top: insets.top * yScale,
+                        left: insets.leading * xScale,
+                        bottom: insets.bottom * yScale,
+                        right: insets.trailing * xScale
+                    ),
+                    repeats: resizing.mode == .tile,
+                    interpolation: image.rbInterpolation,
+                    tint: tint,
+                    flags: flags
+                )
+            } else if resizing.mode == .tile {
+                let source = CGRect(x: 0, y: 0, width: 1, height: 1)
+                var transform = ORBImage.tiledTransform(
+                    pixelSize: image.pixelSize,
+                    scale: image.scale,
+                    origin: destRect.origin,
+                    source: source
+                )
+                transform.apply(orientation)
+                setTiledImage(
+                    bitmap,
+                    transform: transform,
+                    source: source,
+                    interpolation: image.rbInterpolation,
+                    tint: tint,
+                    flags: flags
+                )
+            } else {
+                var transform = ORBImage.transform(for: destRect)
+                transform.apply(orientation)
+                setImage(
+                    bitmap,
+                    transform: transform,
+                    interpolation: image.rbInterpolation,
+                    tint: tint,
+                    flags: flags
+                )
+            }
+        } color: { color in
+            setColor(color.rbColor(in: colorSpace))
+        }
+    }
+
+    fileprivate func setRepeatedImage(
+        _ image: GraphicsImage,
+        origin: CGPoint,
+        scale: CGFloat,
+        sourceRect: CGRect,
+        in colorSpace: ORBColor.ColorSpace
+    ) {
+        image.withRBImage { bitmap in
+            var transform = ORBImage.tiledTransform(
+                pixelSize: image.pixelSize,
+                scale: image.scale / scale,
+                origin: origin,
+                source: sourceRect
+            )
+            transform.apply(image.bitmapOrientation)
+            let tint: ORBColor
+            let flags: UInt32
+            if let maskColor = image.maskColor {
+                tint = maskColor.rbColor(in: colorSpace)
+                flags = 1
+            } else {
+                tint = .white
+                flags = 0
+            }
+            setTiledImage(
+                bitmap,
+                transform: transform,
+                source: sourceRect,
+                interpolation: image.rbInterpolation,
+                tint: tint,
+                flags: flags
+            )
+        } color: { color in
+            setColor(color.rbColor(in: colorSpace))
+        }
+    }
+}
+
+// MARK: - Color.Resolved
+
 extension Color.Resolved {
     func rbColor(in space: ORBColor.ColorSpace) -> ORBColor {
         let color = ORBColor(red: linearRed, green: linearGreen, blue: linearBlue, alpha: opacity)
