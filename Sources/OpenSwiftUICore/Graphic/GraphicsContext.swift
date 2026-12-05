@@ -954,7 +954,86 @@ extension GraphicsContext.ResolvedShading {
     }
 }
 
-// MARK: - ORBFill
+// MARK: - ORBShape + Extension
+
+extension ORBShape {
+    fileprivate func setRenderingMode(style: FillStyle, shapeDistance: CGFloat) {
+        if shapeDistance.isNaN {
+            renderingMode = style.isAntialiased ? .antialiased : .noAntialiasing
+        } else {
+            renderingMode = shapeDistance < 0 ? .outerDistance : .innerDistance
+            renderingModeArgument = abs(shapeDistance)
+        }
+    }
+
+    fileprivate func setPath(_ path: Path, style: FillStyle, shapeDistance: CGFloat) {
+        switch path.storage {
+        case .empty:
+            setEmpty()
+        case let .rect(rect):
+            setRect(rect)
+        case let .ellipse(rect):
+            setEllipse(in: rect)
+        case let .roundedRect(roundedRect):
+            setRoundedRect(
+                roundedRect.rect,
+                cornerSize: roundedRect.clampedCornerSize,
+                cornerStyle: roundedRect.style == .circular ? .circular : .continuous
+            )
+        default:
+            let rbPath = path.retainRBPath()
+            defer { rbPath.release() }
+            setPath(rbPath, transform: .identity)
+            eoFill = style.isEOFilled
+        }
+        setRenderingMode(style: style, shapeDistance: shapeDistance)
+    }
+
+    fileprivate func setStrokedPath(_ path: Path, style: StrokeStyle) {
+        if style.dash.isEmpty {
+            switch path.storage {
+            case .empty:
+                setEmpty()
+                return
+            case let .rect(rect) where style.lineJoin == .miter && style.miterLimit >= 1.4142:
+                setStrokedRect(rect, lineWidth: style.lineWidth)
+                return
+            case let .ellipse(rect) where rect.width == rect.height:
+                setStrokedCircle(
+                    at: rect.center,
+                    radius: rect.width / 2,
+                    lineWidth: style.lineWidth
+                )
+                return
+            case let .roundedRect(roundedRect) where roundedRect.isUniform:
+                setStrokedRoundedRect(
+                    roundedRect.rect,
+                    cornerRadius: roundedRect.clampedCornerRadius,
+                    cornerStyle: roundedRect.style == .circular ? .circular : .continuous,
+                    lineWidth: style.lineWidth
+                )
+                return
+            default:
+                break
+            }
+        }
+        let rbPath = path.retainRBPath()
+        defer { rbPath.release() }
+        setStrokedPath(
+            rbPath,
+            transform: .identity,
+            lineWidth: style.lineWidth,
+            lineCap: style.lineCap,
+            lineJoin: style.lineJoin,
+            miterLimit: style.miterLimit,
+            dashPhase: style.dashPhase,
+            dashPattern: style.dash,
+            dashCount: style.dash.count
+        )
+    }
+}
+
+// MARK: - ORBFill + Extension
 
 extension ORBFill {
     fileprivate func setImage(_ image: GraphicsImage, destRect: CGRect, in colorSpace: ORBColor.ColorSpace) {
