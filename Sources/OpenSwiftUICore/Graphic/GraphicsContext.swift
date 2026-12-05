@@ -526,6 +526,12 @@ public struct GraphicsContext {
             self.storage = storage
         }
 
+        @available(OpenSwiftUI_v5_0, *)
+        @available(watchOS, unavailable) // @_spi_available(watchOS, introduced: 10.0)
+        public static func shader(_ shader: Shader, bounds: CGRect = .zero) -> Shading {
+            Shading(storage: .shader(shader, bounds))
+        }
+
         // TODO
 
         /// Creates a shading that fills with a mesh gradient.
@@ -813,5 +819,12 @@ extension GraphicsContext {
         content: (inout GraphicsContext) -> ()
     ) {
         _openSwiftUIUnimplementedFailure()
+    }
+}
+
+extension Color.Resolved {
+    func rbColor(in space: ORBColor.ColorSpace) -> ORBColor {
+        let color = ORBColor(red: linearRed, green: linearGreen, blue: linearBlue, alpha: opacity)
+        return space == .linearSRGB ? color : color.fromLinear()
     }
 }

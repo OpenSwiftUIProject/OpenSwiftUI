@@ -7,7 +7,7 @@
       "location" : "https://github.com/OpenSwiftUIProject/DarwinPrivateFrameworks.git",
       "state" : {
         "branch" : "main",
-        "revision" : "a0ac60f4d56a9b50fb56c79113497d93fb166e1c"
+        "revision" : "fce1ec863f43767186d58ee4ce26303f444365b2"
       }
     },
     {
@@ -43,7 +43,7 @@
       "location" : "https://github.com/OpenSwiftUIProject/OpenRenderBox",
       "state" : {
         "branch" : "main",
-        "revision" : "5f2ba682c0390124aa8a80f3ce5ea7d305ccce48"
+        "revision" : "b26cafb7d68bcb16fd623aa574c17dfd051af71d"
       }
     },
     {

@@ -3,7 +3,7 @@
 //  OpenSwiftUICore
 //
 //  Audited for 6.5.4
-//  Status: Complete (Blocked by ImagePaint and Shader)
+//  Status: Complete (Blocked by ImagePaint)
 //  ID: 1A0B37DF690543DA63A8C3A51910F39C (SwiftUICore)
 
 package import Foundation
@@ -190,7 +190,7 @@ package protocol ResolvedPaintVisitor {
     mutating func visitPaint<P>(_ paint: P) where P: ResolvedPaint
 }
 
-// MARK: - CodableResolvedPaint [WIP: ImagePaint, Shader]
+// MARK: - CodableResolvedPaint [WIP: ImagePaint]
 
 package struct CodableResolvedPaint: ProtobufMessage {
     package struct Tag: Equatable, ProtobufTag {
@@ -247,8 +247,8 @@ package struct CodableResolvedPaint: ProtobufMessage {
                     let rect: CGRect = try decoder.messageField(field)
                     base = base?.anchorRect(rect)
                 case Tag.shader.rawValue:
-                    // TODO: Decode Shader.ResolvedShader.
-                    _openSwiftUIUnimplementedFailure()
+                    let shader: Shader.ResolvedShader = try decoder.messageField(field)
+                    base = _AnyResolvedPaint(shader)
                 case Tag.meshGradient.rawValue:
                     let paint: MeshGradient._Paint = try decoder.messageField(field)
                     base = _AnyResolvedPaint(paint)
