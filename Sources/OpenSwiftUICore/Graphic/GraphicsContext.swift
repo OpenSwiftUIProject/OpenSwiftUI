@@ -90,6 +90,8 @@ public import OpenCoreGraphicsShims
 @available(OpenSwiftUI_v3_0, *)
 @frozen
 public struct GraphicsContext {
+    // MARK: - GraphicsContext.Storage
+
     @usableFromInline
     final class Storage {
         // MARK: - GraphicsContext.Storage.Shared
@@ -168,7 +170,51 @@ public struct GraphicsContext {
             }
         }
 
+        fileprivate let shared: Shared
+        fileprivate let state: ORBDrawingState
+        fileprivate var environmentOverride: EnvironmentValues?
+        fileprivate var opacity: Float = 1
+        fileprivate var blendMode = BlendMode.normal
+        fileprivate var shapeDistance: CGFloat = .nan
+        private let ownsState: Bool
+
+        fileprivate init(list: ORBDisplayList, environment: EnvironmentValues) {
+            shared = Shared(list: list, environment: environment)
+            state = list.state
+            ownsState = false
+        }
+
+        fileprivate init(drawingState: ORBDrawingState, environment: EnvironmentValues) {
+            shared = Shared(list: drawingState.displayList, environment: environment)
+            state = drawingState
+            ownsState = false
+        }
+
+        fileprivate init(_ source: Storage, state: ORBDrawingState, ownsState: Bool, resetBlending: Bool) {
+            if source.shared.colorSpace == state.defaultColorSpace {
+                shared = source.shared
+            } else {
+                shared = Shared(
+                    list: state.displayList,
+                    environment: source.environmentOverride ?? source.shared._environment
+                )
             }
+            self.state = state
+            self.ownsState = ownsState
+            if !resetBlending {
+                opacity = source.opacity
+                blendMode = source.blendMode
+            }
+        }
+
+        deinit {
+            if ownsState {
+                state.destroy()
+            }
+        }
+
+        var colorSpace: ORBColor.ColorSpace {
+            shared.colorSpace
         }
     }
     
