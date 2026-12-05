@@ -2,11 +2,12 @@
 //  GraphicsContext.swift
 //  OpenSwiftUICore
 //
-//  Audited for 6.0.87
+//  Audited for 6.5.4
 //  Status: WIP
+//  ID: A8D9ECD380926237F7E554221FB2DE85 (SwiftUICore)
 
 public import OpenCoreGraphicsShims
-package import OpenRenderBoxShims
+@_spiOnly public import OpenRenderBoxShims
 
 // MARK: - GraphicsContext [WIP]
 
@@ -91,7 +92,84 @@ package import OpenRenderBoxShims
 public struct GraphicsContext {
     @usableFromInline
     final class Storage {
-        
+        // MARK: - GraphicsContext.Storage.Shared
+
+        fileprivate final class Shared {
+            let list: ORBDisplayList
+            var symbols: GraphicsContextSymbols?
+            let shape = ORBShape()
+            let fill = ORBFill()
+            let _environment: EnvironmentValues
+            let colorSpace: ORBColor.ColorSpace
+
+            @IndirectOptional private var textProperties: TextLayoutProperties?
+            func textProperties(in environment: EnvironmentValues) -> TextLayoutProperties {
+                if let properties = textProperties {
+                    return properties
+                } else {
+                    let properties = TextLayoutProperties(environment)
+                    _textProperties = .some(properties)
+                    return properties
+                }
+            }
+
+            private var _resolvedForeground: GraphicsContext.ResolvedShading?
+            func resolvedForeground(in environment: EnvironmentValues?) -> GraphicsContext.ResolvedShading {
+                if environment == nil, let _resolvedForeground {
+                    return _resolvedForeground
+                }
+                var shape = _ShapeStyle_Shape(
+                    operation: .resolveStyle(name: .foreground, levels: 0..<1),
+                    environment: environment ?? _environment
+                )
+                ForegroundStyle()._apply(to: &shape)
+                let shading = GraphicsContext.ResolvedShading(shape.stylePack[.foreground, 0])
+                if environment == nil {
+                    _resolvedForeground = shading
+                }
+                return shading
+            }
+
+            var _foregroundIsMultiLevel: Bool?
+
+            private var _sharedPredicate: ORBDisplayListPredicate?
+            var sharedPredicate: ORBDisplayListPredicate {
+                if let _sharedPredicate {
+                    _sharedPredicate.removeAll()
+                    _sharedPredicate.invertsResult = false
+                    return _sharedPredicate
+                } else {
+                    let predicate = ORBDisplayListPredicate()
+                    _sharedPredicate = predicate
+                    return predicate
+                }
+            }
+
+            private var _sharedTransform: ORBDisplayListTransform?
+            var sharedTransform: ORBDisplayListTransform {
+                if let _sharedTransform {
+                    _sharedTransform.removeAll()
+                    return _sharedTransform
+                } else {
+                    let transform = ORBDisplayListTransform()
+                    _sharedTransform = transform
+                    return transform
+                }
+            }
+
+            var _fillStyle: AnyShapeStyleBox?
+
+            static let _textDrawingContext = TextDrawingContext()
+
+            init(list: ORBDisplayList, environment: EnvironmentValues) {
+                self.list = list
+                _environment = environment
+                colorSpace = list.defaultColorSpace
+            }
+        }
+
+            }
+        }
     }
     
     var storage: Storage
@@ -814,6 +892,19 @@ extension GraphicsContext {
         content: (inout GraphicsContext) -> ()
     ) {
         _openSwiftUIUnimplementedFailure()
+    }
+}
+
+
+// MARK: - GraphicsContext.ResolvedShading
+
+extension GraphicsContext.ResolvedShading {
+    fileprivate init(_ style: _ShapeStyle_Pack.Style) {
+        if let color = style.color {
+            self = .color(color.multiplyingOpacity(by: style.opacity))
+        } else {
+            self = .style(style)
+        }
     }
 }
 
