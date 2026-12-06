@@ -7,6 +7,7 @@
 //  ID: 07401C2C9845FAA2984B0D65D34F2B64 (SwiftUICore)
 
 import Foundation
+import OpenAttributeGraphShims
 import OpenCoreGraphicsShims
 import OpenRenderBoxShims
 #if canImport(QuartzCore)
@@ -295,3 +296,68 @@ extension CAFrameRateRange {
     }
 }
 #endif
+
+// MARK: - Animation + ORBAnimation
+
+extension Animation {
+    @inline(__always)
+    var rbAnimation: ORBAnimation {
+        let animation = ORBAnimation()
+        function.apply(to: animation)
+        return animation
+    }
+}
+
+extension Animation.Function {
+    func apply(to animation: ORBAnimation) {
+        switch self {
+        case let .linear(duration):
+            animation.addPreset(0, duration: duration)
+        case let .circularEaseIn(duration):
+            animation.addPreset(8, duration: duration)
+        case let .circularEaseOut(duration):
+            animation.addPreset(9, duration: duration)
+        case let .circularEaseInOut(duration):
+            animation.addPreset(10, duration: duration)
+        case let .bezier(duration, cp1, cp2):
+            animation.addBezierDuration(duration, controlPoint1: cp1, controlPoint2: cp2)
+        case let .spring(duration, mass, stiffness, damping, initialVelocity):
+            animation.addSpringDuration(
+                duration,
+                mass: mass,
+                stiffness: stiffness,
+                damping: damping,
+                initialVelocity: initialVelocity
+            )
+        case let .customFunction(fn):
+            var samples: [(Float, Float)] = []
+            var context = AnimationContext<Double>(environment: nil as WeakAttribute<EnvironmentValues>?)
+            var time: Double = 0
+            while time < 10.0, let value = fn(time, &context) {
+                samples.append((Float(time), Float(value)))
+                time += 0.1
+            }
+            samples.append((Float(time), 1.0))
+            let invDuration = Float(1.0 / time)
+            for index in samples.indices {
+                samples[index].0 *= invDuration
+            }
+            samples.withUnsafeBufferPointer { buffer in
+                animation.addSampledFunction(
+                    withDuration: time,
+                    count: buffer.count,
+                    values: UnsafeRawPointer(buffer.baseAddress!).assumingMemoryBound(to: Float.self)
+                )
+            }
+        case let .delay(delay, child):
+            animation.addDelay(delay)
+            child.apply(to: animation)
+        case let .speed(speed, child):
+            animation.addSpeed(speed)
+            child.apply(to: animation)
+        case let .repeat(count, autoreverses, child):
+            animation.addRepeatCount(count, autoreverses: autoreverses)
+            child.apply(to: animation)
+        }
+    }
+}

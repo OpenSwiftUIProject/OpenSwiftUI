@@ -760,13 +760,7 @@ public struct GraphicsContext {
 
     mutating func _addAnimation(_ animation: Animation?, id: ORBUUID) {
         makeUnique()
-        let rbAnimation: ORBAnimation? = if animation != nil {
-            // TODO: animation.function.apply(to:)
-            ORBAnimation()
-        } else {
-            nil
-        }
-        storage.state.addAnimation(rbAnimation, id: id)
+        storage.state.addAnimation(animation?.rbAnimation, id: id)
     }
 
     /// The environment associated with the graphics context.

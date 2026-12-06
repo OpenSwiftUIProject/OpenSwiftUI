@@ -495,14 +495,6 @@ final package class ImageProviderBox<Base>: AnyImageProviderBox, @unchecked Send
     }
 }
 
-extension Animation {
-    fileprivate var rbAnimation: ORBAnimation {
-        let animation = ORBAnimation()
-        // function.apply(to: animation)
-        return animation
-    }
-}
-
 extension _SymbolEffect.ReplaceConfiguration {
     fileprivate var animationOptions: [ORBSymbolAnimation.OptionKey: Any] {
         [
