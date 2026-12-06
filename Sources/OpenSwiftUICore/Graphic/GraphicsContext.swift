@@ -1670,14 +1670,12 @@ public struct GraphicsContext {
             copyOnWrite()
             let env = environment
             let space = storage.shared.colorSpace
-            let state = storage.state
-            let linearFlag: ORBGradientFlags = options.contains(.linearColor) ? .linearColor : []
             withGradient(gradient, in: env, colorSpace: space) { count, colors, locations, flags in
-                state.addAlphaGradient(
+                storage.state.addAlphaGradient(
                     stopCount: count,
                     colors: colors,
                     locations: locations,
-                    flags: flags.union(linearFlag)
+                    flags: flags.union(ORBGradientFlags(options))
                 )
             }
         case let .colorMonochrome(monochrome):

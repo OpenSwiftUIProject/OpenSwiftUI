@@ -59,6 +59,15 @@ extension ORBGradientFlags {
     }
 }
 
+// MARK: - ORBGradientFlags + GraphicsContext.FilterOptions
+
+extension ORBGradientFlags {
+    @inline(__always)
+    init(_ options: GraphicsContext.FilterOptions) {
+        self = options.contains(.linearColor) ? .linearColor : []
+    }
+}
+
 // MARK: - ORBBlendMode + GraphicsContext.BlendMode
 
 extension ORBBlendMode {
