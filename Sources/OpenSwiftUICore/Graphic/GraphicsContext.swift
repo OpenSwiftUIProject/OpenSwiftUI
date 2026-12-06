@@ -2234,13 +2234,73 @@ extension GraphicsContext {
     }
 }
 
+// MARK: - Gradient Helpers
+
 private func withGradient(
     _ gradient: EitherGradient,
     in environment: EnvironmentValues,
     colorSpace: ORBColor.ColorSpace,
     do body: (Int, UnsafePointer<ORBColor>, UnsafePointer<CGFloat>, ORBGradientFlags) -> Void
 ) {
-    _openSwiftUIUnimplementedFailure()
+    switch gradient {
+    case let .gradient(g):
+        let stops = g.stops
+        withGradientStorage(count: stops.count, valuesPerLocation: 1) { index, color, locationPtr in
+            let stop = stops[index]
+            color = stop.color.resolve(in: environment).rbColor(in: colorSpace)
+            locationPtr.pointee = stop.location
+        } do: { colors, locations in
+            body(stops.count, colors, locations, [])
+        }
+    case let .anyGradient(anyGradient):
+        withGradient(anyGradient.resolve(in: environment), in: colorSpace, do: body)
+    }
+}
+
+private func withGradient(
+    _ gradient: ResolvedGradient,
+    in colorSpace: ORBColor.ColorSpace,
+    do body: (Int, UnsafePointer<ORBColor>, UnsafePointer<CGFloat>, ORBGradientFlags) -> Void
+) {
+    let stops = gradient.stops
+    let hasInterpolations = gradient.hasInterpolations
+    let valuesPerLocation = hasInterpolations ? 5 : 1
+    withGradientStorage(count: stops.count, valuesPerLocation: valuesPerLocation) { index, color, locationPtr in
+        let stop = stops[index]
+        color = stop.color.rbColor(in: colorSpace)
+        locationPtr[0] = stop.location
+        if hasInterpolations {
+            let curve = stop.interpolation ?? .linear
+            locationPtr[1] = CGFloat(curve.p1x)
+            locationPtr[2] = CGFloat(curve.p1y)
+            locationPtr[3] = CGFloat(curve.p2x)
+            locationPtr[4] = CGFloat(curve.p2y)
+        }
+    } do: { colors, locations in
+        var flags = ORBGradientFlags(gradient.colorSpace)
+        if hasInterpolations {
+            flags.insert(.interpolations)
+        }
+        body(stops.count, colors, locations, flags)
+    }
+}
+
+private func withGradientStorage(
+    count: Int,
+    valuesPerLocation: Int,
+    element: (Int, inout ORBColor, UnsafeMutablePointer<CGFloat>) -> Void,
+    do body: (UnsafePointer<ORBColor>, UnsafePointer<CGFloat>) -> Void
+) {
+    withUnsafeTuple(of: TupleType(ORBColor.self), count: count) { colorTuple in
+        withUnsafeTuple(of: TupleType(CGFloat.self), count: count * valuesPerLocation) { locationTuple in
+            let colors = colorTuple.address(as: ORBColor.self)
+            let locations = locationTuple.address(as: CGFloat.self)
+            for index in 0..<count {
+                element(index, &colors[index], locations + index * valuesPerLocation)
+            }
+            body(colors, locations)
+        }
+    }
 }
 
 // MARK: - GraphicsContext.Shading Resolution
