@@ -954,6 +954,29 @@ extension GraphicsContext.ResolvedShading {
     }
 }
 
+// MARK: - GraphicsImage + Extension
+
+extension GraphicsImage {
+    package func withRBImage(image imageBody: (ORBImage) -> Void, color colorBody: (Color.Resolved) -> Void) {
+        switch contents {
+        case let .cgImage(bitmap):
+            imageBody(ORBImage(bitmap))
+        case let .ioSurface(surface):
+            imageBody(ORBImage(surface: surface))
+        case let .color(color):
+            colorBody(maskColor?.multiplyingOpacity(by: color.opacity) ?? color)
+        case .none:
+            colorBody(.clear)
+        default:
+            if let bitmap = render(at: size) {
+                imageBody(ORBImage(bitmap))
+            } else {
+                colorBody(.clear)
+            }
+        }
+    }
+}
+
 // MARK: - ORBShape + Extension
 
 extension ORBShape {
