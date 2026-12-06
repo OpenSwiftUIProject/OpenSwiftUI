@@ -58,6 +58,15 @@ extension ORBGradientFlags {
     }
 }
 
+// MARK: - ORBBlendMode + GraphicsContext.BlendMode
+
+extension ORBBlendMode {
+    @inline(__always)
+    init(_ blendMode: GraphicsContext.BlendMode) {
+        self.init(rawValue: blendMode.rawValue)!
+    }
+}
+
 // MARK: - ORBInterpolationMode + Image.Interpolation
 
 extension ORBInterpolationMode {
