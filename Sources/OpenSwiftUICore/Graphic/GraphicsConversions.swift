@@ -107,6 +107,7 @@ extension ORBColorFilterFlags {
 
 // MARK: - ORBLayerFlags + GraphicsContext.LayerOptions
 
+@available(OpenSwiftUI_v6_0, *)
 extension ORBLayerFlags {
     @inline(__always)
     init(_ options: GraphicsContext.LayerOptions) {

@@ -2142,6 +2142,166 @@ public struct GraphicsContext {
         @_alwaysEmitIntoClient
         public static var smoothsColors: GradientOptions { Self(rawValue: 1 << 3) }
     }
+
+    /// Returns a version of a shading resolved with the current values
+    /// of the graphics context's environment.
+    ///
+    /// Calling this function once and then drawing multiple times with
+    /// the result will often have less overhead than drawing with the
+    /// original shading multiple times.
+    public func resolve(_ shading: Shading) -> Shading {
+        Shading(storage: .resolved(shading.resolve(in: storage, levels: 256) ?? .color(.clear)))
+    }
+
+    /// Draws a new layer, created by drawing code that you provide, into the
+    /// context.
+    ///
+    /// - Parameter content: A closure that receives a new ``GraphicsContext``
+    ///   as input. This context represents a new transparency layer that you
+    ///   can draw into. When the closure returns, OpenSwiftUI draws the new layer
+    ///   into the current context.
+    public func drawLayer(content: (inout GraphicsContext) throws -> Void) rethrows {
+        try drawLayer(flags: [], content: content)
+    }
+
+    package func drawLayer(
+        flags: ORBLayerFlags,
+        content: (inout GraphicsContext) throws -> Void
+    ) rethrows {
+        let state = storage.state.beginLayer(flags: flags)
+        let resetBlending = !flags.contains(.onlyMetadata)
+        var layer = GraphicsContext(storage: Storage(storage, state: state, ownsState: false, resetBlending: resetBlending))
+        defer {
+            storage.state.draw(
+                layer: state,
+                alpha: resetBlending ? storage.opacity : 1,
+                blendMode: resetBlending ? storage.blendMode : .normal
+            )
+        }
+        try content(&layer)
+    }
+
+    /// Draws a path into the context and fills the outlined region.
+    ///
+    /// The current drawing state of the context defines the
+    /// full drawing operation. For example, the current transformation and
+    /// clip shapes, and any styles applied to the result, affect the final
+    /// result.
+    ///
+    /// - Parameters:
+    ///   - path: The outline of the region to fill.
+    ///   - shading: The color or pattern to use when filling the region
+    ///     bounded by `path`.
+    ///   - style: A style that indicates how to rasterize the path.
+    public func fill(_ path: Path, with shading: Shading, style: FillStyle = FillStyle()) {
+        draw(path, with: shading, style: .fill(style))
+    }
+
+    /// Draws a path into the context with a specified stroke style.
+    ///
+    /// If you only need to control the style's ``StrokeStyle/lineWidth``
+    /// property, use ``stroke(_:with:lineWidth:)`` instead.
+    ///
+    /// - Parameters:
+    ///   - path: The path to outline.
+    ///   - shading: The color or pattern to use when outlining the `path`.
+    ///   - style: A style that indicates how to outline the path.
+    public func stroke(_ path: Path, with shading: Shading, style: StrokeStyle) {
+        draw(path, with: shading, style: .stroke(style))
+    }
+
+    /// Draws a path into the context with a specified line width.
+    ///
+    /// When you call this method, all ``StrokeStyle`` properties other than
+    /// ``StrokeStyle/lineWidth`` take their default values. To control other
+    /// style properties, use ``stroke(_:with:style:)`` instead.
+    ///
+    /// - Parameters:
+    ///   - path: The path to outline.
+    ///   - shading: The color or pattern to use when outlining the `path`.
+    ///   - lineWidth: The width of the stroke, which defaults to `1`.
+    public func stroke(_ path: Path, with shading: Shading, lineWidth: CGFloat = 1) {
+        stroke(path, with: shading, style: StrokeStyle(lineWidth: lineWidth))
+    }
+
+    package func draw(_ path: Path, with shading: Shading, style: PathDrawingStyle) {
+        switch shading.storage {
+        case let .backdrop(color):
+            let shared = storage.shared
+            switch style {
+            case let .fill(fill):
+                shared.shape.setPath(path, style: fill, shapeDistance: storage.shapeDistance)
+            case let .stroke(stroke):
+                shared.shape.setStrokedPath(path, style: stroke)
+            }
+            let copyState = storage.state.copy()
+            copyState.clip(shape: shared.shape, mode: 0)
+            let layer = beginLayerWithBackdrop(color: color, in: copyState)
+            copyState.draw(layer: layer, alpha: storage.opacity, blendMode: storage.blendMode)
+            copyState.destroy()
+        case .foreground:
+            let resolved = storage.shared.resolvedForeground(in: storage.environmentOverride)
+            draw(path, with: resolved, style: style)
+        case let .style(anyStyle):
+            var shape = _ShapeStyle_Shape(
+                operation: .resolveStyle(name: .foreground, levels: 0..<1),
+                environment: storage.effectiveEnvironment
+            )
+            anyStyle._apply(to: &shape)
+            shape.stylePack[.foreground, 0].draw(path, style: style, in: self, bounds: nil)
+        case let .levels(shadings):
+            draw(path, with: shadings[0], style: style)
+        case let .resolved(resolved):
+            draw(path, with: resolved, style: style)
+        default:
+            let shared = storage.shared
+            switch style {
+            case let .fill(fill):
+                shared.shape.setPath(path, style: fill, shapeDistance: storage.shapeDistance)
+            case let .stroke(stroke):
+                shared.shape.setStrokedPath(path, style: stroke)
+            }
+            shared.setShading(shading, in: storage.effectiveEnvironment)
+            storage.state.draw(
+                shape: shared.shape,
+                fill: shared.fill,
+                alpha: storage.opacity,
+                blendMode: storage.blendMode
+            )
+        }
+    }
+
+    // MARK: - GraphicsContext.LayerOptions
+
+    @_spi(Private)
+    @available(OpenSwiftUI_v6_0, *)
+    @frozen
+    public struct LayerOptions: OptionSet {
+        public let rawValue: UInt32
+
+        @_alwaysEmitIntoClient
+        public init(rawValue: UInt32) {
+            self.rawValue = rawValue
+        }
+
+        @_alwaysEmitIntoClient
+        public static var needsBackground: LayerOptions { Self(rawValue: 1 << 0) }
+
+        @_alwaysEmitIntoClient
+        public static var alphaOnly: LayerOptions { Self(rawValue: 1 << 1) }
+
+        @_alwaysEmitIntoClient
+        public static var linearColor: LayerOptions { Self(rawValue: 1 << 2) }
+    }
+
+    @_spi(Private)
+    @available(OpenSwiftUI_v6_0, *)
+    public func drawLayer(
+        options: LayerOptions,
+        content: (inout GraphicsContext) throws -> Void
+    ) rethrows {
+        try drawLayer(flags: ORBLayerFlags(options), content: content)
+    }
 }
 
 extension GraphicsContext {
@@ -2187,10 +2347,6 @@ extension GraphicsContext {
 
     // MARK: - Drawing State [WIP]
 
-    package func draw(_ path: Path, with shading: Shading, style: PathDrawingStyle) {
-        _openSwiftUIUnimplementedFailure()
-    }
-
     package mutating func addFilter(_ filter: GraphicsFilter, in bounds: CGRect) {
         _openSwiftUIUnimplementedFailure()
     }
@@ -2203,18 +2359,7 @@ extension GraphicsContext {
         _openSwiftUIUnimplementedFailure()
     }
 
-    package struct LayerOptions: OptionSet {
-        package let rawValue: UInt32
-
-        package init(rawValue: UInt32) {
-            self.rawValue = rawValue
-        }
-    }
-
-    func drawLayer(
-        flags: ORBLayerFlags,
-        content: (inout GraphicsContext) throws -> Void
-    ) rethrows {
+    fileprivate func beginLayerWithBackdrop(color: Color.Resolved, in state: ORBDrawingState) -> ORBDrawingState {
         _openSwiftUIUnimplementedFailure()
     }
 
@@ -2230,6 +2375,12 @@ extension GraphicsContext {
         deviceScale: CGFloat?,
         content: (inout GraphicsContext) -> ()
     ) {
+        _openSwiftUIUnimplementedFailure()
+    }
+}
+
+extension GraphicsContext.Storage.Shared {
+    fileprivate func setShading(_ shading: GraphicsContext.Shading, in environment: EnvironmentValues) {
         _openSwiftUIUnimplementedFailure()
     }
 }
