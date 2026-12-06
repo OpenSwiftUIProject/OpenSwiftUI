@@ -7,19 +7,56 @@
 //  ID: 07401C2C9845FAA2984B0D65D34F2B64 (SwiftUICore)
 
 import Foundation
-package import OpenCoreGraphicsShims
+import OpenCoreGraphicsShims
 import OpenRenderBoxShims
 #if canImport(QuartzCore)
 import QuartzCore_Private
 #endif
 
-// MARK: - ORBGradientFlags + GraphicsContext.GradientOptions [WIP]
+// MARK: - ORBShadowFlags + GraphicsContext.ShadowOptions
 
-//extension ORBGradientFlags {
-//    func union(_ options: GraphicsContext.GradientOptions) -> ORBGradientFlags {
-//        _openSwiftUIUnimplementedFailure()
-//    }
-//}
+extension ORBShadowFlags {
+    init(_ options: GraphicsContext.ShadowOptions) {
+        var flags: ORBShadowFlags = []
+        if options.contains(.shadowAbove) {
+            flags.insert(.above)
+        }
+        if options.contains(.shadowOnly) {
+            flags.insert(.only)
+        }
+        if options.contains(.invertsAlpha) {
+            flags.insert(.invertsAlpha)
+        }
+        if options.contains(.disablesGroup) {
+            flags.insert(.disablesGroup)
+        }
+        self = flags
+    }
+}
+
+// MARK: - ORBGradientFlags + GraphicsContext.GradientOptions
+
+extension ORBGradientFlags {
+    func union(_ options: GraphicsContext.GradientOptions) -> ORBGradientFlags {
+        var flags = self
+        if options.contains(.repeat) {
+            flags.subtract(.edgeModeMask)
+            flags.insert(.repeat)
+        }
+        if options.contains(.mirror) {
+            flags.subtract(.edgeModeMask)
+            flags.insert(.mirror)
+        }
+        if options.contains(.linearColor) {
+            flags.subtract([.linearColor, .deviceColor])
+            flags.insert(.linearColor)
+        }
+        if options.contains(.smoothsColors), flags.isDisjoint(with: .interpolationMask) {
+            flags.insert(.smooth)
+        }
+        return flags
+    }
+}
 
 // MARK: - ORBInterpolationMode + Image.Interpolation
 
