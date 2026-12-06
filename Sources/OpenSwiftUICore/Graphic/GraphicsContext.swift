@@ -253,13 +253,12 @@ public struct GraphicsContext {
     @available(OpenSwiftUI_v6_0, *)
     public var drawingState: ORBDrawingState {
         mutating get {
-            makeUnique()
+            copyOnWrite()
             return storage.state
         }
     }
 
-    @inline(__always)
-    private mutating func makeUnique() {
+    private mutating func copyOnWrite() {
         guard !isKnownUniquelyReferenced(&storage) else {
             return
         }
@@ -635,7 +634,7 @@ public struct GraphicsContext {
             guard storage.opacity != opacity else {
                 return
             }
-            makeUnique()
+            copyOnWrite()
             storage.opacity = opacity
         }
     }
@@ -652,7 +651,7 @@ public struct GraphicsContext {
             guard storage.blendMode != mode else {
                 return
             }
-            makeUnique()
+            copyOnWrite()
             storage.blendMode = mode
         }
     }
@@ -707,7 +706,7 @@ public struct GraphicsContext {
             guard storage.shapeDistance != distance else {
                 return
             }
-            makeUnique()
+            copyOnWrite()
             storage.shapeDistance = distance
         }
     }
@@ -717,7 +716,7 @@ public struct GraphicsContext {
     public var identifier: UInt32 {
         get { storage.state.identifier }
         set {
-            makeUnique()
+            copyOnWrite()
             storage.state.setIdentifier(newValue, namespace: nil)
         }
     }
@@ -732,14 +731,14 @@ public struct GraphicsContext {
     @available(OpenSwiftUI_v5_0, *)
     public mutating func setIdentifier(_ identifier: UInt32, in uuid: UUID) {
         let ns = ORBUUID(bytes: uuid.uuid)
-        makeUnique()
+        copyOnWrite()
         storage.state.setIdentifier(identifier, in: ns)
     }
 
     @_spi(Private)
     @available(OpenSwiftUI_v6_0, *)
     public mutating func setTransition(_ transition: ContentTransition?) {
-        makeUnique()
+        copyOnWrite()
         if let transition {
             storage.state.setTransition(transition.rbTransition)
             if case let .named(named) = transition.storage,
@@ -759,7 +758,7 @@ public struct GraphicsContext {
     }
 
     mutating func _addAnimation(_ animation: Animation?, id: ORBUUID) {
-        makeUnique()
+        copyOnWrite()
         storage.state.addAnimation(animation?.rbAnimation, id: id)
     }
 
@@ -786,7 +785,7 @@ public struct GraphicsContext {
             guard transform != newValue else {
                 return
             }
-            makeUnique()
+            copyOnWrite()
             storage.state.ctm = newValue
         }
     }
@@ -809,7 +808,7 @@ public struct GraphicsContext {
         guard x != 1 || y != 1 else {
             return
         }
-        makeUnique()
+        copyOnWrite()
         storage.state.scale(x: x, y: y)
     }
 
@@ -827,7 +826,7 @@ public struct GraphicsContext {
         guard x != 0 || y != 0 else {
             return
         }
-        makeUnique()
+        copyOnWrite()
         storage.state.translate(x: x, y: y)
     }
 
@@ -844,7 +843,7 @@ public struct GraphicsContext {
         guard angle.radians != 0 else {
             return
         }
-        makeUnique()
+        copyOnWrite()
         storage.state.rotate(by: angle.radians)
     }
 
@@ -860,7 +859,7 @@ public struct GraphicsContext {
         guard !matrix.isIdentity else {
             return
         }
-        makeUnique()
+        copyOnWrite()
         storage.state.concatenate(matrix)
     }
 
@@ -932,7 +931,7 @@ public struct GraphicsContext {
         style: PathDrawingStyle,
         options: ClipOptions
     ) {
-        makeUnique()
+        copyOnWrite()
         switch style {
         case let .fill(fill):
             storage.shared.shape.setPath(path, style: fill, shapeDistance: storage.shapeDistance)
@@ -970,7 +969,7 @@ public struct GraphicsContext {
         options: ClipOptions = ClipOptions(),
         content: (inout GraphicsContext) throws -> Void
     ) rethrows {
-        makeUnique()
+        copyOnWrite()
         let state = storage.state.beginLayer(flags: [])
         let layerStorage = Storage(storage, state: state, ownsState: false, resetBlending: true)
         defer {
