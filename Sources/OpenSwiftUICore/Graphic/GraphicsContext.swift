@@ -889,6 +889,101 @@ public struct GraphicsContext {
         public static var inverse: ClipOptions { Self(rawValue: 1 << 0) }
     }
 
+    /// The bounding rectangle of the intersection of all current clip
+    /// shapes in the current user space.
+    public var clipBoundingRect: CGRect {
+        storage.state.clipBoundingBox
+    }
+
+    /// Adds a path to the context's array of clip shapes.
+    ///
+    /// Call this method to add a shape to the array of clip shapes that
+    /// the context uses to define a clipping mask. Shapes that you add
+    /// affect only subsequent drawing operations.
+    ///
+    /// - Parameters:
+    ///   - path: A ``Path`` that defines the shape of the clipping mask.
+    ///   - style: A ``FillStyle`` that defines how to rasterize the shape.
+    ///   - options: Clip options that tell OpenSwiftUI how to interpret the `path`
+    ///     as a clip shape. For example, you can invert the clip
+    ///     shape by setting the ``ClipOptions/inverse`` option.
+    public mutating func clip(
+        to path: Path,
+        style: FillStyle = FillStyle(),
+        options: ClipOptions = ClipOptions()
+    ) {
+        clip(to: path, opacity: 1, style: .fill(style), options: options)
+    }
+
+    @_spi(Private)
+    @available(OpenSwiftUI_v6_0, *)
+    public mutating func clip(
+        to path: Path,
+        opacity: Double = 1,
+        style: FillStyle = FillStyle(),
+        options: ClipOptions = ClipOptions()
+    ) {
+        clip(to: path, opacity: opacity, style: .fill(style), options: options)
+    }
+
+    mutating func clip(
+        to path: Path,
+        opacity: Double,
+        style: PathDrawingStyle,
+        options: ClipOptions
+    ) {
+        makeUnique()
+        switch style {
+        case let .fill(fill):
+            storage.shared.shape.setPath(path, style: fill, shapeDistance: storage.shapeDistance)
+        case let .stroke(stroke):
+            storage.shared.shape.setStrokedPath(path, style: stroke)
+        }
+        storage.state.clip(
+            shape: storage.shared.shape,
+            alpha: Float(opacity),
+            // FIXME: Add a enum for mode
+            mode: options.contains(.inverse) ? 1 : 0
+        )
+    }
+
+    /// Adds a clip shape that you define in a new layer to the context's array
+    /// of clip shapes.
+    ///
+    /// Call this method to add a shape to the array of clip shapes that
+    /// the context uses to define a clipping mask. Shapes that you add
+    /// affect only subsequent drawing operations.
+    ///
+    /// - Parameters:
+    ///   - opacity: A value that OpenSwiftUI uses to multiply the alpha channel of
+    ///     the rasterized layer that you define in the `content` closure. The
+    ///     alpha values that result define the clip shape.
+    ///   - options: A set of options that tell OpenSwiftUI how to interpret the
+    ///     clip shape. For example, you can invert the clip
+    ///     shape by setting the ``ClipOptions/inverse`` option.
+    ///   - content: A closure that receives as input a new ``GraphicsContext``,
+    ///     which represents a new transparency layer. The alpha channel of
+    ///     content that you draw into this context, multiplied by the `opacity`
+    ///     parameter, defines the clip shape.
+    public mutating func clipToLayer(
+        opacity: Double = 1,
+        options: ClipOptions = ClipOptions(),
+        content: (inout GraphicsContext) throws -> Void
+    ) rethrows {
+        makeUnique()
+        let state = storage.state.beginLayer(flags: [])
+        let layerStorage = Storage(storage, state: state, ownsState: false, resetBlending: true)
+        defer {
+            storage.state.clip(
+                layer: layerStorage.state,
+                alpha: Float(opacity),
+                mode: options.contains(.inverse) ? 1 : 0
+            )
+        }
+        var layer = GraphicsContext(storage: layerStorage)
+        try content(&layer)
+    }
+
     // TODO
 
     // MARK: - GraphicsContext.Shading [WIP]
