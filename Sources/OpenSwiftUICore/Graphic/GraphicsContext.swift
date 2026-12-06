@@ -623,6 +623,253 @@ public struct GraphicsContext {
         }
     }
 
+    /// The opacity of drawing operations in the context.
+    ///
+    /// Set this value to affect the opacity of content that you subsequently
+    /// draw into the context. Changing this value has no impact on the
+    /// content you previously drew into the context.
+    public var opacity: Double {
+        get { Double(storage.opacity) }
+        set {
+            let opacity = Float(newValue)
+            guard storage.opacity != opacity else {
+                return
+            }
+            makeUnique()
+            storage.opacity = opacity
+        }
+    }
+
+    /// The blend mode used by drawing operations in the context.
+    ///
+    /// Set this value to affect how any content that you subsequently draw
+    /// into the context blends with content that's already in the context.
+    /// Use one of the ``GraphicsContext/BlendMode-swift.struct`` values.
+    public var blendMode: BlendMode {
+        get { BlendMode(rawValue: storage.blendMode.rawValue) }
+        set {
+            let mode = ORBBlendMode(newValue)
+            guard storage.blendMode != mode else {
+                return
+            }
+            makeUnique()
+            storage.blendMode = mode
+        }
+    }
+
+    // MARK: - GraphicsContext._ShapeRenderingMode
+
+    @_spi(Private)
+    @available(OpenSwiftUI_v6_0, *)
+    public struct _ShapeRenderingMode: Hashable {
+        var mode: ORBShapeRenderingMode
+        var argument: CGFloat
+
+        @_spi(Private)
+        public static var `default`: _ShapeRenderingMode {
+            _ShapeRenderingMode(mode: .antialiased, argument: 0)
+        }
+
+        @_spi(Private)
+        public static func innerDistance(_ distance: CGFloat) -> _ShapeRenderingMode {
+            _ShapeRenderingMode(mode: .innerDistance, argument: distance)
+        }
+
+        @_spi(Private)
+        public static func outerDistance(_ distance: CGFloat) -> _ShapeRenderingMode {
+            _ShapeRenderingMode(mode: .outerDistance, argument: distance)
+        }
+    }
+
+    @_spi(Private)
+    @available(OpenSwiftUI_v6_0, *)
+    public var _shapeRenderingMode: _ShapeRenderingMode {
+        get {
+            let distance = storage.shapeDistance
+            if distance.isNaN {
+                return .default
+            } else if distance.sign == .minus {
+                return .outerDistance(abs(distance))
+            } else {
+                return .innerDistance(abs(distance))
+            }
+        }
+        set {
+            let distance: CGFloat
+            switch newValue.mode {
+            case .innerDistance:
+                distance = newValue.argument <= 0 ? 0 : newValue.argument
+            case .outerDistance:
+                distance = newValue.argument <= 0 ? -0.0 : -newValue.argument
+            default:
+                distance = .nan
+            }
+            guard storage.shapeDistance != distance else {
+                return
+            }
+            makeUnique()
+            storage.shapeDistance = distance
+        }
+    }
+
+    @_spi(Private)
+    @available(OpenSwiftUI_v5_0, *)
+    public var identifier: UInt32 {
+        get { storage.state.identifier }
+        set {
+            makeUnique()
+            storage.state.setIdentifier(newValue, namespace: nil)
+        }
+    }
+
+    @_spi(Private)
+    @available(OpenSwiftUI_v5_0, *)
+    public var namespace: UUID {
+        UUID(uuid: storage.state.identifierNamespace.bytes)
+    }
+
+    @_spi(Private)
+    @available(OpenSwiftUI_v5_0, *)
+    public mutating func setIdentifier(_ identifier: UInt32, in uuid: UUID) {
+        let ns = ORBUUID(bytes: uuid.uuid)
+        makeUnique()
+        storage.state.setIdentifier(identifier, in: ns)
+    }
+
+    @_spi(Private)
+    @available(OpenSwiftUI_v6_0, *)
+    public mutating func setTransition(_ transition: ContentTransition?) {
+        makeUnique()
+        if let transition {
+            storage.state.setTransition(transition.rbTransition)
+            if case let .named(named) = transition.storage,
+               case let .numericText(config) = named.name,
+               case let .automatic(value) = config.direction {
+                storage.state.setAttribute(value, forKey: 0)
+            }
+        } else {
+            storage.state.setTransition(.default)
+        }
+    }
+
+    @_spi(Private)
+    @available(OpenSwiftUI_v6_0, *)
+    public mutating func addAnimation(_ animation: Animation?, id: UUID) {
+        _addAnimation(animation, id: ORBUUID(bytes: id.uuid))
+    }
+
+    mutating func _addAnimation(_ animation: Animation?, id: ORBUUID) {
+        makeUnique()
+        let rbAnimation: ORBAnimation? = if animation != nil {
+            // TODO: animation.function.apply(to:)
+            ORBAnimation()
+        } else {
+            nil
+        }
+        storage.state.addAnimation(rbAnimation, id: id)
+    }
+
+    /// The environment associated with the graphics context.
+    ///
+    /// OpenSwiftUI initially sets this to the environment of the context's
+    /// enclosing view. The context uses values like display
+    /// resolution and the color scheme from the environment to resolve types
+    /// like ``Image`` and ``Color``. You can also access values stored in the
+    /// environment for your own purposes.
+    public package(set) var environment: EnvironmentValues {
+        get { storage.effectiveEnvironment }
+        set { storage.environmentOverride = newValue }
+    }
+
+    /// The current transform matrix, defining user space coordinates.
+    ///
+    /// Modify this matrix to transform content that you subsequently
+    /// draw into the context. Changes that you make don't affect
+    /// existing content.
+    public var transform: CGAffineTransform {
+        get { storage.state.ctm }
+        set {
+            guard transform != newValue else {
+                return
+            }
+            makeUnique()
+            storage.state.ctm = newValue
+        }
+    }
+
+    var userToDeviceScale: CGFloat {
+        transform.scale * storage.state.displayList.deviceScale
+    }
+
+    /// Scales subsequent drawing operations by an amount in each dimension.
+    ///
+    /// Calling this method is equivalent to updating the context's
+    /// ``transform`` directly using the given scale factors:
+    ///
+    ///     transform = transform.scaledBy(x: x, y: y)
+    ///
+    /// - Parameters:
+    ///   - x: The amount to scale in the horizontal direction.
+    ///   - y: The amount to scale in the vertical direction.
+    public mutating func scaleBy(x: CGFloat, y: CGFloat) {
+        guard x != 1 || y != 1 else {
+            return
+        }
+        makeUnique()
+        storage.state.scale(x: x, y: y)
+    }
+
+    /// Moves subsequent drawing operations by an amount in each dimension.
+    ///
+    /// Calling this method is equivalent to updating the context's
+    /// ``transform`` directly using the given translation amount:
+    ///
+    ///     transform = transform.translatedBy(x: x, y: y)
+    ///
+    /// - Parameters:
+    ///   - x: The amount to move in the horizontal direction.
+    ///   - y: The amount to move in the vertical direction.
+    public mutating func translateBy(x: CGFloat, y: CGFloat) {
+        guard x != 0 || y != 0 else {
+            return
+        }
+        makeUnique()
+        storage.state.translate(x: x, y: y)
+    }
+
+    /// Rotates subsequent drawing operations by an angle.
+    ///
+    /// Calling this method is equivalent to updating the context's
+    /// ``transform`` directly using the `angle` parameter:
+    ///
+    ///     transform = transform.rotated(by: angle.radians)
+    ///
+    /// - Parameters:
+    ///   - angle: The amount to rotate.
+    public mutating func rotate(by angle: Angle) {
+        guard angle.radians != 0 else {
+            return
+        }
+        makeUnique()
+        storage.state.rotate(by: angle.radians)
+    }
+
+    /// Appends the given transform to the context's existing transform.
+    ///
+    /// Calling this method is equivalent to updating the context's
+    /// ``transform`` directly using the `matrix` parameter:
+    ///
+    ///     transform = matrix.concatenating(transform)
+    ///
+    /// - Parameter matrix: A transform to append to the existing transform.
+    public mutating func concatenate(_ matrix: CGAffineTransform) {
+        guard !matrix.isIdentity else {
+            return
+        }
+        makeUnique()
+        storage.state.concatenate(matrix)
+    }
+
     // MARK: - GraphicsContext.ClipOptions
 
     /// Options that affect the use of clip shapes.
