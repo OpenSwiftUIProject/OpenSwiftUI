@@ -1517,9 +1517,6 @@ public struct GraphicsContext {
     ///   - options: A set of options from ``FilterOptions`` that you can use to
     ///     configure filter operations.
     public mutating func addFilter(_ filter: Filter, options: FilterOptions = FilterOptions()) {
-        let colorFilterFlags = { (storage: Storage) -> UInt32 in
-            options.contains(.linearColor) || storage.shared.colorSpace == .linearSRGB ? 1 : 2
-        }
         switch filter.storage {
         case let .projection(matrix):
             copyOnWrite()
@@ -1579,14 +1576,14 @@ public struct GraphicsContext {
             copyOnWrite()
             storage.state.addColorMultiply(
                 resolved.rbColor(in: storage.shared.colorSpace),
-                flags: colorFilterFlags(storage)
+                flags: ORBColorFilterFlags(options, in: storage.shared.colorSpace)
             )
         case let .colorMultiplyResolved(color):
             guard color != .white else { return }
             copyOnWrite()
             storage.state.addColorMultiply(
                 color.rbColor(in: storage.shared.colorSpace),
-                flags: colorFilterFlags(storage)
+                flags: ORBColorFilterFlags(options, in: storage.shared.colorSpace)
             )
         case let .alphaMultiply(color):
             let resolved = color.resolve(in: environment)
@@ -1594,11 +1591,14 @@ public struct GraphicsContext {
             copyOnWrite()
             storage.state.addAlphaMultiply(
                 resolved.rbColor(in: storage.shared.colorSpace),
-                flags: colorFilterFlags(storage)
+                flags: ORBColorFilterFlags(options, in: storage.shared.colorSpace)
             )
         case let .colorMatrix(matrix, premultiplied):
             copyOnWrite()
-            let flags = colorFilterFlags(storage) | (premultiplied ? 4 : 0)
+            var flags = ORBColorFilterFlags(options, in: storage.shared.colorSpace)
+            if premultiplied {
+                flags.insert(.premultiplied)
+            }
             withUnsafeBytes(of: matrix) { bytes in
                 storage.state.addColorMatrix(
                     bytes.baseAddress!.assumingMemoryBound(to: Float.self),
@@ -1608,30 +1608,50 @@ public struct GraphicsContext {
         case let .hueRotate(angle):
             guard angle.radians != 0 else { return }
             copyOnWrite()
-            storage.state.addHueRotation(angle.radians, flags: colorFilterFlags(storage))
+            storage.state.addHueRotation(
+                angle.radians,
+                flags: ORBColorFilterFlags(options, in: storage.shared.colorSpace)
+            )
         case let .saturate(amount):
             guard amount != 1 else { return }
             copyOnWrite()
-            storage.state.addSaturation(amount, flags: colorFilterFlags(storage))
+            storage.state.addSaturation(
+                amount,
+                flags: ORBColorFilterFlags(options, in: storage.shared.colorSpace)
+            )
         case let .brightness(amount):
             guard amount != 0 else { return }
             copyOnWrite()
-            storage.state.addBrightness(amount, flags: colorFilterFlags(storage))
+            storage.state.addBrightness(
+                amount,
+                flags: ORBColorFilterFlags(options, in: storage.shared.colorSpace)
+            )
         case let .contrast(amount):
             guard amount != 1 else { return }
             copyOnWrite()
-            storage.state.addContrast(amount, flags: colorFilterFlags(storage))
+            storage.state.addContrast(
+                amount,
+                flags: ORBColorFilterFlags(options, in: storage.shared.colorSpace)
+            )
         case .luminanceToAlpha:
             copyOnWrite()
-            storage.state.addLuminanceToAlpha(flags: colorFilterFlags(storage))
+            storage.state.addLuminanceToAlpha(
+                flags: ORBColorFilterFlags(options, in: storage.shared.colorSpace)
+            )
         case let .invert(amount):
             guard amount != 0 else { return }
             copyOnWrite()
-            storage.state.addColorInvert(amount, flags: colorFilterFlags(storage))
+            storage.state.addColorInvert(
+                amount,
+                flags: ORBColorFilterFlags(options, in: storage.shared.colorSpace)
+            )
         case let .grayscale(amount):
             guard amount != 0 else { return }
             copyOnWrite()
-            storage.state.addGrayscale(amount, flags: colorFilterFlags(storage))
+            storage.state.addGrayscale(
+                amount,
+                flags: ORBColorFilterFlags(options, in: storage.shared.colorSpace)
+            )
         case let .blur(radius, flags):
             guard radius > 0 else { return }
             copyOnWrite()
@@ -1666,25 +1686,23 @@ public struct GraphicsContext {
                 amount: monochrome.amount,
                 color: monochrome.color.rbColor(in: storage.shared.colorSpace),
                 bias: monochrome.bias,
-                flags: colorFilterFlags(storage)
+                flags: ORBColorFilterFlags(options, in: storage.shared.colorSpace)
             )
         case let .luminanceCurve(curve):
             copyOnWrite()
-            let flags = colorFilterFlags(storage)
             withUnsafeBytes(of: curve.curve) { bytes in
                 storage.state.addLuminanceCurve(
                     bytes.baseAddress!.assumingMemoryBound(to: Float.self),
                     color: ORBColor(red: 1, green: 1, blue: 1, alpha: curve.amount),
-                    flags: flags
+                    flags: ORBColorFilterFlags(options, in: storage.shared.colorSpace)
                 )
             }
         case let .colorCurves(curves):
             copyOnWrite()
-            let flags = colorFilterFlags(storage)
             withUnsafeBytes(of: curves) { bytes in
                 storage.state.addColorCurves(
                     bytes.baseAddress!.assumingMemoryBound(to: Float.self),
-                    flags: flags
+                    flags: ORBColorFilterFlags(options, in: storage.shared.colorSpace)
                 )
             }
         case let .shader(shader, border, size):

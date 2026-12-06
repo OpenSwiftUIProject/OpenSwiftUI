@@ -96,6 +96,15 @@ extension ORBBlurFlags {
     }
 }
 
+// MARK: - ORBColorFilterFlags + GraphicsContext.FilterOptions
+
+extension ORBColorFilterFlags {
+    @inline(__always)
+    init(_ options: GraphicsContext.FilterOptions, in colorSpace: ORBColor.ColorSpace) {
+        self = options.contains(.linearColor) || colorSpace == .linearSRGB ? .linearColor : .deviceColor
+    }
+}
+
 // MARK: - ORBLayerFlags + GraphicsContext.LayerOptions
 
 extension ORBLayerFlags {
