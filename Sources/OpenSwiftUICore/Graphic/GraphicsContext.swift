@@ -2847,6 +2847,58 @@ extension GraphicsContext.BlendMode {
     }
 }
 
+// MARK: - GraphicsContext Package Rendering
+
+extension GraphicsContext {
+    package static func renderingTo(
+        cgContext ctx: CGContext,
+        environment: EnvironmentValues = .init(),
+        deviceScale: CGFloat? = nil,
+        content: (inout GraphicsContext) -> Void
+    ) {
+        var alpha: Float = 1
+        var blend: ORBBlendMode = .normal
+        if let state = ORBDrawingState.from(ctx, alpha: &alpha, blendMode: &blend) {
+            var context = GraphicsContext(drawingState: state, environment: environment)
+            context.opacity = Double(alpha)
+            context.blendMode = BlendMode(blend)
+            content(&context)
+            return
+        }
+        let list = ORBDisplayList()
+        list.profile = 1
+        list.defaultColorSpace = .SRGB
+        #if canImport(CoreGraphics)
+        list.contentRect = ctx.boundingBoxOfClipPath
+        #endif
+        list.deviceScale = deviceScale ?? environment.displayScale
+        var context = GraphicsContext(displayList: list, environment: environment)
+        content(&context)
+        list.render(in: ctx, options: nil)
+    }
+
+    // TODO: Move to DisplayList.GraphicsRenderer.swift
+    func renderMissingPlatformView(size: CGSize) {
+        let center = CGPoint(x: size.width * 0.5, y: size.height * 0.5)
+        let halfSide = min(size.width, size.height) * 0.5
+        let lineWidth = halfSide * 0.2
+        let radius = halfSide - lineWidth
+        let offset = radius * (0.5 as CGFloat).squareRoot()
+        var sign = Path(
+            ellipseIn: CGRect(
+                x: center.x - radius,
+                y: center.y - radius,
+                width: radius * 2,
+                height: radius * 2
+            )
+        )
+        sign.move(to: CGPoint(x: center.x + offset, y: center.y + offset))
+        sign.addLine(to: CGPoint(x: center.x - offset, y: center.y - offset))
+        fill(Path(CGRect(origin: .zero, size: size)), with: .color(.yellow))
+        stroke(sign, with: .color(.red), lineWidth: lineWidth)
+    }
+}
+
 extension GraphicsContext {
     #if OPENSWIFTUI_SWIFTUI_RENDERER
     @_silgen_name("OpenSwiftUITestStub_GraphicsContextDrawImageInRectStyleShading")
@@ -2884,10 +2936,6 @@ extension GraphicsContext {
         #endif
     }
 
-    package func renderMissingPlatformView(size: CGSize) {
-        _openSwiftUIUnimplementedWarning()
-    }
-
     // MARK: - Drawing State [WIP]
 
     package mutating func addFilter(_ filter: GraphicsFilter, in bounds: CGRect) {
@@ -2908,16 +2956,6 @@ extension GraphicsContext {
 
     package mutating func translateBy(x: CGFloat, y: CGFloat) {
         guard x != 0 || y != 0 else { return }
-        _openSwiftUIUnimplementedFailure()
-    }
-
-    // FIXME
-    static func renderingTo(
-        cgContext: CGContext,
-        environment: EnvironmentValues,
-        deviceScale: CGFloat?,
-        content: (inout GraphicsContext) -> ()
-    ) {
         _openSwiftUIUnimplementedFailure()
     }
 }
