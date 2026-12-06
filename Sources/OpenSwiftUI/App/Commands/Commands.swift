@@ -276,7 +276,7 @@ struct CommandsModifier<Content>: PrimitiveSceneModifier where Content: Commands
         inputs: _SceneInputs,
         body: @escaping (_Graph, _SceneInputs) -> _SceneOutputs
     ) -> _SceneOutputs {
-        guard inputs.preferences.requiresSceneList else {
+        guard inputs.preferences.requiresCommandsList else {
             return body(_Graph(), inputs)
         }
         var commandsInputs = _CommandsInputs(
@@ -284,12 +284,12 @@ struct CommandsModifier<Content>: PrimitiveSceneModifier where Content: Commands
             preferences: .init(hostKeys: inputs.preferences.hostKeys)
         )
         commandsInputs.preferences.add(CommandsList.Key.self)
-        var commandsOutputs = Content._makeCommands(
+        let commandsOutputs = Content._makeCommands(
             content: .init(modifier.value.content),
             inputs: commandsInputs
         )
         var outputs = body(_Graph(), inputs)
-        if let commandsList = outputs.preferences.commandsList {
+        if let commandsList = commandsOutputs.preferences.commandsList {
             outputs.preferences.makePreferenceTransformer(
                 inputs: commandsInputs.preferences,
                 key: CommandsList.Key.self,

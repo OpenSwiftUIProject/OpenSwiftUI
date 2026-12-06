@@ -73,7 +73,7 @@ struct CommandGroup<Content>: Commands where Content: View {
             key: CommandsList.Key.self,
             value: Attribute(MakeList(commandGroup: content.value))
         )
-        _openSwiftUIUnimplementedFailure()
+        return .init(preferences: outputs)
     }
 
     private struct MakeList: Rule {
