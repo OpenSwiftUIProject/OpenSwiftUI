@@ -1711,9 +1711,25 @@ public struct GraphicsContext {
         }
     }
 
-    // MARK: - GraphicsContext.Shading [WIP]
+    // MARK: - GraphicsContext.Shading
 
+    /// A color or pattern that you can use to outline or fill a path.
+    ///
+    /// Use a shading instance to describe the color or pattern of a path that
+    /// you outline with a method like ``stroke(_:with:style:)``, or of the
+    /// interior of a region that you fill with the ``fill(_:with:style:)``
+    /// method. Get a shading instance by calling one of the `Shading`
+    /// structure's factory methods. You can base shading on:
+    /// - A ``Color``.
+    /// - A ``Gradient``.
+    /// - Any type that conforms to ``ShapeStyle``.
+    /// - An ``Image``.
+    /// - What you've already drawn into the context.
+    /// - A collection of other shading instances.
     public struct Shading: Sendable {
+
+        // MARK: - GraphicsContext.Shading.Storage
+
         package enum Storage: Sendable {
             case backdrop(Color.Resolved)
             case color(Color)
@@ -1730,26 +1746,149 @@ public struct GraphicsContext {
 
         package var storage: Storage
 
-        package init(storage: Storage) {
-            self.storage = storage
+        /// A shading instance that draws a copy of the current background.
+        public static var backdrop: Shading { Shading(storage: .backdrop(.clear)) }
+
+        /// A shading instance that fills with the foreground style from
+        /// the graphics context's environment.
+        public static var foreground: Shading { Shading(storage: .foreground) }
+
+        /// Returns a multilevel shading instance constructed from an
+        /// array of shading instances.
+        ///
+        /// - Parameter array: An array of shading instances. The array must
+        ///   contain at least one element.
+        /// - Returns: A shading instance composed from the given instances.
+        public static func palette(_ array: [Shading]) -> Shading {
+            precondition(!array.isEmpty, "multi-level shadings must contain at least one element")
+            return Shading(storage: .levels(array))
         }
 
+        /// Returns a shading instance that fills with a color.
+        ///
+        /// - Parameter color: A ``Color`` instance that defines the color
+        ///   of the shading.
+        /// - Returns: A shading instance filled with a color.
+        public static func color(_ color: Color) -> Shading {
+            Shading(storage: .color(color))
+        }
+
+        /// Returns a shading instance that fills with a color in the given
+        /// color space.
+        ///
+        /// - Parameters:
+        ///   - colorSpace: The RGB color space used to define the color. The
+        ///     default is ``Color/RGBColorSpace/sRGB``.
+        ///   - red: The red component of the color.
+        ///   - green: The green component of the color.
+        ///   - blue: The blue component of the color.
+        ///   - opacity: The opacity of the color. The default is `1`, which
+        ///     means fully opaque.
+        /// - Returns: A shading instance filled with a color.
+        public static func color(
+            _ colorSpace: Color.RGBColorSpace = .sRGB,
+            red: Double,
+            green: Double,
+            blue: Double,
+            opacity: Double = 1
+        ) -> Shading {
+            var color = ORBColor(red: Float(red), green: Float(green), blue: Float(blue), alpha: Float(opacity))
+            switch colorSpace {
+            case .sRGB:
+                break
+            case .sRGBLinear:
+                color = color.fromLinear()
+            case .displayP3:
+                let resolved = Color.Resolved(displayP3Red: color.red, green: color.green, blue: color.blue)
+                (_, color.green, color.blue) = resolved.displayP3Components
+                color = color.fromLinear()
+            }
+            return Shading(storage: .sRGBColor(color))
+        }
+
+        /// Returns a shading instance that fills with a monochrome color in
+        /// the given color space.
+        ///
+        /// - Parameters:
+        ///   - colorSpace: The RGB color space used to define the color. The
+        ///     default is ``Color/RGBColorSpace/sRGB``.
+        ///   - white: The value to use for each of the red, green, and blue
+        ///     components of the color.
+        ///   - opacity: The opacity of the color. The default is `1`, which
+        ///     means fully opaque.
+        /// - Returns: A shading instance filled with a color.
+        public static func color(
+            _ colorSpace: Color.RGBColorSpace = .sRGB,
+            white: Double,
+            opacity: Double = 1
+        ) -> Shading {
+            color(colorSpace, red: white, green: white, blue: white, opacity: opacity)
+        }
+
+        /// Returns a shading instance that fills with the results of
+        /// querying a shader for each pixel.
+        ///
+        /// For a shader function to act as a shape fill it must have a
+        /// function signature matching:
+        ///
+        ///     [[ stitchable ]] half4 name(float2 position, args...)
+        ///
+        /// where `position` is the user-space coordinates of the pixel applied
+        /// to the shader, and `args...` should be compatible with the uniform
+        /// arguments bound to `shader`. The function should return the
+        /// premultiplied color value in the color space of the destination
+        /// (typically sRGB).
+        ///
+        /// - Parameters:
+        ///   - shader: The shader defining the filled colors.
+        ///   - bounds: The rect used to define any `bounds` arguments
+        ///     of the shader.
+        ///
+        /// - Returns: A shading instance that fills using the shader.
         @available(OpenSwiftUI_v5_0, *)
         @available(watchOS, unavailable) // @_spi_available(watchOS, introduced: 10.0)
         public static func shader(_ shader: Shader, bounds: CGRect = .zero) -> Shading {
             Shading(storage: .shader(shader, bounds))
         }
 
-        // TODO
-
-        /// Creates a shading that fills with a mesh gradient.
+        /// Returns a shading instance that fills with a mesh gradient.
         ///
-        /// - Parameter mesh: The mesh gradient that supplies the fill colors.
+        /// - Parameters:
+        ///   - mesh: The mesh gradient defining the filled colors.
+        ///
+        /// - Returns: A shading that fills using the mesh gradient.
         @available(OpenSwiftUI_v6_0, *)
         public static func meshGradient(_ mesh: MeshGradient) -> Shading {
             Shading(storage: .meshGradient(mesh))
         }
 
+        /// Returns a shading instance that fills with the given shape style.
+        ///
+        /// Styles with geometry defined in a unit coordinate space
+        /// map that space to the rectangle associated with the drawn
+        /// object. You can adjust that using the ``ShapeStyle/in(_:)``
+        /// method. The shape style might affect the blend mode and opacity
+        /// of the drawn object.
+        ///
+        /// - Parameter style: A ``ShapeStyle`` instance to draw with.
+        /// - Returns: A shading instance filled with a shape style.
+        public static func style<S>(_ style: S) -> Shading where S: ShapeStyle {
+            Shading(storage: .style(AnyShapeStyle(style)))
+        }
+
+        /// Returns a shading instance that fills a linear (axial) gradient.
+        ///
+        /// The shading instance defines an axis from `startPoint` to `endPoint`
+        /// in the current user space and maps colors from `gradient`
+        /// to lines perpendicular to the axis.
+        ///
+        /// - Parameters:
+        ///   - gradient: A ``Gradient`` instance that defines the colors
+        ///     of the gradient.
+        ///   - startPoint: The start point of the gradient axis.
+        ///   - endPoint: The end point of the gradient axis.
+        ///   - options: Options that you use to configure the gradient.
+        /// - Returns: A shading instance filled with a linear gradient.
         public static func linearGradient(
             _ gradient: Gradient,
             startPoint: CGPoint,
@@ -1763,6 +1902,18 @@ public struct GraphicsContext {
             ))
         }
 
+        /// Returns a shading instance that fills a radial gradient.
+        ///
+        /// - Parameters:
+        ///   - gradient: A ``Gradient`` instance that defines the colors
+        ///     of the gradient.
+        ///   - center: The point in the current user space on which OpenSwiftUI
+        ///     centers the gradient.
+        ///   - startRadius: The distance from the center where the gradient
+        ///     starts.
+        ///   - endRadius:The distance from the center where the gradient ends.
+        ///   - options: Options that you use to configure the gradient.
+        /// - Returns: A shading instance filled with a radial gradient.
         public static func radialGradient(
             _ gradient: Gradient,
             center: CGPoint,
@@ -1777,10 +1928,39 @@ public struct GraphicsContext {
             ))
         }
 
+        @_spi(Private)
+        @available(OpenSwiftUI_v6_0, *)
+        public static func radialGradient(
+            _ gradient: Gradient,
+            startCenter: CGPoint,
+            startRadius: CGFloat,
+            endCenter: CGPoint,
+            endRadius: CGFloat,
+            options: GradientOptions = GradientOptions()
+        ) -> Shading {
+            Shading(storage: .gradient(
+                .gradient(gradient),
+                geometry: .radial2(startCenter, startRadius, endCenter, endRadius),
+                options: options
+            ))
+        }
+
+        /// Returns a shading instance that fills a conic (angular) gradient.
+        ///
+        /// - Parameters:
+        ///   - gradient: A ``Gradient`` instance that defines the colors
+        ///     of the gradient.
+        ///   - center: The point in the current user space on which OpenSwiftUI
+        ///     centers the gradient.
+        ///   - angle: The angle about the center that OpenSwiftUI uses to start and
+        ///     finish the gradient. The gradient sweeps all the way around the
+        ///     center.
+        ///   - options: Options that you use to configure the gradient.
+        /// - Returns: A shading instance filled with a conic gradient.
         public static func conicGradient(
             _ gradient: Gradient,
             center: CGPoint,
-            angle: Angle = .zero,
+            angle: Angle = Angle(),
             options: GradientOptions = GradientOptions()
         ) -> Shading {
             Shading(storage: .gradient(
@@ -1857,7 +2037,7 @@ public struct GraphicsContext {
         public static func conicGradient(
             _ gradient: AnyGradient,
             center: CGPoint,
-            angle: Angle = .zero,
+            angle: Angle = Angle(),
             options: GradientOptions = GradientOptions()
         ) -> Shading {
             Shading(storage: .gradient(
@@ -1881,6 +2061,18 @@ public struct GraphicsContext {
             ))
         }
 
+        /// Returns a shading instance that tiles an image across the infinite
+        /// plane.
+        ///
+        /// - Parameters:
+        ///   - image: An ``Image`` to use as fill.
+        ///   - origin: The point in the current user space where OpenSwiftUI
+        ///     places the bottom left corner of the part of the image
+        ///     defined by `sourceRect`. The image repeats as needed.
+        ///   - sourceRect: A unit space subregion of the image. The default
+        ///     is a unit rectangle, which selects the whole image.
+        ///   - scale: A factor that you can use to control the image size.
+        /// - Returns: A shading instance filled with a tiled image.
         public static func tiledImage(
             _ image: Image,
             origin: CGPoint = .zero,
@@ -1944,6 +2136,11 @@ public struct GraphicsContext {
         /// Interpolates gradient colors in linear color space.
         @inlinable
         public static var linearColor: GradientOptions { Self(rawValue: 1 << 2) }
+
+        @_spi(Private)
+        @available(OpenSwiftUI_v6_0, *)
+        @_alwaysEmitIntoClient
+        public static var smoothsColors: GradientOptions { Self(rawValue: 1 << 3) }
     }
 }
 
@@ -2046,12 +2243,96 @@ private func withGradient(
     _openSwiftUIUnimplementedFailure()
 }
 
+// MARK: - GraphicsContext.Shading Resolution
 
-// MARK: - GraphicsContext.ResolvedShading
+extension GraphicsContext.Shading {
+    fileprivate func resolve(in storage: GraphicsContext.Storage, levels: Int) -> GraphicsContext.ResolvedShading? {
+        switch self.storage {
+        case let .backdrop(color):
+            return .backdrop(color)
+        case let .color(color):
+            return .color(color.resolve(in: storage.effectiveEnvironment))
+        case let .sRGBColor(color):
+            return .sRGBColor(color)
+        case let .shader(shader, bounds):
+            return .shader(shader.resolve(in: storage.effectiveEnvironment), bounds)
+        case .foreground:
+            if levels != 1, isMultiLevel(in: storage) {
+                return GraphicsContext.Shading(storage: .style(ForegroundStyle.shared)).resolve(in: storage, levels: levels)
+            } else {
+                return storage.shared.resolvedForeground(in: storage.environmentOverride)
+            }
+        case let .style(style):
+            var shape = _ShapeStyle_Shape(
+                operation: .resolveStyle(name: .foreground, levels: 0..<levels),
+                environment: storage.effectiveEnvironment
+            )
+            style._apply(to: &shape)
+            let styles = shape.stylePack[.foreground]
+            switch styles.count {
+            case 0:
+                return .color(.clear)
+            case 1:
+                return GraphicsContext.ResolvedShading(styles[styles.startIndex])
+            default:
+                return .levels(styles.map { GraphicsContext.ResolvedShading($0) })
+            }
+        case let .gradient(gradient, geometry, options):
+            return .gradient(gradient.resolve(in: storage.effectiveEnvironment), geometry, options)
+        case let .meshGradient(mesh):
+            return .meshGradient(
+                mesh.resolvePaint(in: storage.effectiveEnvironment),
+                CGRect(x: 0, y: 0, width: 1, height: 1)
+            )
+        case let .tiledImage(image, origin, sourceRect, scale):
+            var context = ImageResolutionContext(environment: storage.effectiveEnvironment)
+            context.options = []
+            return .tiledImage(
+                image.resolve(in: context).image,
+                origin: origin,
+                sourceRect: sourceRect,
+                scale: scale
+            )
+        case let .levels(shadings):
+            let count = min(shadings.count, levels)
+            if count <= 1 {
+                return shadings[0].resolve(in: storage, levels: levels)
+            }
+            let resolved = shadings[0..<count].compactMap { $0.resolve(in: storage, levels: 1) }
+            switch resolved.count {
+            case 0:
+                return nil
+            case 1:
+                return resolved[0]
+            default:
+                return .levels(resolved)
+            }
+        case let .resolved(shading):
+            return shading
+        }
+    }
+
+    fileprivate func isMultiLevel(in storage: GraphicsContext.Storage) -> Bool {
+        switch self.storage {
+        case .foreground:
+            return ForegroundStyle().isMultiLevel(in: storage.effectiveEnvironment)
+        case let .style(style):
+            return style.isMultiLevel(in: storage.effectiveEnvironment)
+        case let .levels(shadings):
+            return shadings.count > 1
+        default:
+            return false
+        }
+    }
+}
+
+// MARK: - GraphicsContext.ResolvedShading + Style
 
 extension GraphicsContext.ResolvedShading {
     fileprivate init(_ style: _ShapeStyle_Pack.Style) {
-        if let color = style.color {
+        if let color = style.color,
+           style.blend == .normal,
+           style.effects.isEmpty {
             self = .color(color.multiplyingOpacity(by: style.opacity))
         } else {
             self = .style(style)
