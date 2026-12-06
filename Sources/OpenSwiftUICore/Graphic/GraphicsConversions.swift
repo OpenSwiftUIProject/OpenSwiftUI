@@ -187,6 +187,15 @@ extension GraphicsContext.BlendMode {
     }
 }
 
+// MARK: - CGBlendMode + ORBBlendMode
+
+extension CGBlendMode {
+    @inline(__always)
+    init(_ blendMode: ORBBlendMode) {
+        self.init(rawValue: blendMode.rawValue)!
+    }
+}
+
 // MARK: - ORBUUID + UUID
 
 extension ORBUUID {

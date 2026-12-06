@@ -1,15 +1,17 @@
 //
-//  OpenSwiftUICoreGraphicsContext.h
+//  OpenSwiftUICoreGraphicsContext.m
 //  OpenSwiftUI_SPI
 //
-//  Audited for 6.0.87
+//  Audited for 6.5.4
 //  Status: Complete
 
 #include "OpenSwiftUICoreGraphicsContext.h"
 
 #if OPENSWIFTUI_TARGET_OS_DARWIN
 #include <Foundation/Foundation.h>
+#include <math.h>
 #include "OpenSwiftUICoreTextGraphicsContextProvider.h"
+#include "Shims/CoreGraphics/CoreGraphics_Private.h"
 #include "Shims/UIFoundation/NSTextGraphicsContextInternal.h"
 
 #if OPENSWIFTUI_TARGET_OS_OSX
@@ -106,4 +108,22 @@ IMP _popContextIMP;
 }
 
 @end
+
+void _CGContextSetShapeDistance(CGContextRef ctx, CGFloat distance) {
+    NSDictionary *info = nil;
+    if (!isnan(distance)) {
+        uint32_t mode = distance >= 0.0 ? 2 : 3;
+        info = @{
+            @"value": @(mode),
+            @"argument": @(fabs(distance)),
+        };
+    }
+    CGContextDelegateOperation(
+        CGContextGetDelegate(ctx),
+        CGContextGetRenderingState(ctx),
+        CGContextGetGState(ctx),
+        CFSTR("RBShapeRenderingMode"),
+        (__bridge CFTypeRef)info
+    );
+}
 #endif

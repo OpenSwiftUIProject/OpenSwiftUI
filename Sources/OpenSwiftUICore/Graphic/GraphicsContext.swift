@@ -2685,6 +2685,88 @@ extension GraphicsContext.ResolvedText: Sendable {}
 
 @available(*, unavailable)
 extension GraphicsContext.ResolvedSymbol: Sendable {}
+
+// MARK: - Platform & CGContext Interop
+
+@available(OpenSwiftUI_v3_0, *)
+extension GraphicsContext {
+    /// Provides a Core Graphics context that you can use as a proxy to draw
+    /// into this context.
+    ///
+    /// Use this method to use existing drawing code that relies on
+    /// Core Graphics primitives.
+    ///
+    /// - Parameter content: A closure that receives a
+    ///   [CGContext](https://developer.apple.com/documentation/coregraphics/cgcontext)
+    ///   that you use to perform drawing operations, just like you draw into a
+    ///   ``GraphicsContext`` instance. Any filters, blend mode settings, clip
+    ///   masks, and other state set before calling `withCGContext(content:)`
+    ///   apply to drawing operations in the Core Graphics context as well. Any
+    ///   state you set on the Core Graphics context is lost when the closure
+    ///   returns. Accessing the Core Graphics context after the closure
+    ///   returns produces undefined behavior.
+    public func withCGContext(content: (CGContext) throws -> Void) rethrows {
+        #if canImport(CoreGraphics)
+        let cgContext = storage.state.beginCGContext(alpha: storage.opacity, flags: 0)
+        defer {
+            storage.state.endCGContext()
+        }
+        if storage.blendMode != .normal {
+            cgContext.setBlendMode(.init(storage.blendMode))
+        }
+        try content(cgContext)
+        #else
+        _openSwiftUIPlatformUnimplementedFailure()
+        #endif
+    }
+
+    @_spi(Private)
+    public func withPlatformContext(content: () throws -> Void) rethrows {
+        #if canImport(Darwin)
+        let cgContext = storage.state.beginCGContext(alpha: storage.opacity, flags: 0)
+        defer {
+            storage.state.endCGContext()
+        }
+        if storage.blendMode != .normal {
+            cgContext.setBlendMode(.init(storage.blendMode))
+        }
+        let hasShapeDistance = !storage.shapeDistance.isNaN
+        if hasShapeDistance {
+            _CGContextSetShapeDistance(cgContext, storage.shapeDistance)
+        }
+        let platformContext = CoreGraphicsContext(cgContext: cgContext)
+        platformContext.push()
+        defer {
+            platformContext.pop()
+        }
+        try content()
+        if hasShapeDistance {
+            _CGContextSetShapeDistance(cgContext, .nan)
+        }
+        #else
+        _openSwiftUIPlatformUnimplementedFailure()
+        #endif
+    }
+}
+
+@available(*, unavailable)
+extension GraphicsContext: Sendable {}
+
+@available(*, unavailable)
+extension GraphicsContext.Storage: Sendable {}
+
+// MARK: - GraphicsContext.BlendMode + ProtobufEnum
+
+extension GraphicsContext.BlendMode: ProtobufEnum {}
+
+// MARK: - GraphicsContextSymbols
+
+package class GraphicsContextSymbols {
+    package func symbol<ID>(for id: ID) -> GraphicsContext.ResolvedSymbol? where ID: Hashable {
+        _openSwiftUIBaseClassAbstractMethod()
+    }
+}
+
 extension GraphicsContext {
     #if OPENSWIFTUI_SWIFTUI_RENDERER
     @_silgen_name("OpenSwiftUITestStub_GraphicsContextDrawImageInRectStyleShading")
