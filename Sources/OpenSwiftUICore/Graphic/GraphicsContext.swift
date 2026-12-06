@@ -2767,6 +2767,35 @@ package class GraphicsContextSymbols {
     }
 }
 
+// MARK: - GraphicsContext RenderBox SPI
+
+@_spi(Private)
+@available(OpenSwiftUI_v3_0, *)
+extension GraphicsContext {
+    @available(*, deprecated, renamed: "init(displayList:environment:)")
+    public init(rbDisplayList: AnyObject, environment: EnvironmentValues) {
+        storage = Storage(list: rbDisplayList as! ORBDisplayList, environment: environment)
+    }
+
+    @available(*, deprecated, renamed: "drawingState")
+    public var rbDrawingState: UnsafeRawPointer {
+        mutating get {
+            copyOnWrite()
+            return UnsafeRawPointer(storage.state.rawValue)
+        }
+    }
+
+    @available(*, deprecated, renamed: "draw(displayList:)")
+    public func draw(rbDisplayList list: AnyObject) {
+        storage.state.draw(contents: list as! any ORBDisplayListContents, alpha: storage.opacity)
+    }
+
+    @available(OpenSwiftUI_v6_0, *)
+    public func draw(displayList list: any ORBDisplayListContents) {
+        storage.state.draw(contents: list, alpha: storage.opacity)
+    }
+}
+
 extension GraphicsContext {
     #if OPENSWIFTUI_SWIFTUI_RENDERER
     @_silgen_name("OpenSwiftUITestStub_GraphicsContextDrawImageInRectStyleShading")
