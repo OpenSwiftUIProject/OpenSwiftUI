@@ -174,7 +174,7 @@ public struct GraphicsContext {
         fileprivate let state: ORBDrawingState
         fileprivate var environmentOverride: EnvironmentValues?
         fileprivate var opacity: Float = 1
-        fileprivate var blendMode = BlendMode.normal
+        fileprivate var blendMode: ORBBlendMode = .normal
         fileprivate var shapeDistance: CGFloat = .nan
         private let ownsState: Bool
 

@@ -49,7 +49,7 @@ struct CACompositingFilterTests {
         (1011, "lightenSourceOver"),
     ] as [(Int32, String)], [false, true])
     func knownModes(_ value: (Int32, String), compositingGroup: Bool) {
-        let filter = ORBBlendModeGetCompositingFilter(.init(rawValue: value.0), compositingGroup: compositingGroup)
+        let filter = ORBBlendModeGetCompositingFilter(.init(rawValue: value.0)!, compositingGroup: compositingGroup)
         #expect(filter as? String == value.1)
         #expect(CACompositingFilterGetORBBlendMode(value.1).rawValue == value.0)
         #expect(CACompositingFilterGetORBBlendMode(NSMutableString(string: value.1)).rawValue == value.0)
@@ -59,7 +59,7 @@ struct CACompositingFilterTests {
         Int32.min, -1, 0, 28, 999, 1007, 1008, 1009, 1012, 1013, 2000, Int32.max,
     ], [false, true])
     func unmappedModes(_ mode: Int32, compositingGroup: Bool) {
-        #expect(ORBBlendModeGetCompositingFilter(.init(rawValue: mode), compositingGroup: compositingGroup) == nil)
+        #expect(ORBBlendModeGetCompositingFilter(.init(rawValue: mode)!, compositingGroup: compositingGroup) == nil)
     }
 
     @Test

@@ -541,7 +541,7 @@ package struct _ShapeStyle_RenderedShape {
                         in: list.state,
                         color: .white,
                         opacity: 1,
-                        blendMode: .init(rawValue: 0),
+                        blendMode: .normal,
                         flags: [.includeClips]
                     )
                     shape = .alphaMask(makeDrawingItem(

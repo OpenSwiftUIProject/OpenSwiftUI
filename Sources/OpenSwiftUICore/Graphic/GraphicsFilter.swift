@@ -128,7 +128,7 @@ package enum GraphicsBlendMode: Equatable {
         case let .blendMode(mode):
             #if canImport(QuartzCore)
             return ORBBlendModeGetCompositingFilter(
-                .init(rawValue: mode.rawValue),
+                ORBBlendMode(rawValue: mode.rawValue)!,
                 compositingGroup: compositingGroup
             )
             #else
