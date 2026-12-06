@@ -1600,7 +1600,10 @@ public struct GraphicsContext {
             copyOnWrite()
             let flags = colorFilterFlags(storage) | (premultiplied ? 4 : 0)
             withUnsafeBytes(of: matrix) { bytes in
-                storage.state.addColorMatrix(bytes.bindMemory(to: Float.self).baseAddress!, flags: flags)
+                storage.state.addColorMatrix(
+                    bytes.baseAddress!.assumingMemoryBound(to: Float.self),
+                    flags: flags
+                )
             }
         case let .hueRotate(angle):
             guard angle.radians != 0 else { return }
@@ -1676,9 +1679,9 @@ public struct GraphicsContext {
         case let .luminanceCurve(curve):
             copyOnWrite()
             let flags = colorFilterFlags(storage)
-            withUnsafeBytes(of: curve.curve.values) { bytes in
+            withUnsafeBytes(of: curve.curve) { bytes in
                 storage.state.addLuminanceCurve(
-                    bytes.bindMemory(to: Float.self).baseAddress!,
+                    bytes.baseAddress!.assumingMemoryBound(to: Float.self),
                     color: ORBColor(red: 1, green: 1, blue: 1, alpha: curve.amount),
                     flags: flags
                 )
@@ -1686,14 +1689,9 @@ public struct GraphicsContext {
         case let .colorCurves(curves):
             copyOnWrite()
             let flags = colorFilterFlags(storage)
-            withUnsafeBytes(of: (
-                curves.redCurve.values,
-                curves.greenCurve.values,
-                curves.blueCurve.values,
-                curves.opacityCurve.values
-            )) { bytes in
+            withUnsafeBytes(of: curves) { bytes in
                 storage.state.addColorCurves(
-                    bytes.bindMemory(to: Float.self).baseAddress!,
+                    bytes.baseAddress!.assumingMemoryBound(to: Float.self),
                     flags: flags
                 )
             }
@@ -2079,14 +2077,12 @@ extension GraphicsImage {
 
 extension ORBDrawingState {
     fileprivate func addProjectionTransform(_ m: ProjectionTransform) {
-        withUnsafePointer(to: (
+        withUnsafeBytes(of: (
             Float(m.m11), Float(m.m12), Float(m.m13),
             Float(m.m21), Float(m.m22), Float(m.m23),
             Float(m.m31), Float(m.m32), Float(m.m33)
-        )) { pointer in
-            pointer.withMemoryRebound(to: Float.self, capacity: 9) { pointer in
-                addProjection(pointer)
-            }
+        )) { bytes in
+            addProjection(bytes.baseAddress!.assumingMemoryBound(to: Float.self))
         }
     }
 }
