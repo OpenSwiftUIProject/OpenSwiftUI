@@ -977,6 +977,22 @@ extension GraphicsImage {
     }
 }
 
+// MARK: - ORBDrawingState + Extension
+
+extension ORBDrawingState {
+    fileprivate func addProjectionTransform(_ m: ProjectionTransform) {
+        withUnsafePointer(to: (
+            Float(m.m11), Float(m.m12), Float(m.m13),
+            Float(m.m21), Float(m.m22), Float(m.m23),
+            Float(m.m31), Float(m.m32), Float(m.m33)
+        )) { pointer in
+            pointer.withMemoryRebound(to: Float.self, capacity: 9) { pointer in
+                addProjection(pointer)
+            }
+        }
+    }
+}
+
 // MARK: - ORBShape + Extension
 
 extension ORBShape {
