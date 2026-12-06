@@ -6,10 +6,13 @@
 //  Status: WIP
 //  ID: A8D9ECD380926237F7E554221FB2DE85 (SwiftUICore)
 
+public import Foundation
 public import OpenCoreGraphicsShims
+import OpenAttributeGraphShims
 @_spiOnly public import OpenRenderBoxShims
+import OpenSwiftUI_SPI
 
-// MARK: - GraphicsContext [WIP]
+// MARK: - GraphicsContext
 
 /// An immediate mode drawing destination, and its current state.
 ///
@@ -104,7 +107,7 @@ public struct GraphicsContext {
             let _environment: EnvironmentValues
             let colorSpace: ORBColor.ColorSpace
 
-            @IndirectOptional private var textProperties: TextLayoutProperties?
+            @IndirectOptional var textProperties: TextLayoutProperties?
             func textProperties(in environment: EnvironmentValues) -> TextLayoutProperties {
                 if let properties = textProperties {
                     return properties
@@ -115,7 +118,7 @@ public struct GraphicsContext {
                 }
             }
 
-            private var _resolvedForeground: GraphicsContext.ResolvedShading?
+            var _resolvedForeground: GraphicsContext.ResolvedShading?
             func resolvedForeground(in environment: EnvironmentValues?) -> GraphicsContext.ResolvedShading {
                 if environment == nil, let _resolvedForeground {
                     return _resolvedForeground
@@ -134,7 +137,7 @@ public struct GraphicsContext {
 
             var _foregroundIsMultiLevel: Bool?
 
-            private var _sharedPredicate: ORBDisplayListPredicate?
+            var _sharedPredicate: ORBDisplayListPredicate?
             var sharedPredicate: ORBDisplayListPredicate {
                 if let _sharedPredicate {
                     _sharedPredicate.removeAll()
@@ -147,7 +150,7 @@ public struct GraphicsContext {
                 }
             }
 
-            private var _sharedTransform: ORBDisplayListTransform?
+            var _sharedTransform: ORBDisplayListTransform?
             var sharedTransform: ORBDisplayListTransform {
                 if let _sharedTransform {
                     _sharedTransform.removeAll()
@@ -216,30 +219,55 @@ public struct GraphicsContext {
         var colorSpace: ORBColor.ColorSpace {
             shared.colorSpace
         }
+
+        var effectiveEnvironment: EnvironmentValues {
+            environmentOverride ?? shared._environment
+        }
     }
-    
+
     var storage: Storage
 
-    /// The opacity of drawing operations in the context.
-    ///
-    /// Set this value to affect the opacity of content that you subsequently
-    /// draw into the context. Changing this value has no impact on the
-    /// content you previously drew into the context.
-    public var opacity: Double {
-        get { _openSwiftUIUnimplementedFailure() }
-        set { _openSwiftUIUnimplementedFailure() }
+    init(storage: Storage) {
+        self.storage = storage
     }
 
-    /// The blend mode used by drawing operations in the context.
-    ///
-    /// Set this value to affect how any content that you subsequently draw
-    /// into the context blends with content that's already in the context.
-    /// Use one of the ``GraphicsContext/BlendMode-swift.struct`` values.
-    public var blendMode: BlendMode {
-        get { _openSwiftUIUnimplementedFailure() }
-        set { _openSwiftUIUnimplementedFailure() }
+    @_spi(Private)
+    @available(OpenSwiftUI_v6_0, *)
+    public init(displayList: ORBDisplayList, environment: EnvironmentValues) {
+        storage = Storage(list: displayList, environment: environment)
     }
-    
+
+    @_spi(Private)
+    @available(OpenSwiftUI_v6_0, *)
+    public init(drawingState: ORBDrawingState, environment: EnvironmentValues) {
+        storage = Storage(drawingState: drawingState, environment: environment)
+    }
+
+    @_spi(Private)
+    @available(OpenSwiftUI_v6_0, *)
+    public var displayList: ORBDisplayList {
+        storage.shared.list
+    }
+
+    @_spi(Private)
+    @available(OpenSwiftUI_v6_0, *)
+    public var drawingState: ORBDrawingState {
+        mutating get {
+            makeUnique()
+            return storage.state
+        }
+    }
+
+    @inline(__always)
+    private mutating func makeUnique() {
+        guard !isKnownUniquelyReferenced(&storage) else {
+            return
+        }
+        storage = Storage(storage, state: storage.state.copy(), ownsState: true, resetBlending: false)
+    }
+
+    // MARK: - GraphicsContext.BlendMode
+
     /// The ways that a graphics context combines new content with background
     /// content.
     ///
@@ -252,10 +280,10 @@ public struct GraphicsContext {
     @frozen
     public struct BlendMode: RawRepresentable, Equatable {
         public let rawValue: Int32
-        
+
         @inlinable
         public init(rawValue: Int32) { self.rawValue = rawValue }
-        
+
         /// A mode that paints source image samples over the background image
         /// samples.
         ///
@@ -264,7 +292,7 @@ public struct GraphicsContext {
         public static var normal: BlendMode {
             self.init(rawValue: CGBlendMode.normal.rawValue)
         }
-        
+
         /// A mode that multiplies the source image samples with the background
         /// image samples.
         ///
@@ -274,7 +302,7 @@ public struct GraphicsContext {
         public static var multiply: BlendMode {
             self.init(rawValue: CGBlendMode.multiply.rawValue)
         }
-        
+
         /// A mode that multiplies the inverse of the source image samples with
         /// the inverse of the background image samples.
         ///
@@ -284,7 +312,7 @@ public struct GraphicsContext {
         public static var screen: BlendMode {
             self.init(rawValue: CGBlendMode.screen.rawValue)
         }
-        
+
         /// A mode that either multiplies or screens the source image samples
         /// with the background image samples, depending on the background
         /// color.
@@ -298,7 +326,7 @@ public struct GraphicsContext {
         public static var overlay: BlendMode {
             self.init(rawValue: CGBlendMode.overlay.rawValue)
         }
-        
+
         /// A mode that creates composite image samples by choosing the darker
         /// samples from either the source image or the background.
         ///
@@ -309,7 +337,7 @@ public struct GraphicsContext {
         public static var darken: BlendMode {
             self.init(rawValue: CGBlendMode.darken.rawValue)
         }
-        
+
         /// A mode that creates composite image samples by choosing the lighter
         /// samples from either the source image or the background.
         ///
@@ -320,7 +348,7 @@ public struct GraphicsContext {
         public static var lighten: BlendMode {
             self.init(rawValue: CGBlendMode.lighten.rawValue)
         }
-        
+
         /// A mode that brightens the background image samples to reflect the
         /// source image samples.
         ///
