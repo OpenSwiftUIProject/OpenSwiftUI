@@ -2271,6 +2271,377 @@ public struct GraphicsContext {
         }
     }
 
+    // MARK: - GraphicsContext.ResolvedImage
+
+    /// An image resolved to a particular environment.
+    ///
+    /// You resolve an ``Image`` in preparation for drawing it into a context,
+    /// either manually by calling ``resolve(_:)-898z6``, or automatically
+    /// when calling ``draw(_:in:style:)-blhz`` or ``draw(_:at:anchor:)-1z5wt``.
+    /// The resolved image takes into account environment values like the
+    /// display resolution and current color scheme.
+    public struct ResolvedImage {
+        var resolved: GraphicsImage
+
+        /// The size of the image.
+        public var size: CGSize { resolved.size }
+
+        /// The distance from the top of the image to its baseline.
+        ///
+        /// If the image has no baseline, this value is equivalent to the
+        /// image's height.
+        public let baseline: CGFloat
+
+        /// An optional shading to fill the image with.
+        ///
+        /// The value of this property defaults to
+        /// ``GraphicsContext/Shading/foreground`` for template images, and
+        /// to `nil` otherwise.
+        public var shading: Shading?
+    }
+
+    /// Gets a version of an image that's fixed with the current values of
+    /// the graphics context's environment.
+    ///
+    /// You can measure the resolved image by looking at its
+    /// ``ResolvedImage/size`` and ``ResolvedImage/baseline`` properties.
+    /// You can draw the resolved image with the context's
+    /// ``draw(_:in:style:)-7rvee`` or ``draw(_:at:anchor:)-1z5wt`` method.
+    ///
+    /// - Parameter image: The ``Image`` to resolve.
+    /// - Returns: An image that's resolved into the current context's
+    ///   environment, taking into account environment values like the
+    ///   display resolution and current color scheme.
+    public func resolve(_ image: Image) -> ResolvedImage {
+        var context = ImageResolutionContext(environment: environment)
+        context.options = []
+        let resolvedImage = image.resolve(in: context)
+        return ResolvedImage(
+            resolved: resolvedImage.image,
+            baseline: resolvedImage.image.size.height - resolvedImage.baselineOffset,
+            shading: resolvedImage.image.isTemplate ? .foreground : nil
+        )
+    }
+
+    /// Draws a resolved image into the context, using the specified rectangle
+    /// as a layout frame.
+    ///
+    /// The current context state defines the full drawing operation. For
+    /// example, the current transformation and clip shapes affect how OpenSwiftUI
+    /// draws the image.
+    ///
+    /// - Parameters:
+    ///   - image: The ``ResolvedImage`` to draw. Get a resolved image from an
+    ///     ``Image`` by calling ``resolve(_:)-898z6``. Alternatively, you can
+    ///     call ``draw(_:in:style:)-blhz`` with an ``Image``, and that method
+    ///     performs the resolution automatically.
+    ///   - rect: The rectangle in the current user space to draw the image in.
+    ///   - style: A fill style to use when rasterizing the image.
+    public func draw(_ image: ResolvedImage, in rect: CGRect, style: FillStyle = FillStyle()) {
+        draw(image.resolved, in: rect, style: style, shading: image.shading)
+    }
+
+    /// Draws a resolved image into the context, aligning an anchor within the
+    /// image to a point in the context.
+    ///
+    /// The current context state defines the full drawing operation. For
+    /// example, the current transformation and clip shapes affect how OpenSwiftUI
+    /// draws the image.
+    ///
+    /// - Parameters:
+    ///   - image: The ``ResolvedImage`` to draw. Get a resolved image from an
+    ///     ``Image`` by calling ``resolve(_:)-898z6``. Alternatively, you can
+    ///     call ``draw(_:at:anchor:)-7l217`` with an ``Image``, and that method
+    ///     performs the resolution automatically.
+    ///   - point: A point within the rectangle of the resolved image to anchor
+    ///     to a point in the context.
+    ///   - anchor: A ``UnitPoint`` within the context to align the image with.
+    ///     The default is ``UnitPoint/center``.
+    public func draw(_ image: ResolvedImage, at point: CGPoint, anchor: UnitPoint = .center) {
+        let size = image.size
+        let offset = anchor.in(size)
+        let rect = CGRect(x: point.x - offset.x, y: point.y - offset.y, width: size.width, height: size.height)
+        draw(image, in: rect)
+    }
+
+    /// Draws an image into the context, using the specified rectangle
+    /// as a layout frame.
+    ///
+    /// The current context state defines the full drawing operation. For
+    /// example, the current transformation and clip shapes affect how OpenSwiftUI
+    /// draws the image.
+    ///
+    /// - Parameters:
+    ///   - image: The ``Image`` to draw. Before drawing, the method converts
+    ///     the image to a ``ResolvedImage`` by calling ``resolve(_:)-898z6``.
+    ///   - rect: The rectangle in the current user space to draw the image in.
+    ///   - style: A fill style to use when rasterizing the image.
+    public func draw(_ image: Image, in rect: CGRect, style: FillStyle = FillStyle()) {
+        draw(resolve(image), in: rect, style: style)
+    }
+
+    /// Draws an image into the context, aligning an anchor within the image
+    /// to a point in the context.
+    ///
+    /// The current context state defines the full drawing operation. For
+    /// example, the current transformation and clip shapes affect how OpenSwiftUI
+    /// draws the image.
+    ///
+    /// - Parameters:
+    ///   - image: The ``Image`` to draw. Before drawing, the method converts
+    ///     the image to a ``ResolvedImage`` by calling ``resolve(_:)-898z6``.
+    ///   - point: A point within the rectangle of the resolved image to anchor
+    ///     to a point in the context.
+    ///   - anchor: A ``UnitPoint`` within the context to align the image with.
+    ///     The default is ``UnitPoint/center``.
+    public func draw(_ image: Image, at point: CGPoint, anchor: UnitPoint = .center) {
+        draw(resolve(image), at: point, anchor: anchor)
+    }
+
+    // MARK: - GraphicsContext.ResolvedText
+
+    /// A text view resolved to a particular environment.
+    ///
+    /// You resolve a ``Text`` view in preparation for drawing it into a context,
+    /// either manually by calling ``resolve(_:)-4dx65`` or automatically
+    /// when calling ``draw(_:in:)-5opqf`` or ``draw(_:at:anchor:)-5dgmd``.
+    /// The resolved text view takes into account environment values like the
+    /// display resolution and current color scheme.
+    public struct ResolvedText {
+        var resolved: ResolvedStyledText
+        fileprivate var shared: Storage.Shared
+
+        /// The shading to fill uncolored text regions with.
+        ///
+        /// This value defaults to the ``GraphicsContext/Shading/foreground``
+        /// shading.
+        public var shading: Shading
+
+        /// Measures the size of the resolved text for a given
+        /// area into which the text should be placed.
+        ///
+        /// - Parameter size: The area to place the ``Text`` view in.
+        public func measure(in size: CGSize) -> CGSize {
+            resolved.size(in: size, context: Storage.Shared._textDrawingContext)
+        }
+
+        /// Gets the distance from the first line's ascender to its baseline.
+        public func firstBaseline(in size: CGSize) -> CGFloat {
+            resolved.firstBaseline(in: size)
+        }
+
+        /// Gets the distance from the first line's ascender to the last
+        /// line's baseline.
+        public func lastBaseline(in size: CGSize) -> CGFloat {
+            resolved.lastBaseline(in: size)
+        }
+    }
+
+    /// Gets a version of a text view that's fixed with the current values of
+    /// the graphics context's environment.
+    ///
+    /// You can measure the resolved text by calling its
+    /// ``ResolvedText/measure(in:)`` method.
+    /// You can draw the resolved text with the context's
+    /// ``draw(_:in:)-69ad8`` or ``draw(_:at:anchor:)-6xr87`` method.
+    ///
+    /// - Parameter text: The ``Text`` view to resolve.
+    /// - Returns: A text view that's resolved into the current context's
+    ///   environment, taking into account environment values like the
+    ///   display resolution and current color scheme.
+    public func resolve(_ text: Text) -> ResolvedText {
+        let (attributedString, properties) = text.resolveAttributedStringAndProperties(
+            in: environment,
+            options: [.foregroundKeyColor]
+        )
+        let resolved = ResolvedStyledText.styledText(
+            storage: attributedString,
+            environment: environment,
+            isCollapsible: text.isCollapsible(),
+            features: properties.features,
+            styles: properties.styles,
+            writingMode: nil
+        )
+        return ResolvedText(resolved: resolved, shared: storage.shared, shading: .foreground)
+    }
+
+    @_spi(Private)
+    public func resolve(_ text: Text, layoutProperties: TextLayoutProperties) -> ResolvedText {
+        var environment = environment
+        let shared = storage.shared
+        let previous = shared.textProperties(in: environment)
+        layoutProperties.update(&environment, from: previous)
+        let (attributedString, properties) = text.resolveAttributedStringAndProperties(
+            in: environment,
+            options: [.foregroundKeyColor]
+        )
+        let resolved = ResolvedStyledText.styledText(
+            storage: attributedString,
+            layoutProperties: layoutProperties,
+            isCollapsible: text.isCollapsible(),
+            features: properties.features,
+            styles: properties.styles
+        )
+        return ResolvedText(resolved: resolved, shared: shared, shading: .foreground)
+    }
+
+    /// Draws resolved text into the context using the specified rectangle
+    /// as a layout frame.
+    ///
+    /// The current context state defines the full drawing operation. For
+    /// example, the current transformation and clip shapes affect how OpenSwiftUI
+    /// draws the text.
+    ///
+    /// - Parameters:
+    ///   - text: The ``ResolvedText`` to draw. Get resolved text from a
+    ///     ``Text`` view by calling ``resolve(_:)-4dx65``. Alternatively, you
+    ///     can call ``draw(_:in:)-5opqf`` with a ``Text`` view, and that
+    ///     method performs the resolution automatically.
+    ///   - rect: The rectangle in the current user space to draw the text in.
+    public func draw(_ text: ResolvedText, in rect: CGRect) {
+        if !text.resolved.features.contains(.keyColor) {
+            draw(text.resolved, in: rect)
+        } else if let shading = text.shading.resolve(in: storage, levels: 1) {
+            draw(text.resolved, in: rect, shading: shading)
+        }
+    }
+
+    /// Draws resolved text into the context, aligning an anchor within the
+    /// ideal size of the text to a point in the context.
+    ///
+    /// The current context state defines the full drawing operation. For
+    /// example, the current transformation and clip shapes affect how OpenSwiftUI
+    /// draws the text.
+    ///
+    /// - Parameters:
+    ///   - text: The ``ResolvedText`` to draw. Get resolved text from a
+    ///     ``Text`` view by calling ``resolve(_:)-4dx65``. Alternatively, you
+    ///     can call ``draw(_:at:anchor:)-5dgmd`` with a ``Text`` view, and that
+    ///     method performs the resolution automatically.
+    ///   - point: A point within the rectangle of the ideal size of the
+    ///     resolved text to anchor to a point in the context.
+    ///   - anchor: A ``UnitPoint`` within the context to align the text with.
+    ///     The default is ``UnitPoint/center``.
+    public func draw(_ text: ResolvedText, at point: CGPoint, anchor: UnitPoint = .center) {
+        let size = text.measure(in: CGSize(width: CGFloat.infinity, height: CGFloat.infinity))
+        let offset = anchor.in(size)
+        draw(text, in: CGRect(x: point.x - offset.x, y: point.y - offset.y, width: size.width, height: size.height))
+    }
+
+    /// Draws text into the context using the specified rectangle
+    /// as a layout frame.
+    ///
+    /// The current context state defines the full drawing operation. For
+    /// example, the current transformation and clip shapes affect how OpenSwiftUI
+    /// draws the text.
+    ///
+    /// - Parameters:
+    ///   - text: The ``Text`` view to draw. Before drawing, the method converts
+    ///     the view to ``ResolvedText`` by calling ``resolve(_:)-4dx65``.
+    ///   - rect: The rectangle in the current user space to draw the text in.
+    public func draw(_ text: Text, in rect: CGRect) {
+        draw(resolve(text), in: rect)
+    }
+
+    /// Draws text into the context, aligning an anchor within the ideal size
+    /// of the rendered text to a point in the context.
+    ///
+    /// The current context state defines the full drawing operation. For
+    /// example, the current transformation and clip shapes affect how OpenSwiftUI
+    /// draws the text.
+    ///
+    /// - Parameters:
+    ///   - text: The ``Text`` view to draw. Before drawing, the method converts
+    ///     the view to ``ResolvedText`` by calling ``resolve(_:)-4dx65``.
+    ///   - point: A point within the rectangle of the resolved text to anchor
+    ///     to a point in the context.
+    ///   - anchor: A ``UnitPoint`` within the context to align the text with.
+    ///     The default is ``UnitPoint/center``.
+    public func draw(_ text: Text, at point: CGPoint, anchor: UnitPoint = .center) {
+        draw(resolve(text), at: point, anchor: anchor)
+    }
+
+    // MARK: - GraphicsContext.ResolvedSymbol
+
+    /// A static sequence of drawing operations that may be drawn
+    /// multiple times, preserving their resolution independence.
+    ///
+    /// You resolve a child view in preparation for drawing it into a context
+    /// by calling ``resolveSymbol(id:)``. The resolved view takes into account
+    /// environment values like the display resolution and current color scheme.
+    public struct ResolvedSymbol {
+        package var list: any ORBDisplayListContents
+
+        /// The dimensions of the resolved symbol.
+        public package(set) var size: CGSize
+
+        package init(list: any ORBDisplayListContents, size: CGSize) {
+            self.list = list
+            self.size = size
+        }
+    }
+
+    /// Gets the identified child view as a resolved symbol, if the view exists.
+    ///
+    /// - Parameter id: The value that you used to tag the view when you
+    ///   define it in the `symbols` parameter of the ``Canvas`` initializer
+    ///   ``Canvas/init(opaque:colorMode:rendersAsynchronously:renderer:symbols:)``.
+    /// - Returns: The resolved symbol, or `nil` if OpenSwiftUI can't find a child
+    ///   view with the given `id`.
+    public func resolveSymbol<ID>(id: ID) -> ResolvedSymbol? where ID: Hashable {
+        storage.shared.symbols?.symbol(for: id)
+    }
+
+    /// Draws a resolved symbol into the context, using the specified rectangle
+    /// as a layout frame.
+    ///
+    /// The current context state defines the full drawing operation. For
+    /// example, the current transformation and clip shapes affect how OpenSwiftUI
+    /// draws the symbol.
+    ///
+    /// - Parameters:
+    ///   - symbol: The ``ResolvedSymbol`` to draw. Get a resolved symbol
+    ///     by calling ``resolveSymbol(id:)`` with the identifier that you
+    ///     use to tag the corresponding child view during ``Canvas``
+    ///     initialization.
+    ///   - rect: The rectangle in the current user space to draw the symbol in.
+    public func draw(_ symbol: ResolvedSymbol, in rect: CGRect) {
+        let sx = rect.size.width / symbol.size.width
+        let sy = rect.size.height / symbol.size.height
+        let state = storage.state
+        if rect.origin.x == 0, rect.origin.y == 0, sx == 1, sy == 1 {
+            state.draw(contents: symbol.list, alpha: storage.opacity)
+        } else {
+            let copyState = state.copy()
+            copyState.translate(x: rect.origin.x, y: rect.origin.y)
+            copyState.scale(x: sx, y: sy)
+            copyState.draw(contents: symbol.list, alpha: storage.opacity)
+            copyState.destroy()
+        }
+    }
+
+    /// Draws a resolved symbol into the context, aligning an anchor within the
+    /// symbol to a point in the context.
+    ///
+    /// The current context state defines the full drawing operation. For
+    /// example, the current transformation and clip shapes affect how OpenSwiftUI
+    /// draws the symbol.
+    ///
+    /// - Parameters:
+    ///   - symbol: The ``ResolvedSymbol`` view to draw. Get a resolved symbol
+    ///     by calling ``resolveSymbol(id:)`` with the identifier that you
+    ///     use to tag the corresponding child view during ``Canvas``
+    ///     initialization.
+    ///   - point: A point within the rectangle of the resolved symbol to anchor
+    ///     to a point in the context.
+    ///   - anchor: A ``UnitPoint`` within the context to align the symbol with.
+    ///     The default is ``UnitPoint/center``.
+    public func draw(_ symbol: ResolvedSymbol, at point: CGPoint, anchor: UnitPoint = .center) {
+        let size = symbol.size
+        let offset = anchor.in(size)
+        draw(symbol, in: CGRect(x: point.x - offset.x, y: point.y - offset.y, width: size.width, height: size.height))
+    }
+
     // MARK: - GraphicsContext.LayerOptions
 
     @_spi(Private)
@@ -2304,6 +2675,16 @@ public struct GraphicsContext {
     }
 }
 
+// MARK: - Sendable Unavailable
+
+@available(*, unavailable)
+extension GraphicsContext.ResolvedImage: Sendable {}
+
+@available(*, unavailable)
+extension GraphicsContext.ResolvedText: Sendable {}
+
+@available(*, unavailable)
+extension GraphicsContext.ResolvedSymbol: Sendable {}
 extension GraphicsContext {
     #if OPENSWIFTUI_SWIFTUI_RENDERER
     @_silgen_name("OpenSwiftUITestStub_GraphicsContextDrawImageInRectStyleShading")
