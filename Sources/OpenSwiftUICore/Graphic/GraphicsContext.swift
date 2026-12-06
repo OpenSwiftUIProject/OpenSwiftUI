@@ -1067,7 +1067,7 @@ extension ORBFill {
                         right: insets.trailing * xScale
                     ),
                     repeats: resizing.mode == .tile,
-                    interpolation: image.rbInterpolation,
+                    interpolation: ORBInterpolationMode(image.interpolation),
                     tint: tint,
                     flags: flags
                 )
@@ -1084,7 +1084,7 @@ extension ORBFill {
                     bitmap,
                     transform: transform,
                     source: source,
-                    interpolation: image.rbInterpolation,
+                    interpolation: ORBInterpolationMode(image.interpolation),
                     tint: tint,
                     flags: flags
                 )
@@ -1094,7 +1094,7 @@ extension ORBFill {
                 setImage(
                     bitmap,
                     transform: transform,
-                    interpolation: image.rbInterpolation,
+                    interpolation: ORBInterpolationMode(image.interpolation),
                     tint: tint,
                     flags: flags
                 )
@@ -1132,7 +1132,7 @@ extension ORBFill {
                 bitmap,
                 transform: transform,
                 source: sourceRect,
-                interpolation: image.rbInterpolation,
+                interpolation: ORBInterpolationMode(image.interpolation),
                 tint: tint,
                 flags: flags
             )

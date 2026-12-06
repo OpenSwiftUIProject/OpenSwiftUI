@@ -8,6 +8,7 @@
 
 import Foundation
 package import OpenCoreGraphicsShims
+import OpenRenderBoxShims
 #if canImport(QuartzCore)
 import QuartzCore_Private
 #endif
@@ -19,6 +20,20 @@ import QuartzCore_Private
 //        _openSwiftUIUnimplementedFailure()
 //    }
 //}
+
+// MARK: - ORBInterpolationMode + Image.Interpolation
+
+extension ORBInterpolationMode {
+    @inline(__always)
+    init(_ interpolation: Image.Interpolation) {
+        self = switch interpolation {
+        case .none: .none
+        case .low: .lowQuality
+        case .medium: .mediumQuality
+        case .high: .highQuality
+        }
+    }
+}
 
 #if canImport(CoreGraphics)
 
