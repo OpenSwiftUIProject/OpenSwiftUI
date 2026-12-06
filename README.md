@@ -26,20 +26,8 @@ Currently, this project is in early development.
 
 The full API [documentation](https://docs.openswiftuiproject.org/main/documentation/openswiftui/) is available on the OpenSwiftUI documentation site.
 
-## Notes
-
-this project is for learning and research purposes only.
-
-If you choose to use this project, you do so at your own risk and are responsible for compliance with any applicable laws.
-
-The author of this project is not responsible for any consequences that may arise from your use of this project.
-
 > [!WARNING]
-> This package use a lot of hidden API and private framework on Apple platform.
->
-> Please **DO NOT** use this package in Apple's production environment(eg. App Store).
-> 
-> Otherwize it may break your build or crash your app at any future SDK/OS update.
+> This package uses private APIs and frameworks on Apple platforms. **DO NOT** ship it to production (e.g. the App Store), as future SDK or OS updates may break builds or crash at runtime. Use at your own risk; see [Disclaimer](#disclaimer).
 
 ## Usage
 
@@ -49,12 +37,7 @@ To integrate OpenSwiftUI into your own Xcode project, see **[INTEGRATION.md](INT
 
 ### Example Application
 
-See Example folder and try it with ExampleApp
-
-> [!IMPORTANT]
-> Clone OpenAttributeGraph in the same directory before running the example.
->
-> See [Example/README.md](Example/README.md) for more detail.
+See [Example/README.md](Example/README.md) to set up local dependencies and generate `Example.xcworkspace`.
 
 ## Build
 
@@ -62,14 +45,14 @@ The current suggested toolchain to build the project is Swift 6.3.3 / Xcode 26.6
 
 ### Build without testing framework
 
-```
-./Scripts/build
+```shell
+./Scripts/build.sh
 ```
 
 ### Build with Library Evolution
 
-```
-./Scripts/openswiftui_swiftinterface
+```shell
+./Scripts/build_swiftinterface.sh
 ```
 
 > [!NOTE]

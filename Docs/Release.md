@@ -181,10 +181,17 @@ patch component to zero. On `release/<major>.<minor>`, increment only the patch
 component. Complete the branch cut before advancing `main`, so maintenance
 starts from the released source.
 
-Keep the version bump separate from the tagged commit. Release jobs use the
-pinned release commit, so a later branch bump does not change its binaries or
-version checks. Clear the Tuist manifest cache before generating a local project
-after the bump, as described below.
+Keep the version bump separate from the tagged commit (stage only `VERSION.txt`,
+and skip creating an empty commit if the version is already set). Release jobs
+use the pinned release commit, so a later branch bump does not change its
+binaries or version checks. Always include `[skip ci]` on its own line in the
+commit body for version-only commits:
+
+- On `main`: `chore: bump development version to <version>`
+- On `release/<major>.<minor>`: `chore: bump maintenance version to <version>`
+
+Clear the Tuist manifest cache before generating a local project after the bump,
+as described below.
 
 ## Release Titles and Notes
 

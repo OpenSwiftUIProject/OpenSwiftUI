@@ -1,21 +1,6 @@
-# Compatibility Tests
+# Compatibility Tests (`Tests/OpenSwiftUICompatibilityTests`)
 
-Follow `Tests/OpenSwiftUICompatibilityTests/README.md` and nearby tests.
-
-## Coverage
-
-- Test public API behavior shared by OpenSwiftUI and SwiftUI. Do not use private
-  SPI, `@testable`, or symbol-location stubs in this target.
-- Let the target's exported imports select OpenSwiftUI or SwiftUI. Keep the test
-  body common to both configurations instead of importing either framework in
-  each test file.
-- State the shared expected behavior directly. Avoid framework-specific branches
-  unless availability or a documented platform constraint requires one.
-- Add availability guards only as narrowly as the public API requires.
-
-## Verification
-
-- Run `git diff --check`.
-- When verification is requested, run the narrowest relevant test in both the
-  default OpenSwiftUI configuration and the `OPENSWIFTUI_COMPATIBILITY_TEST=1`
-  configuration, following `AGENTS.md`.
+- Test public API behavior shared by OpenSwiftUI and SwiftUI—never use private SPI, `@testable`, or symbol-locator stubs.
+- Rely on the target's exported `#if OPENSWIFTUI` import selection rather than importing `OpenSwiftUI` or `SwiftUI` per test file, and keep one shared test body without framework branches unless availability or platform limits require one.
+- Scope `@available` guards as narrowly as the public API requires.
+- Verify with `git diff --check` and, when requested per `AGENTS.md`, run the narrowest test in both default OpenSwiftUI mode and `OPENSWIFTUI_COMPATIBILITY_TEST=1`.

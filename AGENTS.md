@@ -1,194 +1,51 @@
 # AGENTS.md
 
-This file provides guidance to AI agents when working with code in this repository.
-
-## Project Overview
-
-OpenSwiftUI is an open source implementation of Apple's SwiftUI framework, designed to:
-- Build GUI apps on non-Apple platforms (Linux, Windows)  
-- Diagnose and debug SwiftUI issues on Apple platforms
-- Maintain API compatibility with SwiftUI
-
-This project is in active development and contains multiple Swift packages with extensive environment-based configuration.
+Guidance for AI agents working in the OpenSwiftUI repository (`OpenSwiftUI_SPI` → `OpenSwiftUICore` → `OpenSwiftUI`).
 
 ## Verification Scope
 
-- For Apple-platform implementation and validation, default to iOS, macOS,
-  and visionOS. Include watchOS or tvOS only when explicitly requested.
-- Preserve public API availability annotations, but do not add watchOS- or
-  tvOS-specific implementation branches or compilation guards by default.
-  This scope does not change Linux or Windows support.
-- After changing `Package.swift`, delete `Package.resolved` and run
-  `swift package resolve` in the same checkout to regenerate the lockfile and
-  its `originHash`. Use the normal remote dependency configuration, review the
-  diff for unintended dependency changes, and include the regenerated lockfile
-  with the manifest change. Do not edit or copy the hash manually.
-- The commands below are references, not a checklist to run after every edit.
-- Use source inspection and `git diff --check` for small Swift-only edits and
-  implementation audits. Do not run package, Xcode, Tuist, XCFramework, or DocC
-  builds by default. Run a build when the user asks for it or when a
-  header/interface-affecting change needs build verification.
-- For Swift-only test changes that need execution, use
-  `swift test --filter <SuiteName>`. Use an Xcode scheme or simulator only when
-  requested or when SwiftPM cannot exercise the change. Honor an explicit
-  instruction to skip builds or tests.
-- Keep throwaway probes under `/tmp`, run with `swift <file>`, rather than
-  adding temporary files to `Tests/`. A probe or syntax check does not establish
-  that package tests passed.
-- Complete the checks required for the change. Repeat or broaden them only for
-  new changes, failures, or unresolved concerns.
+- Default Apple-platform scope is **iOS, macOS, and visionOS** (include watchOS/tvOS only when requested; preserve public `@available` annotations without adding watchOS/tvOS implementation branches or guards; Linux/Windows support is unchanged).
+- After changing `Package.swift`, delete `Package.resolved` and run `swift package resolve` (normal remote dependencies) to regenerate `originHash`; review the diff and include the lockfile with the manifest change. Never edit `originHash` manually.
+- The commands below are references, not a post-edit checklist. Use source inspection and `git diff --check` for small Swift-only edits and audits. Do **not** run package, Xcode, Tuist, XCFramework, or DocC builds unless requested or required for header/interface verification.
+- For Swift-only tests that need execution, run `swift test --filter <SuiteName>` (use Xcode schemes/simulators only when requested or when SwiftPM cannot exercise the change; honor explicit instructions to skip builds/tests).
+- Keep throwaway probes under `/tmp` (`swift <file>`), never in `Tests/`. Complete required checks once and repeat/broaden only for new changes or failures.
 
-## Build Commands
-
-### Standard Build
-```bash
-./Scripts/build.sh
-# Or directly: swift build
-```
-
-### Build with Library Evolution
-```bash
-./Scripts/build_swiftinterface.sh
-# Generates module interfaces for library evolution
-```
-
-### Build a Local XCFramework Slice
-
-Use the slice helper for a faster iPhone Simulator arm64 Release build:
+## Build, Test & Dependency Reference
 
 ```bash
-# Build the OpenSwiftUICore XCFramework slice.
-Scripts/build_xcframework_slice.sh osuicore
-# Build the OpenSwiftUI XCFramework slice and its Core dependency.
-Scripts/build_xcframework_slice.sh osui
+./Scripts/build.sh                           # Standard SwiftPM build
+./Scripts/build_swiftinterface.sh            # Library evolution interfaces
+Scripts/build_xcframework_slice.sh osuicore  # Fast iOS Simulator arm64 slice (or `osui`)
+./Scripts/test.sh                            # Full SwiftPM test suite
+Scripts/CI/darwin_setup_build.sh             # Check out sibling local dependencies
 ```
 
-### Environment Variables
-The build system uses many environment variables for configuration:
-- `OPENSWIFTUI_BUILD_FOR_DARWIN_PLATFORM`: Build for Darwin platforms (default: true on macOS)
-- `OPENSWIFTUI_DEVELOPMENT`: Enable development mode features
-- `OPENSWIFTUI_USE_LOCAL_DEPS`: Use local dependency paths instead of remote repos
-- `OPENSWIFTUI_LIBRARY_EVOLUTION`: Enable library evolution support
-- `OPENSWIFTUI_COMPATIBILITY_TEST`: Run compatibility tests with SwiftUI
+Key environment variables: `OPENSWIFTUI_BUILD_FOR_DARWIN_PLATFORM`, `OPENSWIFTUI_DEVELOPMENT`, `OPENSWIFTUI_USE_LOCAL_DEPS`, `OPENSWIFTUI_LIBRARY_EVOLUTION`, `OPENSWIFTUI_COMPATIBILITY_TEST`.
 
-## Test Commands
+## Test Authoring, Commits & Pull Requests
 
-### Run All Tests
-```bash
-swift test
-```
-
-### Run Specific Test Target
-```bash
-swift test --filter OpenSwiftUICoreTests
-swift test --filter OpenSwiftUICompatibilityTests
-swift test --filter OpenSwiftUISymbolDualTests
-```
-
-### Test with Coverage
-```bash
-swift test --enable-code-coverage
-```
-
-### List Available Tests
-```bash
-swift test --list-tests
-```
-
-## Test Authoring
-
-Follow `.agents/skills/openswiftui-test-authoring/SKILL.md`.
-
-## Commits and Pull Requests
-
-Use Conventional Commits for all new commit messages and PR titles. Follow the
-[contributor guide](CONTRIBUTING.md#commit-messages-and-pull-request-titles).
-
-Follow `.agents/skills/openswiftui-pr-authoring/SKILL.md`.
-
-For CI fixes, inspect the failing job and prepare local changes first. Present
-the diff and validation results before committing or pushing, unless the user
-has already explicitly authorized those actions for the fix. A request to
-investigate or fix CI alone does not authorize a commit or push.
+- **Tests**: follow [`.agents/skills/openswiftui-test-authoring/SKILL.md`](.agents/skills/openswiftui-test-authoring/SKILL.md).
+- **Commits & PRs**: use Conventional Commits per [`CONTRIBUTING.md`](CONTRIBUTING.md#commit-messages-and-pull-request-titles) and follow [`.agents/skills/openswiftui-pr-authoring/SKILL.md`](.agents/skills/openswiftui-pr-authoring/SKILL.md).
+- **CI Fixes**: inspect failing logs and prepare local edits first; present the diff and validation results before committing or pushing unless already explicitly authorized.
+- **Releases & `VERSION.txt`**: follow [`Docs/Release.md`](Docs/Release.md#next-release-version) (including separate `[skip ci]` version-bump commits and `mise exec -- tuist clean manifests`).
 
 ## Snapshot Test CI
 
-UI tests under `Example/Tests/OpenSwiftUIUITests` and interaction tests under
-`Example/Tests/OpenSwiftUIInteractionTests` compare OpenSwiftUI output against
-SwiftUI reference images that live only in the CI reference store. A new or
-changed case has no reference until CI records one, so verification fails until
-`update` runs.
-
-After a PR that adds or changes such a case is created or updated, ask the user
-to trigger the matching snapshot workflow with the `openswiftui-renderer-iag`
-configuration and `update`. Leave the platform unset so both iOS and macOS run.
-Present the exact comment; post it only when the user approves.
+UI (`Example/Tests/OpenSwiftUIUITests`) and interaction (`Example/Tests/OpenSwiftUIInteractionTests`) snapshot tests compare against SwiftUI baselines stored only in CI, so new/changed cases fail verification until `update` records them. After creating or updating such a PR, propose the exact comment (leave platform unset so both iOS and macOS run; post only after user approval):
 
 - UI tests: `/uitest osui-iag update [only-testing=<identifier>]`
 - Interaction tests: `/interactiontest osui-iag update [only-testing=<identifier>]`
 
-Each command accepts one `only-testing` identifier. Add it when the change
-touches only one suite, using the suite identifier such as
-`OpenSwiftUIUITests/<Suite>`, or the full test identifier
-`OpenSwiftUIUITests/<Suite>/<test>()` for a single case. Omit the filter when
-the cases span several suites, so one comment covers the whole change. See
-[Docs/CI/UITest.md](Docs/CI/UITest.md) for the command grammar and
-configuration aliases.
+Pass `only-testing=<Target>/<Suite>[/<test>()]` when scoped to one suite or test; omit it when spanning multiple suites. See [`Docs/CI/UITest.md`](Docs/CI/UITest.md).
 
-## Release Version Lifecycle
-
-- `VERSION.txt` contains the next release planned for the current branch.
-- After tagging a release from `main` and cutting its `release/<major>.<minor>`
-  branch, bump `main` to the next minor with patch zero, for example
-  `0.25.0` to `0.26.0`.
-- On a maintenance branch, bump to the next patch after pushing the release
-  tag, for example `release/0.25` from `0.25.1` to `0.25.2`. A new maintenance
-  branch cut from `0.25.0` starts development at `0.25.1`.
-- Use a separate version-bump commit. Keep the release tag and its version
-  unchanged. Follow [the release guide](Docs/Release.md#next-release-version)
-  and clear the Tuist manifest cache before local project generation.
-
-## Dependencies Setup
-
-The project requires cloning additional repositories in the same parent directory:
-
-```bash
-cd ..
-git clone https://github.com/OpenSwiftUIProject/OpenAttributeGraph.git
-git clone https://github.com/OpenSwiftUIProject/OpenRenderBox.git
-git clone https://github.com/OpenSwiftUIProject/DarwinPrivateFrameworks.git
-```
-
-## Architecture
-
-### Core Modules
-
-1. **OpenSwiftUI_SPI**: System Programming Interface and low-level utilities
-2. **OpenSwiftUICore**: Core framework implementation with animations, layout, graphics
-
---------------------------------------------------------------------------------
 ## Documentation
 
-Use swift-docc format when writing documentation.
+Use `swift-docc` matching SwiftUI documentation style. Because `CDDefaultCodeListingLanguage` is Swift, indent Swift code examples by 4 spaces after a blank `///` line instead of wrapping them in ```` ```swift ```` fences:
 
-Follow SwiftUI documentation style.
-
-Since CDDefaultCodeListingLanguage is Swift, stop using ```swift and ``` to wrap Swift code example in documentation. Instead just use a new line + 4 space indent.
-
-Example:
-
-```
-    /// Example code:
-    ///
-    ///     @main
-    ///     struct MyApp: App {
-    ///         var body: some View {
-    ///             WindowGroup {
-    ///                 ContentView()
-    ///             }
-    ///             .environment(ProfileService.currentProfile)
-    ///         }
-    ///     }
-    ///
-    public protocol App {}
+```swift
+/// Example:
+///
+///     struct MyView: View {
+///         var body: some View { EmptyView() }
+///     }
 ```
