@@ -3356,12 +3356,3 @@ extension ORBFill {
         }
     }
 }
-
-// MARK: - Color.Resolved
-
-extension Color.Resolved {
-    func rbColor(in space: ORBColor.ColorSpace) -> ORBColor {
-        let color = ORBColor(red: linearRed, green: linearGreen, blue: linearBlue, alpha: opacity)
-        return space == .linearSRGB ? color : color.fromLinear()
-    }
-}

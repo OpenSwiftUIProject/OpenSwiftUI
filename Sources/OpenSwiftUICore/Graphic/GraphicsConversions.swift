@@ -226,6 +226,16 @@ extension ORBInterpolationMode {
     }
 }
 
+// MARK: - Color.Resolved + rbColor
+
+extension Color.Resolved {
+    @inline(__always)
+    func rbColor(in space: ORBColor.ColorSpace) -> ORBColor {
+        let color = ORBColor(red: linearRed, green: linearGreen, blue: linearBlue, alpha: opacity)
+        return space == .linearSRGB ? color : color.fromLinear()
+    }
+}
+
 #if canImport(CoreGraphics)
 
 // MARK: - BlendMode + CGBlendMode
