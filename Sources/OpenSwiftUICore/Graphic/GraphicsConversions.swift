@@ -35,7 +35,23 @@ extension ORBShadowFlags {
     }
 }
 
-// MARK: - ORBBlurFlags + GraphicsContext.BlurOptions
+// MARK: - GraphicsContext.ShadowOptions + ShadowStyle.Kind
+
+extension GraphicsContext.ShadowOptions {
+    @inline(__always)
+    init(_ kind: ShadowStyle.Kind) {
+        var options = GraphicsContext.ShadowOptions()
+        if kind.contains(.inner) {
+            options.formUnion([.shadowAbove, .invertsAlpha])
+        }
+        if kind.contains(.only) {
+            options.insert(.shadowOnly)
+        }
+        self = options
+    }
+}
+
+// MARK: - ORBBlurFlags + BlurOptions, FilterOptions & BlurStyle
 
 extension ORBBlurFlags {
     @inline(__always)
@@ -49,9 +65,47 @@ extension ORBBlurFlags {
         }
         self = flags
     }
+
+    @inline(__always)
+    init(_ options: GraphicsContext.FilterOptions) {
+        self = options.contains(.linearColor) ? .linearColor : []
+    }
+
+    @inline(__always)
+    init(_ style: BlurStyle) {
+        var flags: ORBBlurFlags = []
+        if style.isOpaque {
+            flags.insert(.opaque)
+        }
+        if style.dither {
+            flags.insert(.dither)
+        }
+        self = flags
+    }
+
+    @inline(__always)
+    init(_ style: VariableBlurStyle) {
+        var flags: ORBBlurFlags = []
+        if style.isOpaque {
+            flags.insert(.opaque)
+        }
+        if style.dither {
+            flags.insert(.dither)
+        }
+        self = flags
+    }
 }
 
-// MARK: - ORBGradientFlags + GraphicsContext.GradientOptions
+// MARK: - ORBLayerFlags + GraphicsContext.LayerOptions
+
+extension ORBLayerFlags {
+    @inline(__always)
+    init(_ options: GraphicsContext.LayerOptions) {
+        self.init(rawValue: options.rawValue)
+    }
+}
+
+// MARK: - ORBGradientFlags + GradientOptions, FilterOptions & ResolvedGradient.ColorSpace
 
 extension ORBGradientFlags {
     func union(_ options: GraphicsContext.GradientOptions) -> ORBGradientFlags {
@@ -73,14 +127,37 @@ extension ORBGradientFlags {
         }
         return flags
     }
-}
 
-// MARK: - ORBGradientFlags + GraphicsContext.FilterOptions
-
-extension ORBGradientFlags {
     @inline(__always)
     init(_ options: GraphicsContext.FilterOptions) {
         self = options.contains(.linearColor) ? .linearColor : []
+    }
+
+    @inline(__always)
+    init(_ colorSpace: ResolvedGradient.ColorSpace) {
+        self = switch colorSpace {
+        case .device: .deviceColor
+        case .linear: .linearColor
+        case .perceptual: .perceptualColor
+        }
+    }
+}
+
+// MARK: - ORBMeshGradientFlags + MeshGradient
+
+@available(OpenSwiftUI_v6_0, *)
+extension ORBMeshGradientFlags {
+    @inline(__always)
+    init(_ mesh: MeshGradient) {
+        var flags: ORBMeshGradientFlags = switch mesh.colorSpace.base {
+        case .device: []
+        case .linear: .linearColor
+        case .perceptual: .perceptualColor
+        }
+        if mesh.smoothsColors {
+            flags.insert(.smoothsColors)
+        }
+        self = flags
     }
 }
 
@@ -90,6 +167,29 @@ extension ORBBlendMode {
     @inline(__always)
     init(_ blendMode: GraphicsContext.BlendMode) {
         self.init(rawValue: blendMode.rawValue)!
+    }
+}
+
+extension GraphicsContext.BlendMode {
+    @inline(__always)
+    init(_ blendMode: ORBBlendMode) {
+        self.init(rawValue: blendMode.rawValue)
+    }
+}
+
+// MARK: - ORBUUID + UUID
+
+extension ORBUUID {
+    @inline(__always)
+    init(_ uuid: UUID) {
+        self.init(bytes: uuid.uuid)
+    }
+}
+
+extension UUID {
+    @inline(__always)
+    init(_ uuid: ORBUUID) {
+        self.init(uuid: uuid.bytes)
     }
 }
 

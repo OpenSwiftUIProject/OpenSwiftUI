@@ -643,7 +643,7 @@ public struct GraphicsContext {
     /// into the context blends with content that's already in the context.
     /// Use one of the ``GraphicsContext/BlendMode-swift.struct`` values.
     public var blendMode: BlendMode {
-        get { BlendMode(rawValue: storage.blendMode.rawValue) }
+        get { BlendMode(storage.blendMode) }
         set {
             let mode = ORBBlendMode(newValue)
             guard storage.blendMode != mode else {
@@ -722,13 +722,13 @@ public struct GraphicsContext {
     @_spi(Private)
     @available(OpenSwiftUI_v5_0, *)
     public var namespace: UUID {
-        UUID(uuid: storage.state.identifierNamespace.bytes)
+        UUID(storage.state.identifierNamespace)
     }
 
     @_spi(Private)
     @available(OpenSwiftUI_v5_0, *)
     public mutating func setIdentifier(_ identifier: UInt32, in uuid: UUID) {
-        let ns = ORBUUID(bytes: uuid.uuid)
+        let ns = ORBUUID(uuid)
         copyOnWrite()
         storage.state.setIdentifier(identifier, in: ns)
     }
@@ -752,7 +752,7 @@ public struct GraphicsContext {
     @_spi(Private)
     @available(OpenSwiftUI_v6_0, *)
     public mutating func addAnimation(_ animation: Animation?, id: UUID) {
-        _addAnimation(animation, id: ORBUUID(bytes: id.uuid))
+        _addAnimation(animation, id: ORBUUID(id))
     }
 
     mutating func _addAnimation(_ animation: Animation?, id: ORBUUID) {
@@ -1635,18 +1635,10 @@ public struct GraphicsContext {
         case let .blur(radius, flags):
             guard radius > 0 else { return }
             copyOnWrite()
-            var flags = flags
-            if options.contains(.linearColor) {
-                flags.insert(.linearColor)
-            }
-            storage.state.addBlur(radius: radius, bounds: .infinite, flags: flags)
+            storage.state.addBlur(radius: radius, bounds: .infinite, flags: flags.union(ORBBlurFlags(options)))
         case let .variableBlur(radius, mask, flags):
             guard radius > 0 else { return }
-            var flags = flags
-            if options.contains(.linearColor) {
-                flags.insert(.linearColor)
-            }
-            addVariableBlurFilter(radius: radius, mask: mask, flags: flags)
+            addVariableBlurFilter(radius: radius, mask: mask, flags: flags.union(ORBBlurFlags(options)))
         case let .alphaThreshold(min, max, color):
             let resolved = color.resolve(in: environment)
             copyOnWrite()
@@ -1996,11 +1988,10 @@ extension GraphicsContext {
         _openSwiftUIUnimplementedFailure()
     }
 
-    // FIXME
-    struct ORBLayerFlags: OptionSet {
-        let rawValue: UInt32
+    package struct LayerOptions: OptionSet {
+        package let rawValue: UInt32
 
-        init(rawValue: UInt32) {
+        package init(rawValue: UInt32) {
             self.rawValue = rawValue
         }
     }
