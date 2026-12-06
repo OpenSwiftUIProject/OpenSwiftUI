@@ -2706,7 +2706,6 @@ extension GraphicsContext {
     ///   returns. Accessing the Core Graphics context after the closure
     ///   returns produces undefined behavior.
     public func withCGContext(content: (CGContext) throws -> Void) rethrows {
-        #if canImport(CoreGraphics)
         let cgContext = storage.state.beginCGContext(alpha: storage.opacity, flags: 0)
         defer {
             storage.state.endCGContext()
@@ -2715,14 +2714,10 @@ extension GraphicsContext {
             cgContext.setBlendMode(.init(storage.blendMode))
         }
         try content(cgContext)
-        #else
-        _openSwiftUIPlatformUnimplementedFailure()
-        #endif
     }
 
     @_spi(Private)
     public func withPlatformContext(content: () throws -> Void) rethrows {
-        #if canImport(Darwin)
         let cgContext = storage.state.beginCGContext(alpha: storage.opacity, flags: 0)
         defer {
             storage.state.endCGContext()
@@ -2743,9 +2738,6 @@ extension GraphicsContext {
         if hasShapeDistance {
             _CGContextSetShapeDistance(cgContext, .nan)
         }
-        #else
-        _openSwiftUIPlatformUnimplementedFailure()
-        #endif
     }
 }
 
@@ -2868,9 +2860,7 @@ extension GraphicsContext {
         let list = ORBDisplayList()
         list.profile = 1
         list.defaultColorSpace = .SRGB
-        #if canImport(CoreGraphics)
         list.contentRect = ctx.boundingBoxOfClipPath
-        #endif
         list.deviceScale = deviceScale ?? environment.displayScale
         var context = GraphicsContext(displayList: list, environment: environment)
         content(&context)

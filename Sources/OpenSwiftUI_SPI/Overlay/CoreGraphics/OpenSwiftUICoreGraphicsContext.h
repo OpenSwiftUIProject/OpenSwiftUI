@@ -26,7 +26,7 @@ OPENSWIFTUI_EXTERN_C_END
 OPENSWIFTUI_SWIFT_NAME(CoreGraphicsContext)
 @interface OpenSwiftUICoreGraphicsContext : NSObject
 
-@property (class, nonatomic, readonly) OpenSwiftUICoreGraphicsContext *current;
+@property (class, nonatomic, readonly, nullable) OpenSwiftUICoreGraphicsContext *current;
 @property (nonatomic, readonly) CGContextRef CGContext;
 
 - (instancetype)initWithCGContext:(CGContextRef)ctx;

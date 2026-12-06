@@ -31,4 +31,10 @@ void _setThreadLayoutData(void * _Nullable data);
 OPENSWIFTUI_EXPORT
 void * _Nullable _threadLayoutData(void);
 
+OPENSWIFTUI_EXPORT
+void _setThreadCoreGraphicsContext(void * _Nullable data);
+
+OPENSWIFTUI_EXPORT
+void * _Nullable _threadCoreGraphicsContext(void);
+
 #endif /* TLS_h */

@@ -236,8 +236,6 @@ extension Color.Resolved {
     }
 }
 
-#if canImport(CoreGraphics)
-
 // MARK: - BlendMode + CGBlendMode
 
 extension BlendMode {
@@ -268,7 +266,6 @@ extension BlendMode {
         }
     }
 }
-#endif
 
 // MARK: - GraphicsContext.BlendMode + BlendMode
 

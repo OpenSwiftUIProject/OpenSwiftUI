@@ -13,6 +13,7 @@ static _Thread_local int64_t _perThreadUpdateCount = 0;
 static _Thread_local uint32_t _perThreadTransactionID = 0;
 static _Thread_local void * _perThreadTransactionData = NULL;
 static _Thread_local void * _perThreadLayoutData = NULL;
+static _Thread_local void * _perThreadCoreGraphicsContext = NULL;
 
 void _setThreadGeometryProxyData(void * data) {
     _perThreadGeometryProxyData = data;
@@ -48,4 +49,12 @@ void _setThreadLayoutData(void * data) {
 
 void *_threadLayoutData(void) {
     return _perThreadLayoutData;
+}
+
+void _setThreadCoreGraphicsContext(void * data) {
+    _perThreadCoreGraphicsContext = data;
+}
+
+void * _threadCoreGraphicsContext(void) {
+    return _perThreadCoreGraphicsContext;
 }
