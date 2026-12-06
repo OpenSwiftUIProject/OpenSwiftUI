@@ -1251,14 +1251,7 @@ public struct GraphicsContext {
             radius: CGFloat,
             options: BlurOptions = BlurOptions()
         ) -> Filter {
-            var flags: ORBBlurFlags = []
-            if options.contains(.opaque) {
-                flags.insert(.opaque)
-            }
-            if options.contains(.dithersResult) {
-                flags.insert(.dither)
-            }
-            return Filter(storage: .blur(radius, flags))
+            Filter(storage: .blur(radius, ORBBlurFlags(options)))
         }
 
         @_spi(Private)
@@ -1268,14 +1261,7 @@ public struct GraphicsContext {
             mask: Shading,
             options: BlurOptions = BlurOptions()
         ) -> Filter {
-            var flags: ORBBlurFlags = []
-            if options.contains(.opaque) {
-                flags.insert(.opaque)
-            }
-            if options.contains(.dithersResult) {
-                flags.insert(.dither)
-            }
-            return Filter(storage: .variableBlur(maxRadius, mask, flags))
+            Filter(storage: .variableBlur(maxRadius, mask, ORBBlurFlags(options)))
         }
 
         /// Returns a filter that replaces each pixel with alpha components

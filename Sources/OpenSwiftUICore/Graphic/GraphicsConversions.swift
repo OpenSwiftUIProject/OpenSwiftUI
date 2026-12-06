@@ -35,6 +35,22 @@ extension ORBShadowFlags {
     }
 }
 
+// MARK: - ORBBlurFlags + GraphicsContext.BlurOptions
+
+extension ORBBlurFlags {
+    @inline(__always)
+    init(_ options: GraphicsContext.BlurOptions) {
+        var flags: ORBBlurFlags = []
+        if options.contains(.opaque) {
+            flags.insert(.opaque)
+        }
+        if options.contains(.dithersResult) {
+            flags.insert(.dither)
+        }
+        self = flags
+    }
+}
+
 // MARK: - ORBGradientFlags + GraphicsContext.GradientOptions
 
 extension ORBGradientFlags {
