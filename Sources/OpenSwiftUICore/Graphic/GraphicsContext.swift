@@ -2796,6 +2796,57 @@ extension GraphicsContext {
     }
 }
 
+// MARK: - GraphicsContext.BlendMode Extended SPI
+
+@_spi(Private)
+@available(OpenSwiftUI_v3_0, *)
+extension GraphicsContext.BlendMode {
+    @_alwaysEmitIntoClient
+    public static var linearDodge: GraphicsContext.BlendMode {
+        self.init(rawValue: 1000)
+    }
+
+    @_alwaysEmitIntoClient
+    public static var linearBurn: GraphicsContext.BlendMode {
+        self.init(rawValue: 1001)
+    }
+
+    @_alwaysEmitIntoClient
+    public static var linearLight: GraphicsContext.BlendMode {
+        self.init(rawValue: 1002)
+    }
+
+    @_alwaysEmitIntoClient
+    public static var pinLight: GraphicsContext.BlendMode {
+        self.init(rawValue: 1003)
+    }
+
+    @_alwaysEmitIntoClient
+    public static var subtract: GraphicsContext.BlendMode {
+        self.init(rawValue: 1004)
+    }
+
+    @_alwaysEmitIntoClient
+    public static var divide: GraphicsContext.BlendMode {
+        self.init(rawValue: 1005)
+    }
+
+    @_alwaysEmitIntoClient
+    public static var maximum: GraphicsContext.BlendMode {
+        self.init(rawValue: 1006)
+    }
+
+    @_alwaysEmitIntoClient
+    public static var darkenSourceOver: GraphicsContext.BlendMode {
+        self.init(rawValue: 1010)
+    }
+
+    @_alwaysEmitIntoClient
+    public static var lightenSourceOver: GraphicsContext.BlendMode {
+        self.init(rawValue: 1011)
+    }
+}
+
 extension GraphicsContext {
     #if OPENSWIFTUI_SWIFTUI_RENDERER
     @_silgen_name("OpenSwiftUITestStub_GraphicsContextDrawImageInRectStyleShading")
