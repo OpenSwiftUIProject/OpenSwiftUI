@@ -93,10 +93,12 @@ import OpenSwiftUI_SPI
 @available(OpenSwiftUI_v3_0, *)
 @frozen
 public struct GraphicsContext {
+
     // MARK: - GraphicsContext.Storage
 
     @usableFromInline
     final class Storage {
+
         // MARK: - GraphicsContext.Storage.Shared
 
         fileprivate final class Shared {
@@ -199,7 +201,7 @@ public struct GraphicsContext {
             } else {
                 shared = Shared(
                     list: state.displayList,
-                    environment: source.environmentOverride ?? source.shared._environment
+                    environment: source.effectiveEnvironment
                 )
             }
             self.state = state
@@ -214,10 +216,6 @@ public struct GraphicsContext {
             if ownsState {
                 state.destroy()
             }
-        }
-
-        var colorSpace: ORBColor.ColorSpace {
-            shared.colorSpace
         }
 
         var effectiveEnvironment: EnvironmentValues {
