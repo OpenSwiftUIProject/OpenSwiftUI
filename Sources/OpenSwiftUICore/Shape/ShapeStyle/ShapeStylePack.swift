@@ -325,7 +325,7 @@ extension _ShapeStyle_Pack.Style {
         guard case let .color(resolved) = fill else { return nil }
         guard blend == .normal else { return nil }
         guard effects.isEmpty else { return nil }
-        return resolved
+        return resolved.multiplyingOpacity(by: opacity)
     }
 }
 

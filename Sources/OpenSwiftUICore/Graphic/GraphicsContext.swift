@@ -2889,43 +2889,534 @@ extension GraphicsContext {
     }
 }
 
+// MARK: - GraphicsContext Package Drawing
+
 extension GraphicsContext {
-    #if OPENSWIFTUI_SWIFTUI_RENDERER
-    @_silgen_name("OpenSwiftUITestStub_GraphicsContextDrawImageInRectStyleShading")
-    private func swiftUI_draw(
-        _ image: GraphicsImage,
-        in rect: CGRect,
-        style: FillStyle,
-        shading: Shading?
-    )
-    #endif
+    package func fill(
+        _ path: Path,
+        with shading: ResolvedShading,
+        style: FillStyle = FillStyle()
+    ) {
+        draw(path, with: shading, style: .fill(style))
+    }
+
+    package func draw(
+        _ path: Path,
+        with shading: ResolvedShading,
+        style: PathDrawingStyle
+    ) {
+        switch shading {
+        case let .backdrop(color):
+            let shared = storage.shared
+            switch style {
+            case let .fill(fill):
+                shared.shape.setPath(path, style: fill, shapeDistance: storage.shapeDistance)
+            case let .stroke(stroke):
+                shared.shape.setStrokedPath(path, style: stroke)
+            }
+            let copyState = storage.state.copy()
+            copyState.clip(shape: shared.shape, mode: 0)
+            let layer = beginLayerWithBackdrop(color: color, in: copyState)
+            copyState.draw(layer: layer, alpha: storage.opacity, blendMode: storage.blendMode)
+            copyState.destroy()
+        case let .style(resolvedStyle):
+            resolvedStyle.draw(path, style: style, in: self, bounds: nil)
+        case let .levels(shadings):
+            draw(path, with: shadings[0], style: style)
+        default:
+            let shared = storage.shared
+            switch style {
+            case let .fill(fill):
+                shared.shape.setPath(path, style: fill, shapeDistance: storage.shapeDistance)
+            case let .stroke(stroke):
+                shared.shape.setStrokedPath(path, style: stroke)
+            }
+            shared.setShading(shading)
+            storage.state.draw(
+                shape: shared.shape,
+                fill: shared.fill,
+                alpha: storage.opacity,
+                blendMode: storage.blendMode
+            )
+        }
+    }
 
     package func draw(
         _ image: GraphicsImage,
         in rect: CGRect,
+        style: FillStyle = FillStyle(),
+        shading: Shading? = nil
+    ) {
+        switch image.contents {
+        case .vectorGlyph, .vectorLayer:
+            if (image.resizingInfo == nil || image.resizingInfo == .resizable),
+               drawAsVector(image: image, rect: rect, style: style, shading: shading) {
+                return
+            }
+        default:
+            break
+        }
+        var image = image
+        var drawState = storage.state
+        var copyState = drawState
+        var alpha = storage.opacity
+        var blendMode = storage.blendMode
+        if let shading {
+            if case let .color(color) = shading.storage {
+                image.maskColor = color.resolve(in: storage.effectiveEnvironment)
+            } else {
+                image.maskColor = .white
+                copyState = drawState.copy()
+                drawState = copyState.beginLayer(flags: .alphaOnly)
+                alpha = 1
+                blendMode = .normal
+            }
+        }
+        let shared = storage.shared
+        shared.shape.setRect(rect)
+        shared.shape.setRenderingMode(style: style, shapeDistance: storage.shapeDistance)
+        shared.fill.setImage(image, destRect: rect, in: shared.colorSpace)
+        shared._fillStyle = nil
+        drawState.draw(
+            shape: shared.shape,
+            fill: shared.fill,
+            alpha: alpha,
+            blendMode: blendMode
+        )
+        if drawState != copyState, let shading {
+            copyState.clip(layer: drawState, alpha: 1, mode: 0)
+            draw(
+                shading: shading,
+                bounds: rect,
+                in: copyState,
+                alpha: storage.opacity,
+                blendMode: storage.blendMode
+            )
+            copyState.destroy()
+        }
+    }
+
+    private func drawAsVector(
+        image: GraphicsImage,
+        rect: CGRect,
         style: FillStyle,
         shading: Shading?
+    ) -> Bool {
+        switch image.contents {
+        case .vectorGlyph, .vectorLayer:
+            break
+        default:
+            return false
+        }
+        let layerState = storage.state.beginLayer(flags: [])
+        defer {
+            storage.state.draw(layer: layerState, alpha: storage.opacity, blendMode: storage.blendMode)
+        }
+        let imageSize = image.size
+        let scaleX = rect.width / imageSize.width
+        let scaleY = rect.height / imageSize.height
+        var transform = CGAffineTransform(
+            a: scaleX,
+            b: 0,
+            c: 0,
+            d: scaleY,
+            tx: rect.origin.x,
+            ty: rect.origin.y
+        )
+        if image.orientation != .up {
+            transform = transform.concatenating(
+                CGAffineTransform(orientation: image.orientation, in: rect).inverted()
+            )
+        }
+        switch image.contents {
+        case let .vectorLayer(vectorLayer):
+            let flipped = transform
+                .translatedBy(x: 0, y: imageSize.height)
+                .scaledBy(x: 1, y: -1)
+            layerState.concatenate(flipped)
+            let subState = layerState.copy()
+            let nativeSize = vectorLayer.size
+            subState.scale(
+                x: imageSize.width / nativeSize.width,
+                y: imageSize.height / nativeSize.height
+            )
+            var targetState = subState
+            if let maskColor = image.maskColor {
+                subState.addAlphaMultiply(
+                    maskColor.rbColor(in: storage.shared.colorSpace),
+                    colorSpace: storage.shared.colorSpace,
+                    flags: []
+                )
+                targetState = subState.beginLayer(flags: [])
+            }
+            targetState.draw(contents: vectorLayer.displayList)
+            if targetState != subState {
+                subState.draw(layer: targetState, alpha: 1, blendMode: .normal)
+            }
+            subState.destroy()
+            return true
+        case let .vectorGlyph(glyph):
+            let savedCTM = layerState.ctm
+            layerState.concatenate(transform)
+            let animator = glyph.animator
+            var renderingMode = animator.renderingMode
+            if renderingMode == .unspecified {
+                if let shading, shading.isMultiLevel(in: storage) {
+                    renderingMode = .palette
+                } else {
+                    renderingMode = (SymbolRenderingMode.preferredIfEnabled ?? .monochrome).rbRenderingMode
+                }
+            }
+            let update = animator.beginUpdate(with: renderingMode)
+            defer {
+                animator.end(update)
+            }
+            let baseShading: ResolvedShading
+            if let shading {
+                let resolverMode = _ShapeStyle_ResolverMode(
+                    rbSymbolStyleMask: update.styleMask,
+                    location: glyph.location
+                )
+                let levels = if resolverMode.options.contains(.foregroundPalette) {
+                    Int(resolverMode.foregroundLevels)
+                } else {
+                    resolverMode.foregroundLevels != 0 ? 1 : 0
+                }
+                baseShading = shading.resolve(in: storage, levels: levels) ?? .color(.white)
+            } else {
+                baseShading = .color(image.maskColor ?? .white)
+            }
+            let multicolorStyle: ResolvedMulticolorStyle? = if renderingMode == .multicolor {
+                ResolvedMulticolorStyle(in: storage.effectiveEnvironment, bundle: glyph.location.bundle)
+            } else {
+                nil
+            }
+            let groupCount = update.groupCount
+            for group in 0..<groupCount {
+                let count = update.groupSize(group: group)
+                for index in 0..<count {
+                    let symLayer = ORBSymbolUpdateLayer(update: update, group: group, index: index)
+                    let layerStyle = symLayer.style
+                    var layerOpacity = symLayer.drawingOpacity
+                    guard layerOpacity > 0 else {
+                        continue
+                    }
+                    var layerShading: ResolvedShading
+                    switch layerStyle {
+                    case .primary, .secondary, .tertiary, .quaternary, .quinary:
+                        let level: Int
+                        var hierAlpha: Float
+                        switch layerStyle {
+                        case .primary:
+                            level = 0
+                            hierAlpha = 1
+                        case .secondary:
+                            level = 1
+                            hierAlpha = 0.5
+                        case .tertiary:
+                            level = 2
+                            hierAlpha = 0.25
+                        case .quaternary:
+                            level = 3
+                            hierAlpha = 0.25
+                        case .quinary:
+                            level = 4
+                            hierAlpha = 0.25
+                        default:
+                            continue
+                        }
+                        if case let .levels(shadings) = baseShading {
+                            layerShading = shadings[min(level, shadings.count - 1)]
+                            hierAlpha = 1
+                        } else if case let .style(packStyle) = baseShading {
+                            if let color = packStyle.color {
+                                layerShading = .color(color)
+                            } else {
+                                layerShading = .style(packStyle)
+                            }
+                        } else {
+                            layerShading = baseShading
+                        }
+                        layerOpacity *= hierAlpha
+                    case .namedColor:
+                        guard let colorName = symLayer.colorName else {
+                            continue
+                        }
+                        if let resolved = multicolorStyle?.resolve(name: colorName) {
+                            layerShading = .color(resolved)
+                        } else if let defaultColor = symLayer.defaultColor {
+                            layerShading = .color(Color.Resolved(failableCGColor: defaultColor) ?? .clear)
+                        } else {
+                            layerShading = .color(.white)
+                        }
+                    default:
+                        continue
+                    }
+                    switch layerShading {
+                    case let .color(color):
+                        symLayer.draw(
+                            in: layerState,
+                            color: color.rbColor(in: storage.shared.colorSpace),
+                            opacity: layerOpacity,
+                            blendMode: .normal,
+                            flags: .includeClips
+                        )
+                    case let .sRGBColor(color):
+                        symLayer.draw(
+                            in: layerState,
+                            color: storage.shared.colorSpace == .linearSRGB ? color.linear : color,
+                            opacity: layerOpacity,
+                            blendMode: .normal,
+                            flags: .includeClips
+                        )
+                    default:
+                        let clipState = layerState.copy()
+                        symLayer.clip(in: clipState, alpha: layerOpacity, mode: 0, flags: .includeClips)
+                        clipState.ctm = savedCTM
+                        draw(
+                            shading: layerShading,
+                            bounds: rect,
+                            in: clipState,
+                            alpha: layerOpacity * storage.opacity,
+                            blendMode: storage.blendMode
+                        )
+                        clipState.destroy()
+                    }
+                }
+            }
+            return true
+        default:
+            return false
+        }
+    }
+
+    package func draw(_ text: ResolvedStyledText, in rect: CGRect) {
+        withPlatformContext {
+            text.draw(
+                in: rect,
+                with: rect.size,
+                applyingMarginOffsets: false,
+                context: Storage.Shared._textDrawingContext
+            )
+        }
+    }
+
+    private func draw(_ text: ResolvedStyledText, in rect: CGRect, sRGBColor: ORBColor) {
+        let layer = storage.state.beginLayer(flags: [])
+        let transform = storage.shared.sharedTransform
+        transform.addColorReplacement(from: .foregroundKeyColorAnyAlpha, to: sRGBColor, colorSpace: .SRGB)
+        layer.addTransform(transform)
+        let cgContext = layer.beginCGContext(alpha: 1, flags: 0)
+        let platformContext = CoreGraphicsContext(cgContext: cgContext)
+        platformContext.push()
+        text.draw(
+            in: rect,
+            with: rect.size,
+            applyingMarginOffsets: false,
+            context: Storage.Shared._textDrawingContext
+        )
+        platformContext.pop()
+        layer.endCGContext()
+        storage.state.draw(layer: layer, alpha: storage.opacity, blendMode: storage.blendMode)
+    }
+
+    package func draw(_ text: ResolvedStyledText, in rect: CGRect, shading: ResolvedShading) {
+        switch shading {
+        case let .color(color):
+            draw(text, in: rect, sRGBColor: color.rbColor(in: .SRGB))
+        case let .sRGBColor(color):
+            draw(text, in: rect, sRGBColor: color)
+        default:
+            let list = ORBDisplayList()
+            list.defaultColorSpace = .SRGB
+            list.deviceScale = userToDeviceScale
+            let cgContext = list.beginCGContext(withAlpha: 1, flags: 0)
+            let platformContext = CoreGraphicsContext(cgContext: cgContext)
+            platformContext.push()
+            text.draw(
+                in: rect,
+                with: rect.size,
+                applyingMarginOffsets: false,
+                context: Storage.Shared._textDrawingContext
+            )
+            platformContext.pop()
+            list.endCGContext()
+            let contents = list.moveContents()
+
+            let shared = storage.shared
+            let predicate = shared.sharedPredicate
+            let layer = storage.state.beginLayer(flags: [])
+
+            predicate.addCondition(withFill: .keyColorAnyAlpha, colorSpace: .linearSRGB)
+            predicate.invertsResult = true
+            let unstyled = predicate.copyFilteredDisplayList(contents)
+            layer.draw(contents: unstyled)
+            predicate.invertsResult = false
+
+            let transform = shared.sharedTransform
+            for (index, style) in text.styles.enumerated().reversed() {
+                let keyColor = ORBColor(
+                    red: -1,
+                    green: -1,
+                    blue: Float(index) / 1024,
+                    alpha: ORBColor.invalidComponent
+                )
+                let styleState = layer.copy()
+                let maskLayer = styleState.beginLayer(flags: [])
+                transform.removeAll()
+                transform.addColorReplacement(from: keyColor, to: .black, colorSpace: .linearSRGB)
+                maskLayer.addTransform(transform)
+                predicate.removeAll()
+                predicate.addCondition(withFill: keyColor, colorSpace: .linearSRGB)
+                let filtered = predicate.copyFilteredDisplayList(contents)
+                maskLayer.draw(contents: filtered)
+                styleState.clip(layer: maskLayer, alpha: 1, mode: 0)
+                draw(
+                    shading: ResolvedShading(style),
+                    bounds: rect,
+                    in: styleState,
+                    alpha: 1,
+                    blendMode: .normal
+                )
+                styleState.destroy()
+            }
+
+            let fgState = layer.copy()
+            let fgMask = fgState.beginLayer(flags: [])
+            transform.removeAll()
+            transform.addColorReplacement(from: .foregroundKeyColorAnyAlpha, to: .black, colorSpace: .linearSRGB)
+            fgMask.addTransform(transform)
+            predicate.removeAll()
+            predicate.addCondition(withFill: .foregroundKeyColorAnyAlpha, colorSpace: .linearSRGB)
+            let fgFiltered = predicate.copyFilteredDisplayList(contents)
+            fgMask.draw(contents: fgFiltered)
+            fgState.clip(layer: fgMask, alpha: 1, mode: 0)
+            draw(
+                shading: shading,
+                bounds: rect,
+                in: fgState,
+                alpha: 1,
+                blendMode: .normal
+            )
+            fgState.destroy()
+
+            storage.state.draw(layer: layer, alpha: storage.opacity, blendMode: storage.blendMode)
+        }
+    }
+
+    /// Replays display list contents directly into the underlying drawing state without applying context opacity.
+    package func draw(contentsOf list: any ORBDisplayListContents) {
+        storage.state.draw(contents: list)
+    }
+
+    fileprivate func draw(
+        shading: Shading,
+        bounds: CGRect,
+        in state: ORBDrawingState,
+        alpha: Float,
+        blendMode: ORBBlendMode
     ) {
-        #if OPENSWIFTUI_SWIFTUI_RENDERER
-        swiftUI_draw(image, in: rect, style: style, shading: shading)
-        #else
-        _openSwiftUIUnimplementedWarning()
-        #endif
+        switch shading.storage {
+        case let .backdrop(color):
+            let shared = storage.shared
+            shared.shape.setInfinite()
+            let copyState = state.copy()
+            copyState.clip(shape: shared.shape, mode: 0)
+            let layer = beginLayerWithBackdrop(color: color, in: copyState)
+            copyState.draw(layer: layer, alpha: alpha, blendMode: blendMode)
+            copyState.destroy()
+        case .foreground:
+            let resolved = storage.shared.resolvedForeground(in: storage.environmentOverride)
+            draw(shading: resolved, bounds: bounds, in: state, alpha: alpha, blendMode: blendMode)
+        case let .style(anyStyle):
+            var shape = _ShapeStyle_Shape(
+                operation: .resolveStyle(name: .foreground, levels: 0..<1),
+                environment: storage.effectiveEnvironment
+            )
+            anyStyle._apply(to: &shape)
+            draw(
+                style: shape.stylePack[.foreground, 0],
+                bounds: bounds,
+                in: state,
+                alpha: alpha,
+                blendMode: blendMode
+            )
+        case let .levels(shadings):
+            draw(shading: shadings[0], bounds: bounds, in: state, alpha: alpha, blendMode: blendMode)
+        case let .resolved(resolved):
+            draw(shading: resolved, bounds: bounds, in: state, alpha: alpha, blendMode: blendMode)
+        default:
+            let shared = storage.shared
+            shared.shape.setInfinite()
+            shared.setShading(shading, in: storage.effectiveEnvironment)
+            state.draw(shape: shared.shape, fill: shared.fill, alpha: alpha, blendMode: blendMode)
+        }
     }
 
-    #if OPENSWIFTUI_SWIFTUI_RENDERER
-    @_silgen_name("OpenSwiftUITestStub_GraphicsContextDrawPathWithShadingAndStyle")
-    private func swiftUI_draw(_ path: Path, with shading: GraphicsContext.ResolvedShading, style: PathDrawingStyle)
-    #endif
-
-    package func draw(_ path: Path, with shading: GraphicsContext.ResolvedShading, style: PathDrawingStyle) {
-        #if OPENSWIFTUI_SWIFTUI_RENDERER
-        swiftUI_draw(path, with: shading, style: style)
-        #else
-        _openSwiftUIUnimplementedWarning()
-        #endif
+    fileprivate func draw(
+        shading: ResolvedShading,
+        bounds: CGRect,
+        in state: ORBDrawingState,
+        alpha: Float,
+        blendMode: ORBBlendMode
+    ) {
+        switch shading {
+        case let .backdrop(color):
+            let shared = storage.shared
+            shared.shape.setInfinite()
+            let copyState = state.copy()
+            copyState.clip(shape: shared.shape, mode: 0)
+            let layer = beginLayerWithBackdrop(color: color, in: copyState)
+            copyState.draw(layer: layer, alpha: alpha, blendMode: blendMode)
+            copyState.destroy()
+        case let .style(style):
+            draw(style: style, bounds: bounds, in: state, alpha: alpha, blendMode: blendMode)
+        case let .levels(shadings):
+            draw(shading: shadings[0], bounds: bounds, in: state, alpha: alpha, blendMode: blendMode)
+        default:
+            let shared = storage.shared
+            shared.shape.setInfinite()
+            shared.setShading(shading)
+            state.draw(shape: shared.shape, fill: shared.fill, alpha: alpha, blendMode: blendMode)
+        }
     }
 
+    fileprivate func draw(
+        style: _ShapeStyle_Pack.Style,
+        bounds: CGRect?,
+        in state: ORBDrawingState,
+        alpha: Float,
+        blendMode: ORBBlendMode
+    ) {
+        if let color = style.color {
+            let shared = storage.shared
+            shared.shape.setInfinite()
+            shared.fill.setColor(color.rbColor(in: shared.colorSpace))
+            shared._fillStyle = nil
+            state.draw(shape: shared.shape, fill: shared.fill, alpha: alpha, blendMode: blendMode)
+        } else {
+            let childStorage = Storage(storage, state: state, ownsState: false, resetBlending: false)
+            childStorage.opacity = alpha
+            childStorage.blendMode = blendMode
+            let context = GraphicsContext(storage: childStorage)
+            style.draw(Path(.infinite), style: .fill(FillStyle()), in: context, bounds: bounds)
+        }
+    }
+
+    fileprivate func beginLayerWithBackdrop(color: Color.Resolved, in state: ORBDrawingState) -> ORBDrawingState {
+        let layer = state.beginLayer(flags: .needsBackground)
+        if color.opacity != 0 {
+            let shared = storage.shared
+            shared.shape.setInfinite()
+            shared.fill.setColor(color.rbColor(in: shared.colorSpace))
+            shared._fillStyle = nil
+            layer.draw(shape: shared.shape, fill: shared.fill, alpha: 1, blendMode: .normal)
+        }
+        return layer
+    }
+}
+
+extension GraphicsContext {
     // MARK: - Drawing State [WIP]
 
     package mutating func addFilter(_ filter: GraphicsFilter, in bounds: CGRect) {
@@ -2940,10 +3431,6 @@ extension GraphicsContext {
         _openSwiftUIUnimplementedFailure()
     }
 
-    fileprivate func beginLayerWithBackdrop(color: Color.Resolved, in state: ORBDrawingState) -> ORBDrawingState {
-        _openSwiftUIUnimplementedFailure()
-    }
-
     package mutating func translateBy(x: CGFloat, y: CGFloat) {
         guard x != 0 || y != 0 else { return }
         _openSwiftUIUnimplementedFailure()
@@ -2952,6 +3439,10 @@ extension GraphicsContext {
 
 extension GraphicsContext.Storage.Shared {
     fileprivate func setShading(_ shading: GraphicsContext.Shading, in environment: EnvironmentValues) {
+        _openSwiftUIUnimplementedFailure()
+    }
+
+    fileprivate func setShading(_ shading: GraphicsContext.ResolvedShading) {
         _openSwiftUIUnimplementedFailure()
     }
 }
