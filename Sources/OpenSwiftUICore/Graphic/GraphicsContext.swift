@@ -981,7 +981,743 @@ public struct GraphicsContext {
         try content(&layer)
     }
 
-    // TODO
+    // MARK: - GraphicsContext.Filter
+
+    /// A type that applies image processing operations to rendered content.
+    ///
+    /// Create and configure a filter that produces an image processing effect,
+    /// like adding a drop shadow or a blur effect, by calling one of the
+    /// factory methods defined by the `Filter` structure. Call the
+    /// ``addFilter(_:options:)`` method to add the filter to a
+    /// ``GraphicsContext``. The filter only affects content that you draw
+    /// into the context after adding the filter.
+    public struct Filter: Sendable {
+        struct Shadow: Sendable {
+            var color: Color
+            var radius: CGFloat
+            var offset: CGSize
+            var blend: BlendMode
+            var options: ShadowOptions
+        }
+
+        struct ResolvedShadow: Sendable {
+            var color: Color.Resolved
+            var radius: CGFloat
+            var offset: CGSize
+            var midpoint: Float
+            var blend: BlendMode
+            var options: ShadowOptions
+        }
+
+        enum Storage: Sendable {
+            case projection(ProjectionTransform)
+            case rotation(_RotationEffect.Data)
+            case rotation3D(_Rotation3DEffect.Data)
+            case shadow(Shadow)
+            case resolvedShadow(ResolvedShadow)
+            case pathProjection(CGPoint, CGPoint, Path)
+            case colorMultiply(Color)
+            case colorMultiplyResolved(Color.Resolved)
+            case alphaMultiply(Color)
+            case colorMatrix(_ColorMatrix, premultiplied: Bool)
+            case hueRotate(Angle)
+            case saturate(Float)
+            case brightness(Float)
+            case contrast(Float)
+            case luminanceToAlpha
+            case invert(Float)
+            case grayscale(Float)
+            case blur(CGFloat, ORBBlurFlags)
+            case variableBlur(CGFloat, Shading, ORBBlurFlags)
+            case alphaThreshold(Float, Float, Color)
+            case alphaGradient(EitherGradient)
+            case colorMonochrome(GraphicsFilter.ColorMonochrome)
+            case luminanceCurve(GraphicsFilter.LuminanceCurve)
+            case colorCurves(GraphicsFilter.ColorCurves)
+            case shader(Shader, border: CGSize, size: CGSize)
+        }
+
+        fileprivate var storage: Storage
+
+        /// Returns a filter that transforms the rasterized form
+        /// of subsequent graphics primitives.
+        ///
+        /// - Parameters:
+        ///   - matrix: A projection transform to apply to the rasterized
+        ///     form of graphics primitives.
+        /// - Returns: A filter that applies a transform.
+        public static func projectionTransform(_ matrix: ProjectionTransform) -> Filter {
+            Filter(storage: .projection(matrix))
+        }
+
+        /// Returns a filter that adds a shadow.
+        ///
+        /// OpenSwiftUI produces the shadow by blurring the alpha channel of the
+        /// object receiving the shadow, multiplying the result by a color,
+        /// optionally translating the shadow by an amount,
+        /// and then blending the resulting shadow into a new layer below the
+        /// source primitive. You can customize some of these steps by adding
+        /// one or more shadow options.
+        ///
+        /// - Parameters:
+        ///   - color: A ``Color`` that tints the shadow.
+        ///   - radius: A measure of how far the shadow extends from the edges
+        ///     of the content receiving the shadow.
+        ///   - x: An amount to translate the shadow horizontally.
+        ///   - y: An amount to translate the shadow vertically.
+        ///   - blendMode: The ``GraphicsContext/BlendMode-swift.struct`` to use
+        ///     when blending the shadow into the background layer.
+        ///   - options: A set of options that you can use to customize the
+        ///     process of adding the shadow. Use one or more of the options
+        ///     in ``GraphicsContext/ShadowOptions``.
+        /// - Returns: A filter that adds a shadow style.
+        public static func shadow(
+            color: Color = Color(.sRGBLinear, white: 0, opacity: 0.33),
+            radius: CGFloat,
+            x: CGFloat = 0,
+            y: CGFloat = 0,
+            blendMode: BlendMode = .normal,
+            options: ShadowOptions = ShadowOptions()
+        ) -> Filter {
+            Filter(storage: .shadow(Shadow(
+                color: color,
+                radius: radius,
+                offset: CGSize(width: x, height: y),
+                blend: blendMode,
+                options: options
+            )))
+        }
+
+        @_spi(Private)
+        @available(OpenSwiftUI_v5_0, *)
+        public static func pathProjection(
+            startPoint: CGPoint,
+            endPoint: CGPoint,
+            path: Path
+        ) -> Filter {
+            Filter(storage: .pathProjection(startPoint, endPoint, path))
+        }
+
+        /// Returns a filter that multiplies each color component by
+        /// the matching component of a given color.
+        ///
+        /// - Parameters:
+        ///   - color: The color that the filter uses for the multiplication
+        ///     operation.
+        /// - Returns: A filter that multiplies color components.
+        public static func colorMultiply(_ color: Color) -> Filter {
+            Filter(storage: .colorMultiply(color))
+        }
+
+        @_spi(Private)
+        @available(OpenSwiftUI_v6_0, *)
+        public static func alphaMultiply(_ color: Color) -> Filter {
+            Filter(storage: .alphaMultiply(color))
+        }
+
+        /// Returns a filter that multiplies by a given color matrix.
+        ///
+        /// This filter is equivalent to the `feColorMatrix` filter primitive
+        /// defined by the Scalable Vector Graphics (SVG) specification.
+        ///
+        /// The filter creates the output color `[R', G', B', A']` at each pixel
+        /// from an input color `[R, G, B, A]` by multiplying the input color by
+        /// the square matrix formed by the first four columns of the
+        /// ``ColorMatrix``, then adding the fifth column to the result:
+        ///
+        ///     R' = r1 ✕ R + r2 ✕ G + r3 ✕ B + r4 ✕ A + r5
+        ///     G' = g1 ✕ R + g2 ✕ G + g3 ✕ B + g4 ✕ A + g5
+        ///     B' = b1 ✕ R + b2 ✕ G + b3 ✕ B + b4 ✕ A + b5
+        ///     A' = a1 ✕ R + a2 ✕ G + a3 ✕ B + a4 ✕ A + a5
+        ///
+        /// - Parameters:
+        ///   - matrix: A ``ColorMatrix`` instance used by the filter.
+        /// - Returns: A filter that transforms color using the given matrix.
+        public static func colorMatrix(_ matrix: ColorMatrix) -> Filter {
+            Filter(storage: .colorMatrix(_ColorMatrix(matrix), premultiplied: false))
+        }
+
+        @_spi(Private)
+        @available(OpenSwiftUI_v6_0, *)
+        public static func colorMatrix(_ matrix: ColorMatrix, isPremultiplied: Bool) -> Filter {
+            Filter(storage: .colorMatrix(_ColorMatrix(matrix), premultiplied: isPremultiplied))
+        }
+
+        /// Returns a filter that applies a hue rotation adjustment.
+        ///
+        /// This filter is equivalent to the `hue-rotate` filter primitive
+        /// defined by the Scalable Vector Graphics (SVG) specification.
+        ///
+        /// - Parameters:
+        ///   - angle: The amount by which to rotate the hue value of each
+        ///     pixel.
+        /// - Returns: A filter that applies a hue rotation adjustment.
+        public static func hueRotation(_ angle: Angle) -> Filter {
+            Filter(storage: .hueRotate(angle))
+        }
+
+        /// Returns a filter that applies a saturation adjustment.
+        ///
+        /// This filter is equivalent to the `saturate` filter primitive
+        /// defined by the Scalable Vector Graphics (SVG) specification.
+        ///
+        /// - Parameters:
+        ///   - amount: The amount of the saturation adjustment. A value
+        ///     of zero to completely desaturates each pixel, while a value of
+        ///     one makes no change. You can use values greater than one.
+        /// - Returns: A filter that applies a saturation adjustment.
+        public static func saturation(_ amount: Double) -> Filter {
+            Filter(storage: .saturate(Float(amount)))
+        }
+
+        /// Returns a filter that applies a brightness adjustment.
+        ///
+        /// This filter is different than `brightness` filter primitive
+        /// defined by the Scalable Vector Graphics (SVG) specification.
+        /// You can obtain an effect like that filter using a ``grayscale(_:)``
+        /// color multiply. However, this filter does match the
+        /// [CIColorControls](https://developer.apple.com/documentation/coreimage/cicolorcontrols)
+        /// filter's brightness adjustment.
+        ///
+        /// - Parameters:
+        ///   - amount: An amount to add to the pixel's color components.
+        /// - Returns: A filter that applies a brightness adjustment.
+        public static func brightness(_ amount: Double) -> Filter {
+            Filter(storage: .brightness(Float(amount)))
+        }
+
+        /// Returns a filter that applies a contrast adjustment.
+        ///
+        /// This filter is equivalent to the `contrast` filter primitive
+        /// defined by the Scalable Vector Graphics (SVG) specification.
+        ///
+        /// - Parameters:
+        ///   - amount: An amount to adjust the contrast. A value of
+        ///     zero leaves the result completely gray. A value of one leaves
+        ///     the result unchanged. You can use values greater than one.
+        /// - Returns: A filter that applies a contrast adjustment.
+        public static func contrast(_ amount: Double) -> Filter {
+            Filter(storage: .contrast(Float(amount)))
+        }
+
+        /// Returns a filter that inverts the color of their results.
+        ///
+        /// This filter is equivalent to the `invert` filter primitive
+        /// defined by the Scalable Vector Graphics (SVG) specification.
+        ///
+        /// - Parameters:
+        ///   - amount: The inversion amount. A value of one results in total
+        ///     inversion, while a value of zero leaves the result unchanged.
+        ///     Other values apply a linear multiplier effect.
+        /// - Returns: A filter that applies a color inversion.
+        public static func colorInvert(_ amount: Double = 1) -> Filter {
+            Filter(storage: .invert(Float(amount)))
+        }
+
+        /// Returns a filter that applies a grayscale adjustment.
+        ///
+        /// This filter is equivalent to the `grayscale` filter primitive
+        /// defined by the Scalable Vector Graphics (SVG) specification.
+        ///
+        /// - Parameters:
+        ///   - amount: An amount that controls the effect. A value of one
+        ///     makes the image completely gray. A value of zero leaves the
+        ///     result unchanged. Other values apply a linear multiplier effect.
+        /// - Returns: A filter that applies a grayscale adjustment.
+        public static func grayscale(_ amount: Double) -> Filter {
+            Filter(storage: .grayscale(Float(amount)))
+        }
+
+        /// Returns a filter that sets the opacity of each pixel based on its
+        /// luminance.
+        ///
+        /// The filter computes the luminance of each pixel
+        /// and uses it to define the opacity of the result, combined
+        /// with black (zero) color components.
+        ///
+        /// - Returns: A filter that applies a luminance to alpha transformation.
+        public static var luminanceToAlpha: Filter {
+            Filter(storage: .luminanceToAlpha)
+        }
+
+        /// Returns a filter that applies a Gaussian blur.
+        ///
+        /// - Parameters:
+        ///   - radius: The standard deviation of the Gaussian blur.
+        ///   - options: A set of options controlling the application of the
+        ///     effect.
+        /// - Returns: A filter that applies Gaussian blur.
+        public static func blur(
+            radius: CGFloat,
+            options: BlurOptions = BlurOptions()
+        ) -> Filter {
+            var flags: ORBBlurFlags = []
+            if options.contains(.opaque) {
+                flags.insert(.opaque)
+            }
+            if options.contains(.dithersResult) {
+                flags.insert(.dither)
+            }
+            return Filter(storage: .blur(radius, flags))
+        }
+
+        @_spi(Private)
+        @available(OpenSwiftUI_v5_0, *)
+        public static func variableBlur(
+            maxRadius: CGFloat,
+            mask: Shading,
+            options: BlurOptions = BlurOptions()
+        ) -> Filter {
+            var flags: ORBBlurFlags = []
+            if options.contains(.opaque) {
+                flags.insert(.opaque)
+            }
+            if options.contains(.dithersResult) {
+                flags.insert(.dither)
+            }
+            return Filter(storage: .variableBlur(maxRadius, mask, flags))
+        }
+
+        /// Returns a filter that replaces each pixel with alpha components
+        /// within a range by a constant color, or transparency otherwise.
+        ///
+        /// - Parameters:
+        ///   - min: The minimum alpha threshold. Pixels whose alpha
+        ///     component is less than this value will render as
+        ///     transparent. Results are undefined unless `min < max`.
+        ///   - max: The maximum alpha threshold. Pixels whose alpha
+        ///     component is greater than this value will render
+        ///     as transparent. Results are undefined unless `min < max`.
+        ///   - color: The color that is output for pixels with an alpha
+        ///     component between the two threshold values.
+        /// - Returns: A filter that applies a threshold to alpha values.
+        public static func alphaThreshold(
+            min: Double,
+            max: Double = 1,
+            color: Color = Color.black
+        ) -> Filter {
+            precondition(min < max, "invalid alpha range: \(min)..<\(max)")
+            return Filter(storage: .alphaThreshold(Float(min), Float(max), color))
+        }
+
+        @_spi(Private)
+        public static func alphaGradient(_ gradient: Gradient) -> Filter {
+            Filter(storage: .alphaGradient(.gradient(gradient)))
+        }
+
+        @_spi(Private)
+        @available(OpenSwiftUI_v6_0, *)
+        public static func alphaGradient(_ gradient: AnyGradient) -> Filter {
+            Filter(storage: .alphaGradient(.anyGradient(gradient)))
+        }
+
+        /// Returns a filter that applies `shader` to the color of each
+        /// source pixel.
+        ///
+        /// For a shader function to act as a color filter it must have
+        /// a function signature matching:
+        ///
+        ///     [[ stitchable ]] half4 name(float2 position, half4 color, args...)
+        ///
+        /// where `position` is the user-space coordinates of the pixel
+        /// applied to the shader and `color` its source color, as a
+        /// pre-multiplied color in the destination color space. `args...`
+        /// should be compatible with the uniform arguments bound to
+        /// `shader`. The function should return the modified color value.
+        ///
+        /// - Parameters:
+        ///   - shader: The shader to apply to `self` as a color filter.
+        ///
+        /// - Returns: A filter that applies the shader  as a color
+        ///   filter.
+        @available(OpenSwiftUI_v5_0, *)
+        @available(watchOS, unavailable) // @_spi_available(watchOS, introduced: 10.0)
+        public static func colorShader(_ shader: Shader) -> Filter {
+            var shader = shader
+            shader.options.insert(.colorFilter)
+            return Filter(storage: .shader(shader, border: .zero, size: .zero))
+        }
+
+        /// Returns a filter that applies `shader` as a geometric
+        /// distortion effect on the location of each pixel.
+        ///
+        /// For a shader function to act as a distortion effect it must
+        /// have a function signature matching:
+        ///
+        ///     [[ stitchable ]] float2 name(float2 position, args...)
+        ///
+        /// where `position` is the user-space coordinates of the
+        /// destination pixel applied to the shader. `args...` should be
+        /// compatible with the uniform arguments bound to `shader`. The
+        /// function should return the user-space coordinates of the
+        /// corresponding source pixel.
+        ///
+        /// - Parameters:
+        ///   - shader: The shader to apply as a distortion effect.
+        ///   - maxSampleOffset: The maximum distance in each axis
+        ///     between the returned source pixel position and the
+        ///     destination pixel position, for all source pixels.
+        ///
+        /// - Returns: A new filter that applies the shader as a
+        ///   distortion effect.
+        @available(OpenSwiftUI_v5_0, *)
+        @available(watchOS, unavailable) // @_spi_available(watchOS, introduced: 10.0)
+        public static func distortionShader(_ shader: Shader, maxSampleOffset: CGSize) -> Filter {
+            var shader = shader
+            shader.options.insert(.distortionFilter)
+            return Filter(storage: .shader(shader, border: maxSampleOffset, size: .zero))
+        }
+
+        /// Returns a filter that applies `shader` to the contents of
+        /// the source layer.
+        ///
+        /// For a shader function to act as a layer effect it must
+        /// have a function signature matching:
+        ///
+        ///     [[ stitchable ]] half4 name(float2 position,
+        ///       OpenSwiftUI::Layer layer, args...)
+        ///
+        /// where `position` is the user-space coordinates of the
+        /// destination pixel applied to the shader, and `layer` is a
+        /// rasterized subregion of the source layer. `args...` should
+        /// be compatible with the uniform arguments bound to `shader`.
+        ///
+        /// The `OpenSwiftUI::Layer` type is defined in the
+        /// `<OpenSwiftUI/OpenSwiftUI.h>` header file. It exports a single
+        /// `sample()` function that returns a linearly-filtered pixel
+        /// value from a position in the source content, as a
+        /// premultiplied RGBA pixel value:
+        ///
+        ///     namespace OpenSwiftUI {
+        ///       struct Layer {
+        ///         half4 sample(float2 position) const;
+        ///       };
+        ///     };
+        ///
+        /// The function should return the color mapping to the
+        /// destination pixel, typically by sampling one or more pixels
+        /// from `layer` at location(s) derived from `position` and
+        /// them applying some kind of transformation to produce a new
+        /// color.
+        ///
+        /// - Parameters:
+        ///   - shader: The shader to apply as a layer effect.
+        ///   - maxSampleOffset: If the shader function samples from
+        ///     the layer at locations not equal to the destination
+        ///     position, this value must specify the maximum sampling
+        ///     distance in each axis, for all source pixels.
+        ///
+        /// - Returns: A filter applies the shader as a layer effect.
+        @available(OpenSwiftUI_v5_0, *)
+        @available(watchOS, unavailable) // @_spi_available(watchOS, introduced: 10.0)
+        public static func layerShader(_ shader: Shader, maxSampleOffset: CGSize) -> Filter {
+            Filter(storage: .shader(shader, border: maxSampleOffset, size: .zero))
+        }
+    }
+
+    // MARK: - GraphicsContext.ShadowOptions
+
+    /// Options that configure the graphics context filter that creates shadows.
+    ///
+    /// You can use a set of these options when you call
+    /// ``Filter/shadow(color:radius:x:y:blendMode:options:)`` to create a
+    /// ``Filter`` that adds a drop shadow to an object that you draw into a
+    /// ``GraphicsContext``.
+    @frozen
+    public struct ShadowOptions: OptionSet {
+        public let rawValue: UInt32
+
+        @inlinable
+        public init(rawValue: UInt32) {
+            self.rawValue = rawValue
+        }
+
+        /// An option that causes the filter to draw the shadow above the
+        /// object, rather than below it.
+        @inlinable
+        public static var shadowAbove: ShadowOptions { Self(rawValue: 1 << 0) }
+
+        /// An option that causes the filter to draw only the shadow, and
+        /// omit the source object.
+        @inlinable
+        public static var shadowOnly: ShadowOptions { Self(rawValue: 1 << 1) }
+
+        /// An option that causes the filter to invert the alpha of the shadow.
+        ///
+        /// You can create an "inner shadow" effect by combining this option
+        /// with ``shadowAbove`` and using the
+        /// ``GraphicsContext/BlendMode-swift.struct/sourceAtop`` blend mode.
+        @inlinable
+        public static var invertsAlpha: ShadowOptions { Self(rawValue: 1 << 2) }
+
+        /// An option that causes the filter to composite the object and its
+        /// shadow separately in the current layer.
+        @inlinable
+        public static var disablesGroup: ShadowOptions { Self(rawValue: 1 << 3) }
+    }
+
+    // MARK: - GraphicsContext.BlurOptions
+
+    /// Options that configure the graphics context filter that creates blur.
+    ///
+    /// You can use a set of these options when you call
+    /// ``Filter/blur(radius:options:)`` to create a ``Filter`` that adds
+    /// blur to an object that you draw into a ``GraphicsContext``.
+    @frozen
+    public struct BlurOptions: OptionSet {
+        public let rawValue: UInt32
+
+        @inlinable
+        public init(rawValue: UInt32) {
+            self.rawValue = rawValue
+        }
+
+        /// An option that causes the filter to ensure the result is completely
+        /// opaque.
+        ///
+        /// The filter ensure opacity by dividing each pixel by its alpha
+        /// value. The result may be undefined if the input to the filter
+        /// isn't also completely opaque.
+        @inlinable
+        public static var opaque: BlurOptions { Self(rawValue: 1 << 0) }
+
+        /// An option that causes the filter to dither the result, to reduce
+        /// banding.
+        @inlinable
+        public static var dithersResult: BlurOptions { Self(rawValue: 1 << 1) }
+    }
+
+    // MARK: - GraphicsContext.FilterOptions
+
+    /// Options that configure a filter that you add to a graphics context.
+    ///
+    /// You can use filter options to configure a ``Filter`` that you apply
+    /// to a ``GraphicsContext`` with the ``addFilter(_:options:)`` method.
+    @frozen
+    public struct FilterOptions: OptionSet {
+        public let rawValue: UInt32
+
+        @inlinable
+        public init(rawValue: UInt32) {
+            self.rawValue = rawValue
+        }
+
+        /// An option that causes the filter to perform calculations in a
+        /// linear color space.
+        @inlinable
+        public static var linearColor: FilterOptions { Self(rawValue: 1 << 0) }
+    }
+
+    /// Adds a filter that applies to subsequent drawing operations.
+    ///
+    /// To draw with filtering, OpenSwiftUI:
+    ///
+    /// - Rasterizes the drawing operation to an implicit transparency layer
+    ///   without blending, adjusting opacity, or applying any clipping.
+    /// - Applies the filter to the layer containing the rasterized image.
+    /// - Composites the layer onto the background, using the context's
+    ///   current blend mode, opacity setting, and clip shapes.
+    ///
+    /// When OpenSwiftUI draws with a filter, the blend mode might apply to regions
+    /// outside the drawing operation's intrinsic shape, but inside its clip
+    /// shape. That might result in unexpected behavior for certain blend
+    /// modes like ``GraphicsContext/BlendMode-swift.struct/copy``, where
+    /// the drawing operation completely overwrites the background even if
+    /// the source alpha is zero.
+    ///
+    /// - Parameters:
+    ///   - filter: A graphics context filter that you create by calling one
+    ///     of the ``Filter`` factory methods.
+    ///   - options: A set of options from ``FilterOptions`` that you can use to
+    ///     configure filter operations.
+    public mutating func addFilter(_ filter: Filter, options: FilterOptions = FilterOptions()) {
+        let colorFilterFlags = { (storage: Storage) -> UInt32 in
+            options.contains(.linearColor) || storage.shared.colorSpace == .linearSRGB ? 1 : 2
+        }
+        switch filter.storage {
+        case let .projection(matrix):
+            copyOnWrite()
+            storage.state.addProjectionTransform(matrix)
+        case let .rotation(data):
+            copyOnWrite()
+            storage.state.addRotation(angle: data.angle.radians, anchor: data.anchor)
+        case let .rotation3D(data):
+            copyOnWrite()
+            storage.state.addRotation3D(
+                angle: data.angle.radians,
+                axisX: Float(data.axis.x),
+                axisY: Float(data.axis.y),
+                axisZ: Float(data.axis.z),
+                anchorX: Float(data.anchor.x),
+                anchorY: Float(data.anchor.y),
+                anchorZ: Float(data.anchor.z),
+                perspective: data.perspective,
+                flipWidth: data.flipWidth
+            )
+        case let .shadow(shadow):
+            copyOnWrite()
+            let color = shadow.color.resolve(in: environment).rbColor(in: storage.shared.colorSpace)
+            storage.state.addShadow(
+                radius: shadow.radius,
+                offset: shadow.offset,
+                color: color,
+                blendMode: ORBBlendMode(shadow.blend),
+                flags: ORBShadowFlags(shadow.options)
+            )
+        case let .resolvedShadow(shadow):
+            copyOnWrite()
+            storage.state.addShadow(
+                radius: shadow.radius,
+                midpoint: shadow.midpoint,
+                offset: shadow.offset,
+                color: shadow.color.rbColor(in: storage.shared.colorSpace),
+                colorSpace: .default,
+                blendMode: ORBBlendMode(shadow.blend),
+                flags: ORBShadowFlags(shadow.options)
+            )
+        case let .pathProjection(startPoint, endPoint, path):
+            copyOnWrite()
+            let rbPath = path.retainRBPath()
+            defer { rbPath.release() }
+            var transform = CGAffineTransform.identity
+            storage.state.addPathProjection(
+                startPoint: startPoint,
+                endPoint: endPoint,
+                path: rbPath,
+                transform: &transform,
+                flags: 0
+            )
+        case let .colorMultiply(color):
+            let resolved = color.resolve(in: environment)
+            guard resolved != .white else { return }
+            copyOnWrite()
+            storage.state.addColorMultiply(
+                resolved.rbColor(in: storage.shared.colorSpace),
+                flags: colorFilterFlags(storage)
+            )
+        case let .colorMultiplyResolved(color):
+            guard color != .white else { return }
+            copyOnWrite()
+            storage.state.addColorMultiply(
+                color.rbColor(in: storage.shared.colorSpace),
+                flags: colorFilterFlags(storage)
+            )
+        case let .alphaMultiply(color):
+            let resolved = color.resolve(in: environment)
+            guard resolved != .white else { return }
+            copyOnWrite()
+            storage.state.addAlphaMultiply(
+                resolved.rbColor(in: storage.shared.colorSpace),
+                flags: colorFilterFlags(storage)
+            )
+        case let .colorMatrix(matrix, premultiplied):
+            copyOnWrite()
+            let flags = colorFilterFlags(storage) | (premultiplied ? 4 : 0)
+            withUnsafeBytes(of: matrix) { bytes in
+                storage.state.addColorMatrix(bytes.bindMemory(to: Float.self).baseAddress!, flags: flags)
+            }
+        case let .hueRotate(angle):
+            guard angle.radians != 0 else { return }
+            copyOnWrite()
+            storage.state.addHueRotation(angle.radians, flags: colorFilterFlags(storage))
+        case let .saturate(amount):
+            guard amount != 1 else { return }
+            copyOnWrite()
+            storage.state.addSaturation(amount, flags: colorFilterFlags(storage))
+        case let .brightness(amount):
+            guard amount != 0 else { return }
+            copyOnWrite()
+            storage.state.addBrightness(amount, flags: colorFilterFlags(storage))
+        case let .contrast(amount):
+            guard amount != 1 else { return }
+            copyOnWrite()
+            storage.state.addContrast(amount, flags: colorFilterFlags(storage))
+        case .luminanceToAlpha:
+            copyOnWrite()
+            storage.state.addLuminanceToAlpha(flags: colorFilterFlags(storage))
+        case let .invert(amount):
+            guard amount != 0 else { return }
+            copyOnWrite()
+            storage.state.addColorInvert(amount, flags: colorFilterFlags(storage))
+        case let .grayscale(amount):
+            guard amount != 0 else { return }
+            copyOnWrite()
+            storage.state.addGrayscale(amount, flags: colorFilterFlags(storage))
+        case let .blur(radius, flags):
+            guard radius > 0 else { return }
+            copyOnWrite()
+            var flags = flags
+            if options.contains(.linearColor) {
+                flags.insert(.linearColor)
+            }
+            storage.state.addBlur(radius: radius, bounds: .infinite, flags: flags)
+        case let .variableBlur(radius, mask, flags):
+            guard radius > 0 else { return }
+            var flags = flags
+            if options.contains(.linearColor) {
+                flags.insert(.linearColor)
+            }
+            addVariableBlurFilter(radius: radius, mask: mask, flags: flags)
+        case let .alphaThreshold(min, max, color):
+            let resolved = color.resolve(in: environment)
+            copyOnWrite()
+            storage.state.addAlphaThreshold(
+                min: min,
+                max: max,
+                color: resolved.rbColor(in: storage.shared.colorSpace)
+            )
+        case let .alphaGradient(gradient):
+            copyOnWrite()
+            let env = environment
+            let space = storage.shared.colorSpace
+            let state = storage.state
+            let linearFlag: ORBGradientFlags = options.contains(.linearColor) ? .linearColor : []
+            withGradient(gradient, in: env, colorSpace: space) { count, colors, locations, flags in
+                state.addAlphaGradient(
+                    stopCount: count,
+                    colors: colors,
+                    locations: locations,
+                    flags: flags.union(linearFlag)
+                )
+            }
+        case let .colorMonochrome(monochrome):
+            guard monochrome.amount != 0 else { return }
+            copyOnWrite()
+            storage.state.addMonochrome(
+                amount: monochrome.amount,
+                color: monochrome.color.rbColor(in: storage.shared.colorSpace),
+                bias: monochrome.bias,
+                flags: colorFilterFlags(storage)
+            )
+        case let .luminanceCurve(curve):
+            copyOnWrite()
+            let flags = colorFilterFlags(storage)
+            withUnsafeBytes(of: curve.curve.values) { bytes in
+                storage.state.addLuminanceCurve(
+                    bytes.bindMemory(to: Float.self).baseAddress!,
+                    color: ORBColor(red: 1, green: 1, blue: 1, alpha: curve.amount),
+                    flags: flags
+                )
+            }
+        case let .colorCurves(curves):
+            copyOnWrite()
+            let flags = colorFilterFlags(storage)
+            withUnsafeBytes(of: (
+                curves.redCurve.values,
+                curves.greenCurve.values,
+                curves.blueCurve.values,
+                curves.opacityCurve.values
+            )) { bytes in
+                storage.state.addColorCurves(
+                    bytes.bindMemory(to: Float.self).baseAddress!,
+                    flags: flags
+                )
+            }
+        case let .shader(shader, border, size):
+            let resolved = shader.resolve(in: environment, maxSampleOffset: border)
+            addShaderFilter(resolved, size: size)
+        }
+    }
 
     // MARK: - GraphicsContext.Shading [WIP]
 
@@ -1270,6 +2006,14 @@ extension GraphicsContext {
         _openSwiftUIUnimplementedFailure()
     }
 
+    package mutating func addShaderFilter(_ s: Shader.ResolvedShader, size: CGSize) {
+        _openSwiftUIUnimplementedFailure()
+    }
+
+    package mutating func addVariableBlurFilter(radius: CGFloat, mask: Shading, flags: ORBBlurFlags) {
+        _openSwiftUIUnimplementedFailure()
+    }
+
     // FIXME
     struct ORBLayerFlags: OptionSet {
         let rawValue: UInt32
@@ -1300,6 +2044,15 @@ extension GraphicsContext {
     ) {
         _openSwiftUIUnimplementedFailure()
     }
+}
+
+private func withGradient(
+    _ gradient: EitherGradient,
+    in environment: EnvironmentValues,
+    colorSpace: ORBColor.ColorSpace,
+    do body: (Int, UnsafePointer<ORBColor>, UnsafePointer<CGFloat>, ORBGradientFlags) -> Void
+) {
+    _openSwiftUIUnimplementedFailure()
 }
 
 
