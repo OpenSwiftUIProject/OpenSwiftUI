@@ -3,7 +3,7 @@
 //  OpenSwiftUICore
 //
 //  Audited for 6.5.4
-//  Status: Blocked by RB
+//  Status: Complete
 //  ID: 7A45621CE16223183E03CAC88E8C5E60 (SwiftUICore)
 
 package import Foundation
@@ -53,8 +53,9 @@ extension PlatformLayerFactory {
             return
         }
         Log.externalWarning("Unable to render flattened version of \(viewType).")
-        // TODO: GraphicsContext
-        ctx.renderMissingPlatformView(size: size)
+        ctx.drawLayer { layerCtx in
+            layerCtx.renderMissingPlatformView(size: size)
+        }
     }
 }
 
@@ -84,8 +85,9 @@ extension PlatformViewFactory {
             return
         }
         Log.externalWarning("Unable to render flattened version of \(viewType).")
-        // TODO: GraphicsContext
-        ctx.renderMissingPlatformView(size: size)
+        ctx.drawLayer { layerCtx in
+            layerCtx.renderMissingPlatformView(size: size)
+        }
     }
 
     package var features: DisplayList.Features {
@@ -99,7 +101,7 @@ extension RendererLeafView where Self: PlatformViewFactory {
     }
 }
 
-// MARK: - PlatformGroupFactory [TODO]
+// MARK: - PlatformGroupFactory
 
 package protocol PlatformGroupFactory: AnyViewFactory {
     func makePlatformGroup() -> AnyObject?
@@ -204,7 +206,7 @@ package struct ViewDecoders {
     fileprivate var hasRegisteredStandardDecoders = false
 }
 
-// MARK: - EmptyViewFactory [TODO]
+// MARK: - EmptyViewFactory
 
 package struct EmptyViewFactory: AnyViewFactory {
     package var viewType: any Any.Type {
@@ -237,7 +239,6 @@ extension EmptyViewFactory: PlatformLayerFactory {
                 environment: .init(),
                 deviceScale: nil
             ) { context in
-                // TODO: RB setup
                 context.renderMissingPlatformView(size: bounds.size)
             }
         }
@@ -262,8 +263,9 @@ extension EmptyViewFactory: PlatformLayerFactory {
         size: CGSize,
         renderer: DisplayList.GraphicsRenderer
     ) {
-        // TODO: RB
-        ctx.renderMissingPlatformView(size: size)
+        ctx.drawLayer { layerCtx in
+            layerCtx.renderMissingPlatformView(size: size)
+        }
     }
 }
 
@@ -285,8 +287,9 @@ extension EmptyViewFactory: PlatformViewFactory {
         size: CGSize,
         renderer: DisplayList.GraphicsRenderer
     ) {
-        // TODO: RB
-        ctx.renderMissingPlatformView(size: size)
+        ctx.drawLayer { layerCtx in
+            layerCtx.renderMissingPlatformView(size: size)
+        }
     }
 }
 
@@ -313,8 +316,11 @@ extension EmptyViewFactory: PlatformGroupFactory {
         size: CGSize,
         renderer: DisplayList.GraphicsRenderer
     ) {
-        // TODO: RB
-        ctx.renderMissingPlatformView(size: size)
+        ctx.drawLayer { layerCtx in
+            layerCtx.renderMissingPlatformView(size: size)
+        }
+        var ctx = ctx
+        renderer.render(list: list, in: &ctx)
     }
 }
 
