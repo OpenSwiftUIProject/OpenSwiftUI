@@ -35,22 +35,6 @@ extension ORBShadowFlags {
     }
 }
 
-// MARK: - GraphicsContext.ShadowOptions + ShadowStyle.Kind
-
-extension GraphicsContext.ShadowOptions {
-    @inline(__always)
-    init(_ kind: ShadowStyle.Kind) {
-        var options = GraphicsContext.ShadowOptions()
-        if kind.contains(.inner) {
-            options.formUnion([.shadowAbove, .invertsAlpha])
-        }
-        if kind.contains(.only) {
-            options.insert(.shadowOnly)
-        }
-        self = options
-    }
-}
-
 // MARK: - ORBBlurFlags + BlurOptions, FilterOptions & BlurStyle
 
 extension ORBBlurFlags {

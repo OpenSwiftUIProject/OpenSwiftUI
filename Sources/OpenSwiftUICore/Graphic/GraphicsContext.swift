@@ -1007,6 +1007,27 @@ public struct GraphicsContext {
             var midpoint: Float
             var blend: BlendMode
             var options: ShadowOptions
+
+            init(_ shadow: ResolvedShadowStyle) {
+                color = shadow.color
+                radius = shadow.radius
+                offset = shadow.offset
+                midpoint = shadow.midpoint
+                if shadow.kind.contains(.inner) {
+                    if shadow.kind.contains(.only) {
+                        blend = .sourceIn
+                        options = shadow.kind.contains(.nonOpaque)
+                            ? [.shadowOnly, .invertsAlpha]
+                            : [.shadowAbove, .invertsAlpha]
+                    } else {
+                        blend = .sourceAtop
+                        options = [.shadowAbove, .invertsAlpha]
+                    }
+                } else {
+                    blend = .normal
+                    options = shadow.kind.contains(.only) ? .shadowOnly : []
+                }
+            }
         }
 
         enum Storage: Sendable {
@@ -3416,24 +3437,156 @@ extension GraphicsContext {
     }
 }
 
-extension GraphicsContext {
-    // MARK: - Drawing State [WIP]
+// MARK: - GraphicsContext Package Filters
 
-    package mutating func addFilter(_ filter: GraphicsFilter, in bounds: CGRect) {
-        _openSwiftUIUnimplementedFailure()
+extension GraphicsContext {
+    package mutating func addFilter(_ filter: GraphicsFilter, in rect: CGRect) {
+        switch filter {
+        case let .blur(blur):
+            guard blur.radius > 0 else { return }
+            copyOnWrite()
+            let bounds = blur.isOpaque ? rect : .infinite
+            storage.state.addBlur(radius: blur.radius, bounds: bounds, flags: ORBBlurFlags(blur))
+        case let .variableBlur(blur):
+            guard blur.radius > 0 else { return }
+            copyOnWrite()
+            let bounds = blur.isOpaque ? rect : .infinite
+            let flags = ORBBlurFlags(blur)
+            switch blur.mask {
+            case let .image(mask):
+                let shared = storage.shared
+                shared.fill.setImage(mask, destRect: rect, in: shared.colorSpace)
+                shared._fillStyle = nil
+                storage.state.addVariableBlur(
+                    radius: blur.radius,
+                    mask: shared.fill,
+                    bounds: bounds,
+                    flags: flags
+                )
+            case .none:
+                storage.state.addBlur(radius: blur.radius, bounds: bounds, flags: flags)
+            }
+        case .averageColor:
+            copyOnWrite()
+            storage.state.addBlur(radius: 35, bounds: rect, flags: [.opaque, .dither])
+        case let .shadow(shadow):
+            addFilter(Filter(storage: .resolvedShadow(Filter.ResolvedShadow(shadow))))
+        case let .projection(matrix):
+            addFilter(.projectionTransform(matrix))
+        case let .colorMatrix(matrix, premultiplied):
+            addFilter(Filter(storage: .colorMatrix(matrix, premultiplied: premultiplied)))
+        case let .colorMultiply(color):
+            addFilter(Filter(storage: .colorMultiplyResolved(color)))
+        case let .hueRotation(angle):
+            addFilter(.hueRotation(angle))
+        case let .saturation(amount):
+            addFilter(.saturation(amount))
+        case let .brightness(amount):
+            addFilter(.brightness(amount))
+        case let .contrast(amount):
+            addFilter(.contrast(amount))
+        case .luminanceToAlpha:
+            addFilter(.luminanceToAlpha)
+        case .colorInvert:
+            addFilter(.colorInvert())
+        case let .grayscale(amount):
+            addFilter(.grayscale(amount))
+        case let .colorMonochrome(monochrome):
+            addFilter(Filter(storage: .colorMonochrome(monochrome)))
+        case .vibrantColorMatrix:
+            break
+        case let .luminanceCurve(curve):
+            addFilter(Filter(storage: .luminanceCurve(curve)))
+        case let .colorCurves(curves):
+            addFilter(Filter(storage: .colorCurves(curves)))
+        case let .shader(shader):
+            addShaderFilter(shader.shader, size: shader.size)
+        case let .alphaThreshold(threshold):
+            addFilter(Filter(storage: .alphaThreshold(
+                threshold.amount,
+                1,
+                Color(threshold.color)
+            )))
+        }
     }
 
     package mutating func addShaderFilter(_ s: Shader.ResolvedShader, size: CGSize) {
-        _openSwiftUIUnimplementedFailure()
+        guard let rbShader = s.rbShader else {
+            return
+        }
+        copyOnWrite()
+        var bounds = CGRect(origin: .zero, size: size)
+        storage.state.addShader(
+            rbShader,
+            maxSampleOffset: s.maxSampleOffset,
+            bounds: &bounds,
+            flags: s.rbFilterFlags
+        )
     }
 
     package mutating func addVariableBlurFilter(radius: CGFloat, mask: Shading, flags: ORBBlurFlags) {
-        _openSwiftUIUnimplementedFailure()
+        switch mask.storage {
+        case let .backdrop(color):
+            addVariableBlurFilter(radius: radius, mask: .backdrop(color), flags: flags)
+        case .foreground:
+            let resolved = storage.shared.resolvedForeground(in: storage.environmentOverride)
+            addVariableBlurFilter(radius: radius, mask: resolved, flags: flags)
+        case let .style(anyStyle):
+            var shape = _ShapeStyle_Shape(
+                operation: .resolveStyle(name: .foreground, levels: 0..<1),
+                environment: storage.effectiveEnvironment
+            )
+            anyStyle._apply(to: &shape)
+            addVariableBlurFilter(
+                radius: radius,
+                mask: ResolvedShading(shape.stylePack[.foreground, 0]),
+                flags: flags
+            )
+        case let .levels(shadings):
+            addVariableBlurFilter(radius: radius, mask: shadings[0], flags: flags)
+        case let .resolved(resolved):
+            addVariableBlurFilter(radius: radius, mask: resolved, flags: flags)
+        default:
+            copyOnWrite()
+            let shared = storage.shared
+            shared.setShading(mask, in: storage.effectiveEnvironment)
+            storage.state.addVariableBlur(radius: radius, mask: shared.fill, bounds: .infinite, flags: flags)
+        }
     }
 
-    package mutating func translateBy(x: CGFloat, y: CGFloat) {
-        guard x != 0 || y != 0 else { return }
-        _openSwiftUIUnimplementedFailure()
+    package mutating func addVariableBlurFilter(radius: CGFloat, mask: ResolvedShading, flags: ORBBlurFlags) {
+        switch mask {
+        case let .backdrop(color):
+            copyOnWrite()
+            let layer = beginLayerWithBackdrop(color: color, in: storage.state)
+            storage.state.addVariableBlurLayer(
+                layer: layer,
+                alpha: 1,
+                scale: 0,
+                radius: radius,
+                bounds: .infinite,
+                flags: flags
+            )
+        case let .style(style):
+            copyOnWrite()
+            let layer = storage.state.beginLayer(flags: [])
+            draw(style: style, bounds: nil, in: layer, alpha: 1, blendMode: .normal)
+            storage.state.addVariableBlurLayer(
+                layer: layer,
+                alpha: 1,
+                scale: 0,
+                radius: radius,
+                bounds: .infinite,
+                flags: flags
+            )
+        case let .levels(shadings):
+            addVariableBlurFilter(radius: radius, mask: shadings[0], flags: flags)
+        default:
+            copyOnWrite()
+            let shared = storage.shared
+            shared.setShading(mask)
+            storage.state.addVariableBlur(radius: radius, mask: shared.fill, bounds: .infinite, flags: flags)
+        }
     }
 }
 
