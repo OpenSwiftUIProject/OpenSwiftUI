@@ -340,10 +340,12 @@ strip_release_metadata() {
 flatten_framework_resource_bundles() {
     local scheme="$1"
     local framework="$2"
+    local sdk="$3"
 
-    if [ "$scheme" != "OpenSwiftUICore" ]; then
-        return
-    fi
+    case "$scheme" in
+        OpenSwiftUI|OpenSwiftUICore) ;;
+        *) return ;;
+    esac
 
     local resources_path="$framework"
     if [ -d "$framework/Versions" ]; then
@@ -352,9 +354,13 @@ flatten_framework_resource_bundles() {
 
     local resource_bundle
     while IFS= read -r -d '' resource_bundle; do
-        find "$resource_bundle" -type f -name "*.strings" -exec cp -f {} "$resources_path" \;
+        find "$resource_bundle" -type f \( -name "*.strings" -o -name "*.json" \) -exec cp -f {} "$resources_path" \;
         rm -rf "$resource_bundle"
     done < <(find "$resources_path" -mindepth 1 -maxdepth 1 -type d -name "*.bundle" -print0)
+
+    if [ "$scheme" = "OpenSwiftUI" ] && [ "$sdk" != "macosx" ]; then
+        rm -f "$resources_path/mac-materials.json"
+    fi
 }
 
 first_existing_project() {
@@ -585,7 +591,7 @@ build_framework() {
             ;;
     esac
 
-    flatten_framework_resource_bundles "$scheme" "$framework"
+    flatten_framework_resource_bundles "$scheme" "$framework" "$sdk"
     node "$SCRIPT_DIR/normalize_swiftinterface.js" "$modules_path"
     strip_release_metadata "$modules_path"
 }

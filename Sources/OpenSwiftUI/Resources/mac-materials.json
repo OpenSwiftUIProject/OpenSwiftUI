@@ -1,0 +1,2162 @@
+{
+  "increased-contrast": {
+    "ContentAreaFill dark": [
+      {
+        "bgColor": [
+          0.1176,
+          0.1176,
+          0.1176,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "ContentAreaFill dark, inactive": [
+      {
+        "bgColor": [
+          0.1176,
+          0.1176,
+          0.1176,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "ContentAreaFill light": [
+      {
+        "bgColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "ContentAreaFill light, inactive": [
+      {
+        "bgColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "Header dark": [
+      {
+        "bgColor": [
+          0.1176,
+          0.1176,
+          0.1176,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "Header dark, inactive": [
+      {
+        "bgColor": [
+          0.1176,
+          0.1176,
+          0.1176,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "Header light": [
+      {
+        "bgColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "Header light, inactive": [
+      {
+        "bgColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "WindowFill dark": [
+      {
+        "bgColor": [
+          0.1569,
+          0.1569,
+          0.1569,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "WindowFill dark, inactive": [
+      {
+        "bgColor": [
+          0.1569,
+          0.1569,
+          0.1569,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "WindowFill light": [
+      {
+        "bgColor": [
+          0.9646,
+          0.9648,
+          0.9646,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "WindowFill light, inactive": [
+      {
+        "bgColor": [
+          0.9646,
+          0.9647,
+          0.9646,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "medium dark": [
+      {
+        "bgColor": [
+          0.07843,
+          0.07843,
+          0.07843,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "medium dark, inactive": [
+      {
+        "bgColor": [
+          0.07843,
+          0.07843,
+          0.07843,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "medium light": [
+      {
+        "bgColor": [
+          0.902,
+          0.902,
+          0.902,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "medium light, inactive": [
+      {
+        "bgColor": [
+          0.9255,
+          0.9255,
+          0.9255,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "thick dark": [
+      {
+        "bgColor": [
+          0.1176,
+          0.1176,
+          0.1176,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "thick dark, inactive": [
+      {
+        "bgColor": [
+          0.07843,
+          0.07843,
+          0.07843,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "thick light": [
+      {
+        "bgColor": [
+          0.9412,
+          0.9412,
+          0.9412,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "thick light, inactive": [
+      {
+        "bgColor": [
+          0.9255,
+          0.9255,
+          0.9255,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "thin dark": [
+      {
+        "bgColor": [
+          0.03922,
+          0.03922,
+          0.03922,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "thin dark, inactive": [
+      {
+        "bgColor": [
+          0.07843,
+          0.07843,
+          0.07843,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "thin light": [
+      {
+        "bgColor": [
+          0.8627,
+          0.8627,
+          0.8627,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "thin light, inactive": [
+      {
+        "bgColor": [
+          0.9255,
+          0.9255,
+          0.9255,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "ultrathick dark": [
+      {
+        "bgColor": [
+          0.1569,
+          0.1569,
+          0.1569,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "ultrathick dark, inactive": [
+      {
+        "bgColor": [
+          0.07843,
+          0.07843,
+          0.07843,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "ultrathick light": [
+      {
+        "bgColor": [
+          0.9803,
+          0.9805,
+          0.9803,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "ultrathick light, inactive": [
+      {
+        "bgColor": [
+          0.9255,
+          0.9255,
+          0.9255,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "ultrathin dark": [
+      {
+        "bgColor": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "ultrathin dark, inactive": [
+      {
+        "bgColor": [
+          0.07843,
+          0.07843,
+          0.07843,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "ultrathin light": [
+      {
+        "bgColor": [
+          0.8235,
+          0.8235,
+          0.8235,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "ultrathin light, inactive": [
+      {
+        "bgColor": [
+          0.9255,
+          0.9255,
+          0.9255,
+          1
+        ],
+        "type": "layer"
+      }
+    ]
+  },
+  "non-chameleon": {
+    "ContentAreaFill dark": [
+      {
+        "bgColor": [
+          0.1176,
+          0.1176,
+          0.1176,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "ContentAreaFill dark, inactive": [
+      {
+        "bgColor": [
+          0.1176,
+          0.1176,
+          0.1176,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "ContentAreaFill light": [
+      {
+        "bgColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "ContentAreaFill light, inactive": [
+      {
+        "bgColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "Header dark": [
+      {
+        "filters": [
+          {
+            "hardEdges": true,
+            "normalizeEdges": true,
+            "quality": "default",
+            "radius": 60,
+            "type": "gaussianBlur"
+          }
+        ],
+        "type": "backdrop"
+      },
+      {
+        "bgColor": [
+          0.1176,
+          0.1176,
+          0.1176,
+          1
+        ],
+        "opacity": 0.800000011920929,
+        "type": "layer"
+      }
+    ],
+    "Header dark, inactive": [
+      {
+        "bgColor": [
+          0.1176,
+          0.1176,
+          0.1176,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "Header light": [
+      {
+        "filters": [
+          {
+            "hardEdges": true,
+            "normalizeEdges": true,
+            "quality": "default",
+            "radius": 60,
+            "type": "gaussianBlur"
+          }
+        ],
+        "type": "backdrop"
+      },
+      {
+        "bgColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "opacity": 0.800000011920929,
+        "type": "layer"
+      }
+    ],
+    "Header light, inactive": [
+      {
+        "bgColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "WindowFill dark": [
+      {
+        "bgColor": [
+          0.1569,
+          0.1569,
+          0.1569,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "WindowFill dark, inactive": [
+      {
+        "bgColor": [
+          0.1569,
+          0.1569,
+          0.1569,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "WindowFill light": [
+      {
+        "bgColor": [
+          0.9647,
+          0.9647,
+          0.9647,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "WindowFill light, inactive": [
+      {
+        "bgColor": [
+          0.9647,
+          0.9647,
+          0.9647,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "medium dark": [
+      {
+        "bgColor": [
+          0.1569,
+          0.1569,
+          0.1569,
+          0.600000023841858
+        ],
+        "filters": [
+          {
+            "amount": 2,
+            "type": "colorSaturate"
+          },
+          {
+            "hardEdges": true,
+            "normalizeEdges": true,
+            "quality": "default",
+            "radius": 60,
+            "type": "gaussianBlur"
+          }
+        ],
+        "type": "backdrop"
+      },
+      {
+        "bgColor": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "blend": "lighten",
+        "filters": [
+          {
+            "amount": 0.11,
+            "type": "colorBrightness"
+          }
+        ],
+        "type": "layer"
+      }
+    ],
+    "medium dark, inactive": [
+      {
+        "bgColor": [
+          0.1569,
+          0.1569,
+          0.1569,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "medium light": [
+      {
+        "bgColor": [
+          0.9646,
+          0.9648,
+          0.9646,
+          0.600000023841858
+        ],
+        "filters": [
+          {
+            "amount": 2,
+            "type": "colorSaturate"
+          },
+          {
+            "hardEdges": true,
+            "normalizeEdges": true,
+            "quality": "default",
+            "radius": 60,
+            "type": "gaussianBlur"
+          }
+        ],
+        "type": "backdrop"
+      },
+      {
+        "bgColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "blend": "darken",
+        "filters": [
+          {
+            "amount": -0.055,
+            "type": "colorBrightness"
+          }
+        ],
+        "type": "layer"
+      }
+    ],
+    "medium light, inactive": [
+      {
+        "bgColor": [
+          0.9412,
+          0.9412,
+          0.9412,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "thick dark": [
+      {
+        "bgColor": [
+          0.1569,
+          0.1569,
+          0.1569,
+          0.699999988079071
+        ],
+        "filters": [
+          {
+            "amount": 2.2,
+            "type": "colorSaturate"
+          },
+          {
+            "hardEdges": true,
+            "normalizeEdges": true,
+            "quality": "default",
+            "radius": 60,
+            "type": "gaussianBlur"
+          }
+        ],
+        "type": "backdrop"
+      },
+      {
+        "bgColor": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "blend": "lighten",
+        "filters": [
+          {
+            "amount": 0.125,
+            "type": "colorBrightness"
+          }
+        ],
+        "type": "layer"
+      }
+    ],
+    "thick dark, inactive": [
+      {
+        "bgColor": [
+          0.1569,
+          0.1569,
+          0.1569,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "thick light": [
+      {
+        "bgColor": [
+          0.9646,
+          0.9648,
+          0.9646,
+          0.720000028610229
+        ],
+        "filters": [
+          {
+            "amount": 2.1,
+            "type": "colorSaturate"
+          },
+          {
+            "hardEdges": true,
+            "normalizeEdges": true,
+            "quality": "default",
+            "radius": 60,
+            "type": "gaussianBlur"
+          }
+        ],
+        "type": "backdrop"
+      },
+      {
+        "bgColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "blend": "darken",
+        "filters": [
+          {
+            "amount": -0.07,
+            "type": "colorBrightness"
+          }
+        ],
+        "type": "layer"
+      }
+    ],
+    "thick light, inactive": [
+      {
+        "bgColor": [
+          0.9412,
+          0.9412,
+          0.9412,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "thin dark": [
+      {
+        "bgColor": [
+          0.1569,
+          0.1569,
+          0.1569,
+          0.5
+        ],
+        "filters": [
+          {
+            "amount": 1.8,
+            "type": "colorSaturate"
+          },
+          {
+            "hardEdges": true,
+            "normalizeEdges": true,
+            "quality": "default",
+            "radius": 60,
+            "type": "gaussianBlur"
+          }
+        ],
+        "type": "backdrop"
+      },
+      {
+        "bgColor": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "blend": "lighten",
+        "filters": [
+          {
+            "amount": 0.095,
+            "type": "colorBrightness"
+          }
+        ],
+        "type": "layer"
+      }
+    ],
+    "thin dark, inactive": [
+      {
+        "bgColor": [
+          0.1569,
+          0.1569,
+          0.1569,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "thin light": [
+      {
+        "bgColor": [
+          0.9646,
+          0.9648,
+          0.9646,
+          0.479999989271164
+        ],
+        "filters": [
+          {
+            "amount": 1.9,
+            "type": "colorSaturate"
+          },
+          {
+            "hardEdges": true,
+            "normalizeEdges": true,
+            "quality": "default",
+            "radius": 60,
+            "type": "gaussianBlur"
+          }
+        ],
+        "type": "backdrop"
+      },
+      {
+        "bgColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "blend": "darken",
+        "filters": [
+          {
+            "amount": -0.04,
+            "type": "colorBrightness"
+          }
+        ],
+        "type": "layer"
+      }
+    ],
+    "thin light, inactive": [
+      {
+        "bgColor": [
+          0.9412,
+          0.9412,
+          0.9412,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "ultrathick dark": [
+      {
+        "bgColor": [
+          0.1569,
+          0.1569,
+          0.1569,
+          0.800000011920929
+        ],
+        "filters": [
+          {
+            "amount": 2.4,
+            "type": "colorSaturate"
+          },
+          {
+            "hardEdges": true,
+            "normalizeEdges": true,
+            "quality": "default",
+            "radius": 60,
+            "type": "gaussianBlur"
+          }
+        ],
+        "type": "backdrop"
+      },
+      {
+        "bgColor": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "blend": "lighten",
+        "filters": [
+          {
+            "amount": 0.14,
+            "type": "colorBrightness"
+          }
+        ],
+        "type": "layer"
+      }
+    ],
+    "ultrathick dark, inactive": [
+      {
+        "bgColor": [
+          0.1569,
+          0.1569,
+          0.1569,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "ultrathick light": [
+      {
+        "bgColor": [
+          0.9647,
+          0.9647,
+          0.9647,
+          0.839999973773956
+        ],
+        "filters": [
+          {
+            "amount": 2.2,
+            "type": "colorSaturate"
+          },
+          {
+            "hardEdges": true,
+            "normalizeEdges": true,
+            "quality": "default",
+            "radius": 60,
+            "type": "gaussianBlur"
+          }
+        ],
+        "type": "backdrop"
+      },
+      {
+        "bgColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "blend": "darken",
+        "filters": [
+          {
+            "amount": -0.085,
+            "type": "colorBrightness"
+          }
+        ],
+        "type": "layer"
+      }
+    ],
+    "ultrathick light, inactive": [
+      {
+        "bgColor": [
+          0.9412,
+          0.9412,
+          0.9412,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "ultrathin dark": [
+      {
+        "bgColor": [
+          0.1569,
+          0.1569,
+          0.1569,
+          0.400000005960464
+        ],
+        "filters": [
+          {
+            "amount": 1.6,
+            "type": "colorSaturate"
+          },
+          {
+            "hardEdges": true,
+            "normalizeEdges": true,
+            "quality": "default",
+            "radius": 60,
+            "type": "gaussianBlur"
+          }
+        ],
+        "type": "backdrop"
+      },
+      {
+        "bgColor": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "blend": "lighten",
+        "filters": [
+          {
+            "amount": 0.08,
+            "type": "colorBrightness"
+          }
+        ],
+        "type": "layer"
+      }
+    ],
+    "ultrathin dark, inactive": [
+      {
+        "bgColor": [
+          0.1569,
+          0.1569,
+          0.1569,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "ultrathin light": [
+      {
+        "bgColor": [
+          0.9646,
+          0.9648,
+          0.9646,
+          0.360000014305115
+        ],
+        "filters": [
+          {
+            "amount": 1.8,
+            "type": "colorSaturate"
+          },
+          {
+            "hardEdges": true,
+            "normalizeEdges": true,
+            "quality": "default",
+            "radius": 60,
+            "type": "gaussianBlur"
+          }
+        ],
+        "type": "backdrop"
+      },
+      {
+        "bgColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "blend": "darken",
+        "filters": [
+          {
+            "amount": -0.025,
+            "type": "colorBrightness"
+          }
+        ],
+        "type": "layer"
+      }
+    ],
+    "ultrathin light, inactive": [
+      {
+        "bgColor": [
+          0.9412,
+          0.9412,
+          0.9412,
+          1
+        ],
+        "type": "layer"
+      }
+    ]
+  },
+  "normal": {
+    "ContentAreaFill dark": [
+      {
+        "bgColor": [
+          0.1176,
+          0.1176,
+          0.1176,
+          1
+        ],
+        "type": "layer"
+      },
+      {
+        "opacity": 0.100000001490116,
+        "type": "chameleon"
+      }
+    ],
+    "ContentAreaFill dark, inactive": [
+      {
+        "bgColor": [
+          0.1176,
+          0.1176,
+          0.1176,
+          1
+        ],
+        "type": "layer"
+      },
+      {
+        "opacity": 0.100000001490116,
+        "type": "chameleon"
+      }
+    ],
+    "ContentAreaFill light": [
+      {
+        "bgColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "ContentAreaFill light, inactive": [
+      {
+        "bgColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "Header dark": [
+      {
+        "filters": [
+          {
+            "hardEdges": true,
+            "normalizeEdges": true,
+            "quality": "default",
+            "radius": 60,
+            "type": "gaussianBlur"
+          }
+        ],
+        "type": "backdrop"
+      },
+      {
+        "bgColor": [
+          0.1176,
+          0.1176,
+          0.1176,
+          1
+        ],
+        "opacity": 0.8,
+        "type": "layer"
+      },
+      {
+        "opacity": 0.08,
+        "type": "chameleon"
+      }
+    ],
+    "Header dark, inactive": [
+      {
+        "bgColor": [
+          0.1176,
+          0.1176,
+          0.1176,
+          1
+        ],
+        "type": "layer"
+      },
+      {
+        "opacity": 0.100000001490116,
+        "type": "chameleon"
+      }
+    ],
+    "Header light": [
+      {
+        "filters": [
+          {
+            "hardEdges": true,
+            "normalizeEdges": true,
+            "quality": "default",
+            "radius": 60,
+            "type": "gaussianBlur"
+          }
+        ],
+        "type": "backdrop"
+      },
+      {
+        "bgColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "opacity": 0.800000011920929,
+        "type": "layer"
+      }
+    ],
+    "Header light, inactive": [
+      {
+        "bgColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "WindowFill dark": [
+      {
+        "bgColor": [
+          0.1569,
+          0.1569,
+          0.1569,
+          1
+        ],
+        "type": "layer"
+      },
+      {
+        "opacity": 0.100000001490116,
+        "type": "chameleon"
+      }
+    ],
+    "WindowFill dark, inactive": [
+      {
+        "bgColor": [
+          0.1569,
+          0.1569,
+          0.1569,
+          1
+        ],
+        "type": "layer"
+      },
+      {
+        "opacity": 0.100000001490116,
+        "type": "chameleon"
+      }
+    ],
+    "WindowFill light": [
+      {
+        "bgColor": [
+          0.9647,
+          0.9647,
+          0.9647,
+          1
+        ],
+        "type": "layer"
+      },
+      {
+        "opacity": 0.0500000007450581,
+        "type": "chameleon"
+      }
+    ],
+    "WindowFill light, inactive": [
+      {
+        "bgColor": [
+          0.9647,
+          0.9647,
+          0.9647,
+          1
+        ],
+        "type": "layer"
+      },
+      {
+        "opacity": 0.0500000007450581,
+        "type": "chameleon"
+      }
+    ],
+    "medium dark": [
+      {
+        "bgColor": [
+          0.1569,
+          0.1569,
+          0.1569,
+          0.600000023841858
+        ],
+        "filters": [
+          {
+            "amount": 2,
+            "type": "colorSaturate"
+          },
+          {
+            "hardEdges": true,
+            "normalizeEdges": true,
+            "quality": "default",
+            "radius": 60,
+            "type": "gaussianBlur"
+          }
+        ],
+        "type": "backdrop"
+      },
+      {
+        "bgColor": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "blend": "lighten",
+        "filters": [
+          {
+            "amount": 0.11,
+            "type": "colorBrightness"
+          }
+        ],
+        "type": "layer"
+      },
+      {
+        "opacity": 0.0500000007450581,
+        "type": "chameleon"
+      }
+    ],
+    "medium dark, inactive": [
+      {
+        "bgColor": [
+          0.1569,
+          0.1569,
+          0.1569,
+          1
+        ],
+        "type": "layer"
+      },
+      {
+        "opacity": 0.100000001490116,
+        "type": "chameleon"
+      }
+    ],
+    "medium light": [
+      {
+        "bgColor": [
+          0.9646,
+          0.9648,
+          0.9646,
+          0.600000023841858
+        ],
+        "filters": [
+          {
+            "amount": 2,
+            "type": "colorSaturate"
+          },
+          {
+            "hardEdges": true,
+            "normalizeEdges": true,
+            "quality": "default",
+            "radius": 60,
+            "type": "gaussianBlur"
+          }
+        ],
+        "type": "backdrop"
+      },
+      {
+        "bgColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "blend": "darken",
+        "filters": [
+          {
+            "amount": -0.055,
+            "type": "colorBrightness"
+          }
+        ],
+        "type": "layer"
+      },
+      {
+        "opacity": 0.0500000007450581,
+        "type": "chameleon"
+      }
+    ],
+    "medium light, inactive": [
+      {
+        "bgColor": [
+          0.9412,
+          0.9412,
+          0.9412,
+          1
+        ],
+        "type": "layer"
+      },
+      {
+        "opacity": 0.0500000007450581,
+        "type": "chameleon"
+      }
+    ],
+    "thick dark": [
+      {
+        "bgColor": [
+          0.1569,
+          0.1569,
+          0.1569,
+          0.699999988079071
+        ],
+        "filters": [
+          {
+            "amount": 2.2,
+            "type": "colorSaturate"
+          },
+          {
+            "hardEdges": true,
+            "normalizeEdges": true,
+            "quality": "default",
+            "radius": 60,
+            "type": "gaussianBlur"
+          }
+        ],
+        "type": "backdrop"
+      },
+      {
+        "bgColor": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "blend": "lighten",
+        "filters": [
+          {
+            "amount": 0.125,
+            "type": "colorBrightness"
+          }
+        ],
+        "type": "layer"
+      },
+      {
+        "opacity": 0.0500000007450581,
+        "type": "chameleon"
+      }
+    ],
+    "thick dark, inactive": [
+      {
+        "bgColor": [
+          0.1569,
+          0.1569,
+          0.1569,
+          1
+        ],
+        "type": "layer"
+      },
+      {
+        "opacity": 0.100000001490116,
+        "type": "chameleon"
+      }
+    ],
+    "thick light": [
+      {
+        "bgColor": [
+          0.9646,
+          0.9648,
+          0.9646,
+          0.720000028610229
+        ],
+        "filters": [
+          {
+            "amount": 2.1,
+            "type": "colorSaturate"
+          },
+          {
+            "hardEdges": true,
+            "normalizeEdges": true,
+            "quality": "default",
+            "radius": 60,
+            "type": "gaussianBlur"
+          }
+        ],
+        "type": "backdrop"
+      },
+      {
+        "bgColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "blend": "darken",
+        "filters": [
+          {
+            "amount": -0.07,
+            "type": "colorBrightness"
+          }
+        ],
+        "type": "layer"
+      },
+      {
+        "opacity": 0.0500000007450581,
+        "type": "chameleon"
+      }
+    ],
+    "thick light, inactive": [
+      {
+        "bgColor": [
+          0.9412,
+          0.9412,
+          0.9412,
+          1
+        ],
+        "type": "layer"
+      },
+      {
+        "opacity": 0.0500000007450581,
+        "type": "chameleon"
+      }
+    ],
+    "thin dark": [
+      {
+        "bgColor": [
+          0.1569,
+          0.1569,
+          0.1569,
+          0.5
+        ],
+        "filters": [
+          {
+            "amount": 1.8,
+            "type": "colorSaturate"
+          },
+          {
+            "hardEdges": true,
+            "normalizeEdges": true,
+            "quality": "default",
+            "radius": 60,
+            "type": "gaussianBlur"
+          }
+        ],
+        "type": "backdrop"
+      },
+      {
+        "bgColor": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "blend": "lighten",
+        "filters": [
+          {
+            "amount": 0.095,
+            "type": "colorBrightness"
+          }
+        ],
+        "type": "layer"
+      },
+      {
+        "opacity": 0.0500000007450581,
+        "type": "chameleon"
+      }
+    ],
+    "thin dark, inactive": [
+      {
+        "bgColor": [
+          0.1569,
+          0.1569,
+          0.1569,
+          1
+        ],
+        "type": "layer"
+      },
+      {
+        "opacity": 0.100000001490116,
+        "type": "chameleon"
+      }
+    ],
+    "thin light": [
+      {
+        "bgColor": [
+          0.9646,
+          0.9648,
+          0.9646,
+          0.479999989271164
+        ],
+        "filters": [
+          {
+            "amount": 1.9,
+            "type": "colorSaturate"
+          },
+          {
+            "hardEdges": true,
+            "normalizeEdges": true,
+            "quality": "default",
+            "radius": 60,
+            "type": "gaussianBlur"
+          }
+        ],
+        "type": "backdrop"
+      },
+      {
+        "bgColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "blend": "darken",
+        "filters": [
+          {
+            "amount": -0.04,
+            "type": "colorBrightness"
+          }
+        ],
+        "type": "layer"
+      },
+      {
+        "opacity": 0.0500000007450581,
+        "type": "chameleon"
+      }
+    ],
+    "thin light, inactive": [
+      {
+        "bgColor": [
+          0.9412,
+          0.9412,
+          0.9412,
+          1
+        ],
+        "type": "layer"
+      },
+      {
+        "opacity": 0.0500000007450581,
+        "type": "chameleon"
+      }
+    ],
+    "ultrathick dark": [
+      {
+        "bgColor": [
+          0.1569,
+          0.1569,
+          0.1569,
+          0.800000011920929
+        ],
+        "filters": [
+          {
+            "amount": 2.4,
+            "type": "colorSaturate"
+          },
+          {
+            "hardEdges": true,
+            "normalizeEdges": true,
+            "quality": "default",
+            "radius": 60,
+            "type": "gaussianBlur"
+          }
+        ],
+        "type": "backdrop"
+      },
+      {
+        "bgColor": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "blend": "lighten",
+        "filters": [
+          {
+            "amount": 0.14,
+            "type": "colorBrightness"
+          }
+        ],
+        "type": "layer"
+      },
+      {
+        "opacity": 0.0500000007450581,
+        "type": "chameleon"
+      }
+    ],
+    "ultrathick dark, inactive": [
+      {
+        "bgColor": [
+          0.1569,
+          0.1569,
+          0.1569,
+          1
+        ],
+        "type": "layer"
+      },
+      {
+        "opacity": 0.100000001490116,
+        "type": "chameleon"
+      }
+    ],
+    "ultrathick light": [
+      {
+        "bgColor": [
+          0.9647,
+          0.9647,
+          0.9647,
+          0.839999973773956
+        ],
+        "filters": [
+          {
+            "amount": 2.2,
+            "type": "colorSaturate"
+          },
+          {
+            "hardEdges": true,
+            "normalizeEdges": true,
+            "quality": "default",
+            "radius": 60,
+            "type": "gaussianBlur"
+          }
+        ],
+        "type": "backdrop"
+      },
+      {
+        "bgColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "blend": "darken",
+        "filters": [
+          {
+            "amount": -0.085,
+            "type": "colorBrightness"
+          }
+        ],
+        "type": "layer"
+      },
+      {
+        "opacity": 0.0500000007450581,
+        "type": "chameleon"
+      }
+    ],
+    "ultrathick light, inactive": [
+      {
+        "bgColor": [
+          0.9412,
+          0.9412,
+          0.9412,
+          1
+        ],
+        "type": "layer"
+      },
+      {
+        "opacity": 0.0500000007450581,
+        "type": "chameleon"
+      }
+    ],
+    "ultrathin dark": [
+      {
+        "bgColor": [
+          0.1569,
+          0.1569,
+          0.1569,
+          0.400000005960464
+        ],
+        "filters": [
+          {
+            "amount": 1.6,
+            "type": "colorSaturate"
+          },
+          {
+            "hardEdges": true,
+            "normalizeEdges": true,
+            "quality": "default",
+            "radius": 60,
+            "type": "gaussianBlur"
+          }
+        ],
+        "type": "backdrop"
+      },
+      {
+        "bgColor": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "blend": "lighten",
+        "filters": [
+          {
+            "amount": 0.08,
+            "type": "colorBrightness"
+          }
+        ],
+        "type": "layer"
+      },
+      {
+        "opacity": 0.0500000007450581,
+        "type": "chameleon"
+      }
+    ],
+    "ultrathin dark, inactive": [
+      {
+        "bgColor": [
+          0.1569,
+          0.1569,
+          0.1569,
+          1
+        ],
+        "type": "layer"
+      },
+      {
+        "opacity": 0.100000001490116,
+        "type": "chameleon"
+      }
+    ],
+    "ultrathin light": [
+      {
+        "bgColor": [
+          0.9646,
+          0.9648,
+          0.9646,
+          0.360000014305115
+        ],
+        "filters": [
+          {
+            "amount": 1.8,
+            "type": "colorSaturate"
+          },
+          {
+            "hardEdges": true,
+            "normalizeEdges": true,
+            "quality": "default",
+            "radius": 60,
+            "type": "gaussianBlur"
+          }
+        ],
+        "type": "backdrop"
+      },
+      {
+        "bgColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "blend": "darken",
+        "filters": [
+          {
+            "amount": -0.025,
+            "type": "colorBrightness"
+          }
+        ],
+        "type": "layer"
+      },
+      {
+        "opacity": 0.0500000007450581,
+        "type": "chameleon"
+      }
+    ],
+    "ultrathin light, inactive": [
+      {
+        "bgColor": [
+          0.9412,
+          0.9412,
+          0.9412,
+          1
+        ],
+        "type": "layer"
+      },
+      {
+        "opacity": 0.0500000007450581,
+        "type": "chameleon"
+      }
+    ]
+  },
+  "reduced-transparency": {
+    "ContentAreaFill dark": [
+      {
+        "bgColor": [
+          0.1176,
+          0.1176,
+          0.1176,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "ContentAreaFill dark, inactive": [
+      {
+        "bgColor": [
+          0.1176,
+          0.1176,
+          0.1176,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "ContentAreaFill light": [
+      {
+        "bgColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "ContentAreaFill light, inactive": [
+      {
+        "bgColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "Header dark": [
+      {
+        "bgColor": [
+          0.1176,
+          0.1176,
+          0.1176,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "Header dark, inactive": [
+      {
+        "bgColor": [
+          0.1176,
+          0.1176,
+          0.1176,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "Header light": [
+      {
+        "bgColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "Header light, inactive": [
+      {
+        "bgColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "WindowFill dark": [
+      {
+        "bgColor": [
+          0.1569,
+          0.1569,
+          0.1569,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "WindowFill dark, inactive": [
+      {
+        "bgColor": [
+          0.1569,
+          0.1569,
+          0.1569,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "WindowFill light": [
+      {
+        "bgColor": [
+          0.9647,
+          0.9647,
+          0.9647,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "WindowFill light, inactive": [
+      {
+        "bgColor": [
+          0.9647,
+          0.9647,
+          0.9647,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "medium dark": [
+      {
+        "bgColor": [
+          0.1725,
+          0.1726,
+          0.1725,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "medium dark, inactive": [
+      {
+        "bgColor": [
+          0.1569,
+          0.1569,
+          0.1569,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "medium light": [
+      {
+        "bgColor": [
+          0.9176,
+          0.9176,
+          0.9176,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "medium light, inactive": [
+      {
+        "bgColor": [
+          0.9412,
+          0.9412,
+          0.9412,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "thick dark": [
+      {
+        "bgColor": [
+          0.1961,
+          0.1961,
+          0.1961,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "thick dark, inactive": [
+      {
+        "bgColor": [
+          0.1569,
+          0.1569,
+          0.1569,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "thick light": [
+      {
+        "bgColor": [
+          0.9412,
+          0.9412,
+          0.9412,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "thick light, inactive": [
+      {
+        "bgColor": [
+          0.9412,
+          0.9412,
+          0.9412,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "thin dark": [
+      {
+        "bgColor": [
+          0.149,
+          0.149,
+          0.149,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "thin dark, inactive": [
+      {
+        "bgColor": [
+          0.1569,
+          0.1569,
+          0.1569,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "thin light": [
+      {
+        "bgColor": [
+          0.8941,
+          0.8941,
+          0.8941,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "thin light, inactive": [
+      {
+        "bgColor": [
+          0.9412,
+          0.9412,
+          0.9412,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "ultrathick dark": [
+      {
+        "bgColor": [
+          0.2196,
+          0.2196,
+          0.2196,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "ultrathick dark, inactive": [
+      {
+        "bgColor": [
+          0.1569,
+          0.1569,
+          0.1569,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "ultrathick light": [
+      {
+        "bgColor": [
+          0.9646,
+          0.9648,
+          0.9646,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "ultrathick light, inactive": [
+      {
+        "bgColor": [
+          0.9412,
+          0.9412,
+          0.9412,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "ultrathin dark": [
+      {
+        "bgColor": [
+          0.1255,
+          0.1255,
+          0.1255,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "ultrathin dark, inactive": [
+      {
+        "bgColor": [
+          0.1569,
+          0.1569,
+          0.1569,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "ultrathin light": [
+      {
+        "bgColor": [
+          0.8706,
+          0.8706,
+          0.8706,
+          1
+        ],
+        "type": "layer"
+      }
+    ],
+    "ultrathin light, inactive": [
+      {
+        "bgColor": [
+          0.9412,
+          0.9412,
+          0.9412,
+          1
+        ],
+        "type": "layer"
+      }
+    ]
+  }
+}
