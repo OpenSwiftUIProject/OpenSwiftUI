@@ -1007,27 +1007,6 @@ public struct GraphicsContext {
             var midpoint: Float
             var blend: BlendMode
             var options: ShadowOptions
-
-            init(_ shadow: ResolvedShadowStyle) {
-                color = shadow.color
-                radius = shadow.radius
-                offset = shadow.offset
-                midpoint = shadow.midpoint
-                if shadow.kind.contains(.inner) {
-                    if shadow.kind.contains(.only) {
-                        blend = .sourceIn
-                        options = shadow.kind.contains(.nonOpaque)
-                            ? [.shadowOnly, .invertsAlpha]
-                            : [.shadowAbove, .invertsAlpha]
-                    } else {
-                        blend = .sourceAtop
-                        options = [.shadowAbove, .invertsAlpha]
-                    }
-                } else {
-                    blend = .normal
-                    options = shadow.kind.contains(.only) ? .shadowOnly : []
-                }
-            }
         }
 
         enum Storage: Sendable {
@@ -1058,7 +1037,7 @@ public struct GraphicsContext {
             case shader(Shader, border: CGSize, size: CGSize)
         }
 
-        fileprivate var storage: Storage
+        var storage: Storage
 
         /// Returns a filter that transforms the rasterized form
         /// of subsequent graphics primitives.
@@ -3438,6 +3417,29 @@ extension GraphicsContext {
 }
 
 // MARK: - GraphicsContext Package Filters
+
+extension GraphicsContext.Filter.ResolvedShadow {
+    init(_ shadow: ResolvedShadowStyle) {
+        color = shadow.color
+        radius = shadow.radius
+        offset = shadow.offset
+        midpoint = shadow.midpoint
+        if shadow.kind.contains(.inner) {
+            if shadow.kind.contains(.only) {
+                blend = .sourceIn
+                options = shadow.kind.contains(.nonOpaque)
+                    ? [.shadowOnly, .invertsAlpha]
+                    : [.shadowAbove, .invertsAlpha]
+            } else {
+                blend = .sourceAtop
+                options = [.shadowAbove, .invertsAlpha]
+            }
+        } else {
+            blend = .normal
+            options = shadow.kind.contains(.only) ? .shadowOnly : []
+        }
+    }
+}
 
 extension GraphicsContext {
     package mutating func addFilter(_ filter: GraphicsFilter, in rect: CGRect) {
