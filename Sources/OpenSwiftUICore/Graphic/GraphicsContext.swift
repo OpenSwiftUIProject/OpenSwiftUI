@@ -3981,10 +3981,8 @@ extension GraphicsContext.Shading {
 
 extension GraphicsContext.ResolvedShading {
     fileprivate init(_ style: _ShapeStyle_Pack.Style) {
-        if let color = style.color,
-           style.blend == .normal,
-           style.effects.isEmpty {
-            self = .color(color.multiplyingOpacity(by: style.opacity))
+        if let color = style.color {
+            self = .color(color)
         } else {
             self = .style(style)
         }
