@@ -717,6 +717,12 @@ let openSwiftUITarget = Target.target(
         "OpenSwiftUIMacros",
         "COpenSwiftUI",
     ],
+    exclude: buildForDarwinPlatform ? [] : [
+        "Resources/mac-materials.json",
+    ],
+    resources: buildForDarwinPlatform ? [
+        .process("Resources/mac-materials.json"),
+    ] : [],
     cSettings: sharedCSettings,
     cxxSettings: sharedCxxSettings,
     swiftSettings: sharedSwiftSettings + [
@@ -1074,6 +1080,7 @@ let openSwiftUIModuleVersion = try String(
     encoding: .utf8
 ).trimmingCharacters(in: .whitespacesAndNewlines)
 let openSwiftUITargetSettings: SettingsDictionary = [
+    "PRODUCT_BUNDLE_IDENTIFIER": "org.OpenSwiftUIProject.OpenSwiftUI",
     "SWIFT_USER_MODULE_VERSION": .string(openSwiftUIModuleVersion),
     "INFOPLIST_FILE": .string("Configurations/OpenSwiftUI-Info.plist"),
     "OPENSWIFTUI_BUILD_AG_BACKEND": .string(openSwiftUIBuildAGBackend),
@@ -1082,6 +1089,7 @@ let openSwiftUITargetSettings: SettingsDictionary = [
     "OPENSWIFTUI_BUILD_USES_LOCAL_DEPENDENCIES": .string(useLocalDeps ? "YES" : "NO"),
 ]
 let openSwiftUICoreTargetSettings: SettingsDictionary = [
+    "PRODUCT_BUNDLE_IDENTIFIER": "org.OpenSwiftUIProject.OpenSwiftUICore",
     "SWIFT_USER_MODULE_VERSION": .string(openSwiftUIModuleVersion),
     "DYLIB_INSTALL_NAME_BASE": "@rpath",
     "OTHER_LDFLAGS": "$(inherited) -ObjC",

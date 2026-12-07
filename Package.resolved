@@ -1,5 +1,5 @@
 {
-  "originHash" : "49774deb0eea6df28b2da53180899b38786b8ce3d505629393d7651f0244dd69",
+  "originHash" : "700083bc256d07f0c28373f6492281e2ab3e07c71733c8c1ee8a2f9549a03d5d",
   "pins" : [
     {
       "identity" : "darwinprivateframeworks",
@@ -25,7 +25,7 @@
       "location" : "https://github.com/OpenSwiftUIProject/OpenCoreGraphics",
       "state" : {
         "branch" : "main",
-        "revision" : "89eb70998d076c52c11ada3c5cebefce6d8b1954"
+        "revision" : "9b8c54924671a9af28ea3bebe8fa74bcc394c27b"
       }
     },
     {
