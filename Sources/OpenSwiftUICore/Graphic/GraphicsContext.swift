@@ -3,7 +3,7 @@
 //  OpenSwiftUICore
 //
 //  Audited for 6.5.4
-//  Status: WIP
+//  Status: Complete
 //  ID: A8D9ECD380926237F7E554221FB2DE85 (SwiftUICore)
 
 public import Foundation
@@ -3590,13 +3590,236 @@ extension GraphicsContext {
     }
 }
 
+// MARK: - GraphicsContext.Storage.Shared + Shading
+
 extension GraphicsContext.Storage.Shared {
     fileprivate func setShading(_ shading: GraphicsContext.Shading, in environment: EnvironmentValues) {
-        _openSwiftUIUnimplementedFailure()
+        switch shading.storage {
+        case let .color(color):
+            setColor(color, in: environment)
+        case let .sRGBColor(color):
+            fill.setColor(colorSpace == .linearSRGB ? color.linear : color)
+            _fillStyle = nil
+        case let .shader(shader, bounds):
+            if let rbShader = shader.rbShader(in: environment) {
+                var bounds = bounds
+                let flags = shader.options.contains(.dithersColor)
+                    ? ORBShaderFillFlags.dithersColor.rawValue
+                    : 0
+                fill.setShader(rbShader, bounds: &bounds, flags: flags)
+            } else {
+                fill.setColor(.white)
+            }
+            _fillStyle = nil
+        case let .gradient(gradient, geometry, options):
+            setGradient(gradient, geometry: geometry, options: options, in: environment, colorSpace: colorSpace)
+        case let .meshGradient(mesh):
+            let resolvedBackground = mesh.background.resolve(in: environment)
+            let flags = ORBMeshGradientFlags(mesh)
+            mesh.withResolvedColors(in: environment) { colors in
+                setMeshGradient(
+                    locations: mesh.locations,
+                    colors: colors,
+                    width: mesh.width,
+                    height: mesh.height,
+                    background: resolvedBackground,
+                    flags: flags
+                )
+            }
+        case let .tiledImage(image, origin, sourceRect, scale):
+            var context = ImageResolutionContext(environment: environment)
+            context.options = []
+            let resolved = image.resolve(in: context).image
+            fill.setRepeatedImage(
+                resolved,
+                origin: origin,
+                scale: scale,
+                sourceRect: sourceRect,
+                in: colorSpace
+            )
+            _fillStyle = nil
+        case .backdrop, .style, .levels, .resolved, .foreground:
+            _openSwiftUIUnreachableCode()
+        }
     }
 
     fileprivate func setShading(_ shading: GraphicsContext.ResolvedShading) {
-        _openSwiftUIUnimplementedFailure()
+        switch shading {
+        case let .color(color):
+            fill.setColor(color.rbColor(in: colorSpace))
+            _fillStyle = nil
+        case let .sRGBColor(color):
+            fill.setColor(colorSpace == .linearSRGB ? color.linear : color)
+            _fillStyle = nil
+        case let .shader(shader, bounds):
+            if let rbShader = shader.rbShader {
+                var bounds = bounds
+                fill.setShader(rbShader, bounds: &bounds, flags: shader.rbFillFlags.rawValue)
+            } else {
+                fill.setColor(.white)
+            }
+            _fillStyle = nil
+        case let .gradient(gradient, geometry, options):
+            setGradient(gradient, geometry: geometry, options: options, in: colorSpace)
+        case let .meshGradient(mesh, bounds):
+            mesh.colors.withUnsafeBufferPointer { colors in
+                setMeshGradient(
+                    locations: mesh.locations,
+                    colors: colors,
+                    width: mesh.width,
+                    height: mesh.height,
+                    background: mesh.background,
+                    flags: mesh.flags
+                )
+            }
+            fill.concat(CGAffineTransform(
+                a: bounds.width,
+                b: 0,
+                c: 0,
+                d: bounds.height,
+                tx: bounds.origin.x,
+                ty: bounds.origin.y
+            ))
+        case let .tiledImage(image, origin, sourceRect, scale):
+            fill.setRepeatedImage(
+                image,
+                origin: origin,
+                scale: scale,
+                sourceRect: sourceRect,
+                in: colorSpace
+            )
+            _fillStyle = nil
+        case .backdrop, .style, .levels:
+            _openSwiftUIUnreachableCode()
+        }
+    }
+
+    fileprivate func setColor(_ color: Color, in environment: EnvironmentValues) {
+        guard _fillStyle !== color.provider else {
+            return
+        }
+        fill.setColor(color.resolve(in: environment).rbColor(in: colorSpace))
+        _fillStyle = color.provider
+    }
+
+    fileprivate func setGradient(
+        _ gradient: EitherGradient,
+        geometry: GraphicsContext.GradientGeometry,
+        options: GraphicsContext.GradientOptions,
+        in environment: EnvironmentValues,
+        colorSpace: ORBColor.ColorSpace
+    ) {
+        if case let .gradient(g) = gradient {
+            if g.stops.isEmpty {
+                setColor(.clear, in: environment)
+                return
+            } else if g.stops.count == 1 {
+                setColor(g.stops[0].color, in: environment)
+                return
+            }
+        }
+        withGradient(gradient, in: environment, colorSpace: colorSpace) { count, colors, locations, flags in
+            setGradient(
+                count: count,
+                colors: colors,
+                locations: locations,
+                geometry: geometry,
+                flags: flags.union(options)
+            )
+        }
+    }
+
+    fileprivate func setMeshGradient(
+        locations: MeshGradient.Locations,
+        colors: UnsafeBufferPointer<Color.Resolved>,
+        width: Int,
+        height: Int,
+        background: Color.Resolved,
+        flags: ORBMeshGradientFlags
+    ) {
+        _fillStyle = nil
+        guard let colorBase = colors.baseAddress else {
+            return
+        }
+        let rbColors = UnsafeRawPointer(colorBase).assumingMemoryBound(to: ORBColor.self)
+        let rbBackground = background.rbColor(in: .linearSRGB)
+        let count = UInt(bitPattern: width * height)
+        let rbWidth = UInt(bitPattern: width)
+        switch locations {
+        case let .points(points):
+            points.withUnsafeBytes { bytes in
+                fill.setMesh(
+                    type: 1,
+                    positions: bytes.bindMemory(to: Float.self).baseAddress!,
+                    colors: rbColors,
+                    count: count,
+                    width: rbWidth,
+                    background: rbBackground,
+                    colorSpace: .linearSRGB,
+                    flags: flags.rawValue
+                )
+            }
+        case let .bezierPoints(points):
+            points.withUnsafeBytes { bytes in
+                fill.setMesh(
+                    type: 2,
+                    positions: bytes.bindMemory(to: Float.self).baseAddress!,
+                    colors: rbColors,
+                    count: count,
+                    width: rbWidth,
+                    background: rbBackground,
+                    colorSpace: .linearSRGB,
+                    flags: flags.rawValue
+                )
+            }
+        }
+    }
+
+    fileprivate func setGradient(
+        _ gradient: ResolvedGradient,
+        geometry: GraphicsContext.GradientGeometry,
+        options: GraphicsContext.GradientOptions,
+        in colorSpace: ORBColor.ColorSpace
+    ) {
+        if let color = gradient.constantColor {
+            fill.setColor(color.rbColor(in: colorSpace))
+            _fillStyle = nil
+            return
+        }
+        withGradient(gradient, in: colorSpace) { count, colors, locations, flags in
+            setGradient(
+                count: count,
+                colors: colors,
+                locations: locations,
+                geometry: geometry,
+                flags: flags.union(options)
+            )
+        }
+    }
+
+    fileprivate func setGradient(
+        count: Int,
+        colors: UnsafePointer<ORBColor>,
+        locations: UnsafePointer<CGFloat>?,
+        geometry: GraphicsContext.GradientGeometry,
+        flags: ORBGradientFlags
+    ) {
+        switch geometry {
+        case let .axial(start, end):
+            fill.setAxial(start: start, end: end, count: count, colors: colors, locations: locations, flags: flags)
+        case let .radial(center, start, end):
+            fill.setRadial(center: center, start: start, end: end, count: count, colors: colors, locations: locations, flags: flags)
+        case let .radial2(start, r0, end, r1):
+            fill.setRadial(start: start, startRadius: r0, end: end, endRadius: r1, count: count, colors: colors, locations: locations, flags: flags)
+        case let .elliptical(rect, start, end):
+            fill.setRadial(center: .zero, start: start, end: end, count: count, colors: colors, locations: locations, flags: flags)
+            fill.concat(CGAffineTransform(a: rect.width, b: 0, c: 0, d: rect.height, tx: rect.origin.x, ty: rect.origin.y))
+        case let .conic(center, angle):
+            fill.setConic(center: center, angle: angle.radians, count: count, colors: colors, locations: locations, flags: flags)
+        case let .angular(center, start, end):
+            fill.setAngular(center: center, start: start.radians, end: end.radians, count: count, colors: colors, colorSpace: .default, locations: locations, flags: flags)
+        }
+        _fillStyle = nil
     }
 }
 
