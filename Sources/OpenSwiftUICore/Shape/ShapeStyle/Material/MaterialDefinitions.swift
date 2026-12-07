@@ -139,7 +139,7 @@ private struct MaterialLayerCache {
     }
 
     static func materialsData() -> Data? {
-        guard let url = Bundle(identifier: "com.apple.SwiftUI")?
+        guard let url = Bundle.openSwiftUI?
             .url(forResource: "mac-materials", withExtension: "json") else {
             return nil
         }
