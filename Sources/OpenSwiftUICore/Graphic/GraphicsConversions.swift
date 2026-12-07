@@ -8,7 +8,7 @@
 
 import Foundation
 import OpenAttributeGraphShims
-import OpenCoreGraphicsShims
+package import OpenCoreGraphicsShims
 import OpenRenderBoxShims
 #if canImport(QuartzCore)
 import QuartzCore_Private
