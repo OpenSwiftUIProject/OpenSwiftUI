@@ -1807,8 +1807,7 @@ extension DisplayList.ViewUpdater.Platform {
             of: viewInfo.view
         )
         #if canImport(QuartzCore)
-        // TODO: Add CALayerDisableUpdateMask enum in the future
-        viewLayer(viewInfo.view).disableUpdateMask = properties.contains(.screencaptureProhibited) ? 0x12 : 0
+        viewLayer(viewInfo.view).disableUpdateMask = properties.contains(.screencaptureProhibited) ? [.snapshot, .inhibitCloning] : []
         #else
         _openSwiftUIPlatformUnimplementedWarning()
         #endif
