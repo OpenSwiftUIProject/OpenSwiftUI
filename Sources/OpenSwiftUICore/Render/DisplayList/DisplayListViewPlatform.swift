@@ -3,7 +3,7 @@
 //  OpenSwiftUICore
 //
 //  Audited for 6.5.4
-//  Status: Blocked by GraphicsContext
+//  Status: Complete
 //  ID: 8BBC66CBE42B8A65F8A2F3799C81A349 (SwiftUICore)
 
 public import OpenQuartzCoreShims
@@ -55,9 +55,9 @@ open class PlatformViewDefinition: @unchecked Sendable {
         }
     }
   
-    open class var system: PlatformViewDefinition.System { .init(base: .caLayer) }
-    #if os(visionOS) // TODO: VWT alignment issue when running for Designed for iPad
-    open class func makeView(kind: PlatformViewDefinition.ViewKind, item: Any) -> AnyObject { _openSwiftUIBaseClassAbstractMethod() }
+    open class var system: PlatformViewDefinition.System { _openSwiftUIBaseClassAbstractMethod() }
+    #if os(visionOS)
+    open class func makeView(kind: PlatformViewDefinition.ViewKind, item: Any) -> AnyObject { makeView(kind: kind) }
     #endif
     open class func makeView(kind: PlatformViewDefinition.ViewKind) -> AnyObject { _openSwiftUIBaseClassAbstractMethod() }
     open class func makeLayerView(type: CALayer.Type, kind: PlatformViewDefinition.ViewKind) -> AnyObject { _openSwiftUIBaseClassAbstractMethod() }
@@ -65,7 +65,7 @@ open class PlatformViewDefinition: @unchecked Sendable {
     open class func makeDrawingView(options: PlatformDrawableOptions) -> any PlatformDrawable { _openSwiftUIBaseClassAbstractMethod() }
     open class func setPath(_ path: Path, shapeView: AnyObject) { _openSwiftUIBaseClassAbstractMethod() }
     open class func setProjectionTransform(_ transform: ProjectionTransform, projectionView: AnyObject) { _openSwiftUIBaseClassAbstractMethod() }
-    open class func getRBLayer(drawingView: AnyObject) -> AnyObject? { _openSwiftUIBaseClassAbstractMethod() }
+    open class func getRBLayer(drawingView: AnyObject) -> AnyObject? { nil }
     open class func setIgnoresEvents(_ state: Bool, of view: AnyObject) { _openSwiftUIBaseClassAbstractMethod() }
     open class func setAllowsWindowActivationEvents(_ value: Bool?, for view: AnyObject) { _openSwiftUIBaseClassAbstractMethod() }
     open class func setHitTestsAsOpaque(_ value: Bool, for view: AnyObject) { _openSwiftUIBaseClassAbstractMethod() }
@@ -204,177 +204,6 @@ extension DisplayList.ViewUpdater.Platform {
         return unsafeBitCast(UInt8(rawValue & 3), to: ViewSystem.self)
     }
 
-    package func viewLayer(_ view: AnyObject) -> CALayer {
-        #if canImport(QuartzCore)
-        CoreViewLayer(system: viewSystem, view: view)
-        #else
-        _openSwiftUIPlatformUnimplementedFailure()
-        #endif
-    }
-    
-    @inline(__always)
-    package func subviews(_ view: AnyObject) -> [AnyObject] {
-        #if canImport(QuartzCore)
-        CoreViewSubviews(system: viewSystem, view: view) as [AnyObject]
-        #else
-        _openSwiftUIPlatformUnimplementedFailure()
-        #endif
-    }
-    
-    @inline(__always)
-    package func removeFromSuperview(_ view: AnyObject) {
-        #if canImport(QuartzCore)
-        CoreViewRemoveFromSuperview(system: viewSystem, view: view)
-        #else
-        _openSwiftUIPlatformUnimplementedFailure()
-        #endif
-    }
-
-    @inline(__always)
-    package func addSubview(_ child: AnyObject, to parent: AnyObject, at index: Int) {
-        #if canImport(QuartzCore)
-        CoreViewAddSubview(
-            system: viewSystem,
-            parent: parent,
-            child: child,
-            index: UInt(index)
-        )
-        #else
-        _openSwiftUIPlatformUnimplementedFailure()
-        #endif
-    }
-
-    @inline(__always)
-    package func setFrame(_ frame: CGRect, of view: AnyObject) {
-        #if canImport(QuartzCore)
-        CoreViewSetFrame(system: viewSystem, view: view, frame: frame)
-        #else
-        _openSwiftUIPlatformUnimplementedFailure()
-        #endif
-    }
-
-    @inline(__always)
-    package func frame(of view: AnyObject) -> CGRect? {
-        #if canImport(QuartzCore)
-        CoreViewGetFrame(system: viewSystem, view: view)
-        #else
-        _openSwiftUIPlatformUnimplementedFailure()
-        #endif
-    }
-
-    @inline(__always)
-    package func bounds(of view: AnyObject) -> CGRect? {
-        #if canImport(Darwin)
-        view.bounds
-        #else
-        _openSwiftUIPlatformUnimplementedFailure()
-        #endif
-    }
-
-    @inline(__always)
-    package func maskView(_ view: AnyObject) -> AnyObject? {
-        #if canImport(QuartzCore)
-        CoreViewMaskView(system: viewSystem, view: view) as AnyObject?
-        #else
-        _openSwiftUIPlatformUnimplementedFailure()
-        #endif
-    }
-
-    @inline(__always)
-    package func setClipsToBounds(_ clips: Bool, of view: AnyObject, onLayer: Bool) {
-        #if canImport(QuartzCore)
-        CoreViewSetClipsToBounds(
-            system: viewSystem,
-            view: view,
-            clips: clips,
-            onLayer: onLayer
-        )
-        #else
-        _openSwiftUIPlatformUnimplementedWarning()
-        #endif
-    }
-
-    @inline(__always)
-    package func setGeometry(
-        of view: AnyObject,
-        useViewAPIs: Bool,
-        positionChanged: Bool,
-        boundsOriginChanged: Bool,
-        boundsSizeChanged: Bool,
-        position: CGPoint,
-        bounds: CGRect
-    ) {
-        #if canImport(QuartzCore)
-        CoreViewSetGeometry(
-            system: viewSystem,
-            view: view,
-            useViewAPIs: useViewAPIs,
-            positionChanged: positionChanged,
-            boundsOriginChanged: boundsOriginChanged,
-            boundsSizeChanged: boundsSizeChanged,
-            position: position,
-            bounds: bounds
-        )
-        #else
-        _openSwiftUIPlatformUnimplementedWarning()
-        #endif
-    }
-
-    @inline(__always)
-    package func setMaskGeometry(of view: AnyObject, bounds: CGRect) {
-        #if canImport(QuartzCore)
-        CoreViewSetMaskGeometry(system: viewSystem, view: view, bounds: bounds)
-        #else
-        _openSwiftUIPlatformUnimplementedWarning()
-        #endif
-    }
-    
-    package func setShadow(_ shadow: ResolvedShadowStyle?, layer: CALayer) {
-        #if canImport(QuartzCore)
-        if let shadow {
-            if viewSystem != .caLayer, let delegate = layer.delegate {
-                let view = delegate as AnyObject
-                CoreViewSetShadow(
-                    system: CoreViewResolvedSystem(system: viewSystem, view: view),
-                    view: view,
-                    color: shadow.color.cgColor,
-                    radius: shadow.radius,
-                    offset: shadow.offset
-                )
-            } else {
-                CoreViewSetShadow(
-                    system: .caLayer,
-                    view: layer,
-                    color: shadow.color.cgColor,
-                    radius: shadow.radius,
-                    offset: shadow.offset
-                )
-            }
-        } else {
-            if viewSystem != .caLayer, let delegate = layer.delegate {
-                let view = delegate as AnyObject
-                CoreViewSetShadow(
-                    system: CoreViewResolvedSystem(system: viewSystem, view: view),
-                    view: view,
-                    color: nil,
-                    radius: 0,
-                    offset: .zero
-                )
-            } else {
-                CoreViewSetShadow(
-                    system: .caLayer,
-                    view: layer,
-                    color: nil,
-                    radius: 0,
-                    offset: .zero
-                )
-            }
-        }
-        #else
-        _openSwiftUIPlatformUnimplementedWarning()
-        #endif
-    }
-    
     func updateItemView(
         _ viewInfo: inout DisplayList.ViewUpdater.ViewInfo,
         index: DisplayList.Index,
@@ -1136,7 +965,7 @@ extension DisplayList.ViewUpdater.Platform {
         if oldState.pointee.versions.clips != newState.pointee.versions.clips ||
             oldState.pointee.versions.transform != newState.pointee.versions.transform {
             guard updateClipShapesAsync(
-                asyncLayer: &layer,
+                layer: &layer,
                 oldState: oldState,
                 newState: newState
             ) else {
@@ -1144,7 +973,7 @@ extension DisplayList.ViewUpdater.Platform {
             }
         }
         guard let boundsChanged = updateGeometryAsync(
-            asyncLayer: &layer,
+            layer: &layer,
             oldItem: oldItem,
             oldSize: oldSize,
             oldState: oldState,
@@ -1158,7 +987,7 @@ extension DisplayList.ViewUpdater.Platform {
             oldState.pointee.versions.shadow != newState.pointee.versions.shadow ||
             oldItem.version != newItem.version {
             guard updateShadowAsync(
-                asyncLayer: &layer,
+                layer: &layer,
                 oldState: oldState,
                 oldItem: oldItem,
                 newState: newState,
@@ -1293,7 +1122,17 @@ extension DisplayList.ViewUpdater.Platform {
                     state: .init(kind: .platformGroup)
                 )
             case .mask:
+                #if os(visionOS)
+                let view = definition.makeView(kind: .mask, item: item)
+                return DisplayList.ViewUpdater.ViewInfo(
+                    view: view,
+                    layer: viewLayer(view),
+                    container: view,
+                    state: .init(kind: .mask)
+                )
+                #else
                 return DisplayList.ViewUpdater.ViewInfo(platform: self, kind: .mask)
+                #endif
             case let .transform(transform) where transform.projectionTransform != nil:
                 var info = DisplayList.ViewUpdater.ViewInfo(platform: self, kind: .projection)
                 info.state.isProjectionGeometryEnabled = true
@@ -1566,7 +1405,6 @@ extension DisplayList.ViewUpdater.Platform {
                 layer.mask = nil
                 viewInfo.state.isMaskLayerEnabled = false
             }
-
         } else {
             if viewInfo.state.isClipRectEnabled {
                 viewInfo.state.isClipRectEnabled = false
@@ -1623,7 +1461,6 @@ extension DisplayList.ViewUpdater.Platform {
         guard sizeChanged || transformChanged || clipRectChanged else {
             return false
         }
-        // TBA
         let hadBoundsOrigin = viewInfo.state.isBoundsOriginEnabled
         let hadAffineTransform = viewInfo.state.isAffineTransformEnabled
         let usesProjection = viewInfo.state.isProjectionGeometryEnabled
@@ -1662,7 +1499,7 @@ extension DisplayList.ViewUpdater.Platform {
             if boundsChanged {
                 CoreViewSetSize(system: viewSystem, view: viewInfo.view, size: bounds.size)
             }
-            viewLayer(viewInfo.view).contentsScale = state.pointee.globals.pointee.environment.contentsScale
+            viewLayer(viewInfo.view).rasterizationScale = state.pointee.globals.pointee.environment.contentsScale
             if boundsChanged, viewInfo.state.kind == .mask {
                 setMaskGeometry(of: viewInfo.view, bounds: bounds)
             }
@@ -1814,7 +1651,7 @@ extension DisplayList.ViewUpdater.Platform {
     }
 
     private func updateClipShapesAsync(
-        asyncLayer: inout DisplayList.ViewUpdater.AsyncLayer,
+        layer: inout DisplayList.ViewUpdater.AsyncLayer,
         oldState: UnsafePointer<DisplayList.ViewUpdater.Model.State>,
         newState: UnsafePointer<DisplayList.ViewUpdater.Model.State>
     ) -> Bool {
@@ -1822,14 +1659,14 @@ extension DisplayList.ViewUpdater.Platform {
         guard !oldState.pointee.clips.isEmpty || !newState.pointee.clips.isEmpty else {
             return true
         }
-        if asyncLayer.isClipRectEnabled {
+        if layer.isClipRectEnabled {
             guard let oldClipRect = oldState.pointee.clipRect(),
                   let newClipRect = newState.pointee.clipRect(),
                   oldClipRect.style == newClipRect.style
             else {
                 return false
             }
-            asyncLayer.update(
+            layer.update(
                 DisplayList.ViewUpdater.CornerRadiusLayer.self,
                 from: oldClipRect.clampedCornerRadius,
                 to: newClipRect.clampedCornerRadius
@@ -1837,16 +1674,16 @@ extension DisplayList.ViewUpdater.Platform {
             return true
         } else {
             guard newState.pointee.clipRect() == nil,
-                  let maskLayer = asyncLayer.layer.mask else {
+                  let maskLayer = layer.layer.mask else {
                 return false
             }
             var maskAsyncLayer = DisplayList.ViewUpdater.AsyncLayer(
                 layer: maskLayer,
-                cache: asyncLayer.cache,
-                kind: asyncLayer.kind,
-                flags: asyncLayer.flags,
-                nextUpdate: asyncLayer.nextUpdate,
-                isInvalid: asyncLayer.isInvalid
+                cache: layer.cache,
+                kind: layer.kind,
+                flags: layer.flags,
+                nextUpdate: layer.nextUpdate,
+                isInvalid: layer.isInvalid
             )
             return MaskLayer.updateClipsAsync(
                 layer: &maskAsyncLayer,
@@ -1857,13 +1694,13 @@ extension DisplayList.ViewUpdater.Platform {
             )
         }
         #else
-        _openSwiftUIUnimplementedWarning()
+        _openSwiftUIPlatformUnimplementedWarning()
         return false
         #endif
     }
 
     private func updateGeometryAsync(
-        asyncLayer: inout DisplayList.ViewUpdater.AsyncLayer,
+        layer: inout DisplayList.ViewUpdater.AsyncLayer,
         oldItem: DisplayList.Item,
         oldSize: CGSize,
         oldState: UnsafePointer<DisplayList.ViewUpdater.Model.State>,
@@ -1883,7 +1720,7 @@ extension DisplayList.ViewUpdater.Platform {
             y: newState.pointee.transform.ty
         )
 
-        if asyncLayer.isClipRectEnabled,
+        if layer.isClipRectEnabled,
            let oldClipRect = oldState.pointee.clipRect(),
            let newClipRect = newState.pointee.clipRect() {
             oldBounds = oldClipRect.rect
@@ -1896,24 +1733,24 @@ extension DisplayList.ViewUpdater.Platform {
 
         let boundsChanged = oldBounds != newBounds
         if boundsChanged {
-            switch asyncLayer.kind {
+            switch layer.kind {
             case .platformView, .platformGroup, .platformLayer:
                 return nil
             default:
                 break
             }
-            asyncLayer.setValue(
+            layer.setValue(
                 DisplayList.ViewUpdater.BoundsLayer.self,
                 to: newBounds
             )
-            if asyncLayer.kind == .mask {
+            if layer.kind == .mask {
                 var maskLayer = DisplayList.ViewUpdater.AsyncLayer(
-                    layer: asyncLayer.layer.mask!,
-                    cache: asyncLayer.cache,
-                    kind: asyncLayer.kind,
-                    flags: asyncLayer.flags,
-                    nextUpdate: asyncLayer.nextUpdate,
-                    isInvalid: asyncLayer.isInvalid
+                    layer: layer.layer.mask!,
+                    cache: layer.cache,
+                    kind: layer.kind,
+                    flags: layer.flags,
+                    nextUpdate: layer.nextUpdate,
+                    isInvalid: layer.isInvalid
                 )
                 maskLayer.setValue(
                     DisplayList.ViewUpdater.BoundsLayer.self,
@@ -1921,10 +1758,10 @@ extension DisplayList.ViewUpdater.Platform {
                 )
             }
         }
-        guard !asyncLayer.isProjectionGeometryEnabled else {
+        guard !layer.isProjectionGeometryEnabled else {
             return boundsChanged
         }
-        asyncLayer.update(
+        layer.update(
             DisplayList.ViewUpdater.PositionLayer.self,
             from: oldPosition,
             to: newPosition
@@ -1935,20 +1772,20 @@ extension DisplayList.ViewUpdater.Platform {
         var newTransform = newState.pointee.transform
         newTransform.tx = 0
         newTransform.ty = 0
-        asyncLayer.update(
+        layer.update(
             DisplayList.ViewUpdater.AffineTransformLayer.self,
             from: oldTransform,
             to: newTransform
         )
         return boundsChanged
         #else
-        _openSwiftUIUnimplementedWarning()
+        _openSwiftUIPlatformUnimplementedWarning()
         return false
         #endif
     }
 
     private func updateShadowAsync(
-        asyncLayer: inout DisplayList.ViewUpdater.AsyncLayer,
+        layer: inout DisplayList.ViewUpdater.AsyncLayer,
         oldState: UnsafePointer<DisplayList.ViewUpdater.Model.State>,
         oldItem: DisplayList.Item,
         newState: UnsafePointer<DisplayList.ViewUpdater.Model.State>,
@@ -1967,11 +1804,11 @@ extension DisplayList.ViewUpdater.Platform {
             guard boundsChanged || oldShadow != newShadow else {
                 return true
             }
-            guard asyncLayer.kind != .inherited,
+            guard layer.kind != .inherited,
                   case let .content(oldContent) = oldItem.value,
                   case let .content(newContent) = newItem.value
             else {
-                return asyncLayer.updateShadowStyle(
+                return layer.updateShadowStyle(
                     oldShadow: oldShadow,
                     newShadow: newShadow
                 )
@@ -1979,14 +1816,14 @@ extension DisplayList.ViewUpdater.Platform {
             switch (oldContent.value, newContent.value) {
             case let (.color(oldColor), .color(newColor)):
                 return _updateShadowAsync(
-                    layer: &asyncLayer,
+                    layer: &layer,
                     oldShadow: oldShadow,
                     newShadow: newShadow,
                     oldPaintOpacity: oldColor.opacity,
                     newPaintOpacity: newColor.opacity
                 )
             case let (.shape(oldPath, oldPaint, _), .shape(newPath, newPaint, _)):
-                let layerType = type(of: asyncLayer.layer)
+                let layerType = type(of: layer.layer)
                 let oldBounds = ShapeLayerHelper.makeLayerBounds(
                     size: oldItem.size,
                     path: oldPath,
@@ -2001,7 +1838,7 @@ extension DisplayList.ViewUpdater.Platform {
                 )
                 var oldHelper = ShapeLayerShadowHelper(
                     platform: self,
-                    layer: asyncLayer.layer,
+                    layer: layer.layer,
                     path: oldPath,
                     offset: oldBounds.origin,
                     shadow: oldShadow,
@@ -2009,28 +1846,28 @@ extension DisplayList.ViewUpdater.Platform {
                 )
                 var newHelper = ShapeLayerShadowHelper(
                     platform: self,
-                    layer: asyncLayer.layer,
+                    layer: layer.layer,
                     path: newPath,
                     offset: newBounds.origin,
                     shadow: newShadow,
                     updateShape: false
                 )
                 return ShapeLayerShadowHelper.updateAsync(
-                    layer: &asyncLayer,
+                    layer: &layer,
                     old: &oldHelper,
                     new: &newHelper,
                     oldPaint: oldPaint,
                     newPaint: newPaint
                 )
             default:
-                return asyncLayer.updateShadowStyle(
+                return layer.updateShadowStyle(
                     oldShadow: oldShadow,
                     newShadow: newShadow
                 )
             }
         }
         #else
-        _openSwiftUIUnimplementedWarning()
+        _openSwiftUIPlatformUnimplementedWarning()
         return false
         #endif
     }
@@ -2053,27 +1890,9 @@ extension DisplayList.ViewUpdater.Platform {
         drawingView = drawable
         return drawable
     }
-
-    func forEachChild(
-        of viewInfo: DisplayList.ViewUpdater.ViewInfo,
-        do body: (AnyObject) -> Void
-    ) {
-        let kind = viewInfo.state.kind
-        if kind.isContainer {
-            for subview in subviews(viewInfo.container) {
-                body(subview)
-            }
-        }
-        if kind == .mask,
-           let maskView = maskView(viewInfo.view) {
-            for subview in subviews(maskView) {
-                body(subview)
-            }
-        }
-    }
 }
 
-// MARK: - DisplayList.GraphicsRenderer + Platform [WIP]
+// MARK: - DisplayList.GraphicsRenderer + Platform
 
 extension DisplayList.GraphicsRenderer {
     package func drawPlatformLayer(
@@ -2082,14 +1901,20 @@ extension DisplayList.GraphicsRenderer {
         size: CGSize,
         update: Bool
     ) {
-        #if canImport(Darwin)
+        #if canImport(QuartzCore)
         if update {
             layer.bounds = CGRect(origin: .zero, size: size)
             layer.layoutIfNeeded()
         }
-        ctx.drawLayer(flags: []) { _ in
-            // TODO: Blocked by GraphicsContext
-            _openSwiftUIUnimplementedFailure()
+        ctx.drawLayer { layerCtx in
+            if layer.isGeometryFlipped {
+                layerCtx.concatenate(
+                    CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: 0, ty: size.height)
+                )
+            }
+            layerCtx.withCGContext { cgContext in
+                layer.render(in: cgContext)
+            }
         }
         #else
         _openSwiftUIPlatformUnimplementedWarning()
@@ -2097,7 +1922,7 @@ extension DisplayList.GraphicsRenderer {
     }
 }
 
-// MARK: - GraphicsFilter + Platform Filters [TODO]
+// MARK: - [GraphicsFilter] + popColorMultiply
 
 extension [GraphicsFilter] {
     fileprivate mutating func popColorMultiply(
@@ -2111,16 +1936,5 @@ extension [GraphicsFilter] {
         }
         removeLast()
         return color
-    }
-}
-
-extension GraphicsFilter {
-    static func updateAsync(
-        layer: inout DisplayList.ViewUpdater.AsyncLayer,
-        oldFilters: [GraphicsFilter],
-        newFilters: [GraphicsFilter]
-    ) -> Bool {
-        _openSwiftUIUnimplementedWarning()
-        return false
     }
 }

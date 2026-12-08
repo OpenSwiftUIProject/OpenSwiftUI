@@ -23,7 +23,7 @@ package struct _DisplayList_Identity: Hashable, Codable, CustomStringConvertible
     }
     
     package init() {
-        lastIdentity += 1
+        lastIdentity.unsafeIncrement()
         self.init(value: lastIdentity)
     }
     

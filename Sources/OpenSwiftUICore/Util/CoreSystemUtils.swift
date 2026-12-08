@@ -49,3 +49,14 @@ extension CoreSystem {
         #endif
     }
 }
+
+extension ViewSystem {
+    @inline(__always)
+    package static var `default`: ViewSystem {
+        #if canImport(Darwin)
+        isAppKitBased() ? .nsView : .uiView
+        #else
+        .caLayer
+        #endif
+    }
+}

@@ -176,7 +176,7 @@ public struct GraphicsContext {
         }
 
         fileprivate let shared: Shared
-        fileprivate let state: ORBDrawingState
+        let state: ORBDrawingState
         fileprivate var environmentOverride: EnvironmentValues?
         fileprivate var opacity: Float = 1
         fileprivate var blendMode: ORBBlendMode = .normal
@@ -2865,27 +2865,6 @@ extension GraphicsContext {
         var context = GraphicsContext(displayList: list, environment: environment)
         content(&context)
         list.render(in: ctx, options: nil)
-    }
-
-    // TODO: Move to DisplayList.GraphicsRenderer.swift
-    func renderMissingPlatformView(size: CGSize) {
-        let center = CGPoint(x: size.width * 0.5, y: size.height * 0.5)
-        let halfSide = min(size.width, size.height) * 0.5
-        let lineWidth = halfSide * 0.2
-        let radius = halfSide - lineWidth
-        let offset = radius * (0.5 as CGFloat).squareRoot()
-        var sign = Path(
-            ellipseIn: CGRect(
-                x: center.x - radius,
-                y: center.y - radius,
-                width: radius * 2,
-                height: radius * 2
-            )
-        )
-        sign.move(to: CGPoint(x: center.x + offset, y: center.y + offset))
-        sign.addLine(to: CGPoint(x: center.x - offset, y: center.y - offset))
-        fill(Path(CGRect(origin: .zero, size: size)), with: .color(.yellow))
-        stroke(sign, with: .color(.red), lineWidth: lineWidth)
     }
 }
 
