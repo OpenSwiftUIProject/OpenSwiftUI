@@ -2,6 +2,7 @@
 //  CALayerPrivate.m
 //  OpenSwiftUI_SPI
 
+#import "CALayerPrivate.h"
 #import "CoreAnimation_Private.h"
 
 #if __has_include(<QuartzCore/CALayer.h>)
@@ -51,13 +52,13 @@
     func(self, selector, needsLayout);
 }
 
-- (uint32_t)disableUpdateMask_openswiftui_safe_wrapper {
-    OPENSWIFTUI_SAFE_WRAPPER_IMP(uint32_t, @"disableUpdateMask", 0);
+- (CAUpdateMask)disableUpdateMask_openswiftui_safe_wrapper {
+    OPENSWIFTUI_SAFE_WRAPPER_IMP(CAUpdateMask, @"disableUpdateMask", 0);
     return func(self, selector);
 }
 
-- (void)setDisableUpdateMask_openswiftui_safe_wrapper:(uint32_t)mask {
-    OPENSWIFTUI_SAFE_WRAPPER_IMP(void, @"setDisableUpdateMask:", , uint32_t);
+- (void)setDisableUpdateMask_openswiftui_safe_wrapper:(CAUpdateMask)mask {
+    OPENSWIFTUI_SAFE_WRAPPER_IMP(void, @"setDisableUpdateMask:", , CAUpdateMask);
     func(self, selector, mask);
 }
 
