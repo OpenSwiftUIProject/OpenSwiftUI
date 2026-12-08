@@ -3,13 +3,15 @@
 //  OpenSwiftUICore
 //
 //  Audited for 6.5.4
-//  Status: WIP
+//  Status: Complete
 
 package import OpenCoreGraphicsShims
 import OpenQuartzCoreShims
 #if canImport(QuartzCore)
 import QuartzCore_Private
 #endif
+
+// MARK: - GraphicsFilter
 
 package enum GraphicsFilter: Equatable {
     case blur(BlurStyle)
@@ -32,12 +34,12 @@ package enum GraphicsFilter: Equatable {
     case colorCurves(GraphicsFilter.ColorCurves)
     case shader(GraphicsFilter.ShaderFilter)
     case alphaThreshold(GraphicsFilter.AlphaThreshold)
-    
+
     package struct ColorMonochrome: Equatable {
         package var color: Color.Resolved
         package var amount: Float
         package var bias: Float
-        
+
         package init(color: Color.Resolved, amount: Float, bias: Float) {
             self.color = color
             self.amount = amount
@@ -47,10 +49,15 @@ package enum GraphicsFilter: Equatable {
 
     package struct Curve: Equatable {
         package var values: (Float, Float, Float, Float)
-        
+
         package init(_ values: (Float, Float, Float, Float)) {
             self.values = values
         }
+
+        package init(_ values: SIMD4<Float>) {
+            self.init((values.x, values.y, values.z, values.w))
+        }
+
         package static func == (lhs: GraphicsFilter.Curve, rhs: GraphicsFilter.Curve) -> Bool {
             lhs.values == rhs.values
         }
@@ -59,7 +66,7 @@ package enum GraphicsFilter: Equatable {
     package struct LuminanceCurve: Equatable {
         package var curve: GraphicsFilter.Curve
         package var amount: Float
-        
+
         package init(curve: GraphicsFilter.Curve, amount: Float) {
             self.curve = curve
             self.amount = amount
@@ -71,7 +78,7 @@ package enum GraphicsFilter: Equatable {
         package var greenCurve: GraphicsFilter.Curve
         package var blueCurve: GraphicsFilter.Curve
         package var opacityCurve: GraphicsFilter.Curve
-        
+
         package init(redCurve: GraphicsFilter.Curve, greenCurve: GraphicsFilter.Curve, blueCurve: GraphicsFilter.Curve, opacityCurve: GraphicsFilter.Curve) {
             self.redCurve = redCurve
             self.greenCurve = greenCurve
@@ -101,11 +108,13 @@ package enum GraphicsFilter: Equatable {
     }
 }
 
+// MARK: - GraphicsBlendMode
+
 package enum GraphicsBlendMode: Equatable {
     case blendMode(GraphicsContext.BlendMode)
 
     case caFilter(AnyObject)
-    
+
     package init(_ mode: BlendMode) {
         self = .blendMode(.init(mode))
     }
@@ -114,12 +123,12 @@ package enum GraphicsBlendMode: Equatable {
 
     package static func == (lhs: GraphicsBlendMode, rhs: GraphicsBlendMode) -> Bool {
         switch (lhs, rhs) {
-            case (.blendMode(let lhs), .blendMode(let rhs)): lhs == rhs
-            case (.caFilter(let lhs), .caFilter(let rhs)): lhs === rhs
-            default: false
+        case let (.blendMode(lhs), .blendMode(rhs)): lhs == rhs
+        case let (.caFilter(lhs), .caFilter(rhs)): lhs === rhs
+        default: false
         }
     }
-    
+
     @inline(__always)
     func filter(compositingGroup: Bool) -> Any? {
         switch self {
@@ -166,6 +175,36 @@ extension GraphicsFilter {
             monochrome.amount == 0
         case let .luminanceCurve(curve):
             curve.amount == 0
+        default:
+            false
+        }
+    }
+
+    package func domainOfDefinition(for src: CGRect) -> CGRect {
+        switch self {
+        case let .blur(style):
+            guard !style.isOpaque else { return src }
+            let spread = style.radius * -2.8
+            return src.insetBy(dx: spread, dy: spread)
+        case let .shadow(shadow):
+            let shadowRect = src.inset(by: shadow.insets)
+            return shadow.kind.contains(.only) ? shadowRect : shadowRect.union(src)
+        case let .shader(shaderFilter):
+            let offset = shaderFilter.shader.maxSampleOffset
+            return src.insetBy(dx: -abs(offset.width), dy: -abs(offset.height))
+        default:
+            return src
+        }
+    }
+
+    package var changesDOD: Bool {
+        switch self {
+        case let .blur(style):
+            !style.isOpaque
+        case let .variableBlur(style):
+            !style.isOpaque
+        case .shadow:
+            true
         default:
             false
         }
@@ -402,5 +441,3 @@ extension GraphicsFilter.AlphaThreshold: ProtobufMessage {
         }
     }
 }
-
-// TODO: Remaining extension API

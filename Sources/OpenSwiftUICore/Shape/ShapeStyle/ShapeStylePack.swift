@@ -12,7 +12,7 @@ package struct _ShapeStyle_Pack: Equatable {
     package struct Style: Equatable, Sendable {
         package var fill: _ShapeStyle_Pack.Fill
         package var opacity: Float
-        package private(set) var _blend: GraphicsBlendMode?
+        package var _blend: GraphicsBlendMode?
 
         package var blend: GraphicsBlendMode {
             _blend ?? .normal

@@ -3,7 +3,7 @@
 //  OpenSwiftUICore
 //
 //  Audited for 6.5.4
-//  Status: Blocked by InterpolatedDisplayList
+//  Status: Complete
 //  ID: 7377A3587909D054D379011E12826F37 (SwiftUICore)
 
 package import OpenAttributeGraphShims
@@ -63,7 +63,7 @@ extension _ViewOutputs {
         animatesSize: Bool,
         defersRender: Bool
     ) where T: InterpolatableContent {
-        guard let list = preferences.displayList else {
+        guard let list = displayList else {
             return
         }
         let interpolatedDisplayList = Attribute(
@@ -94,7 +94,7 @@ extension _ViewOutputs {
     }
 }
 
-// MARK: - InterpolatedDisplayList [WIP]
+// MARK: - InterpolatedDisplayList
 
 private struct InterpolatedDisplayList<Content>: StatefulRule, AsyncAttribute where Content: InterpolatableContent {
     let group: DisplayList.InterpolatorGroup
@@ -117,48 +117,6 @@ private struct InterpolatedDisplayList<Content>: StatefulRule, AsyncAttribute wh
     var resetSeed: UInt32
     var contentVersion: DisplayList.Version
 
-    init(
-        group: DisplayList.InterpolatorGroup,
-        content: Attribute<Content>,
-        position: Attribute<CGPoint>,
-        animatedPosition: Attribute<CGPoint>,
-        containerPosition: Attribute<CGPoint>,
-        size: Attribute<CGSize>,
-        phase: Attribute<_GraphInputs.Phase>,
-        time: Attribute<Time>,
-        transaction: Attribute<Transaction>,
-        environment: Attribute<EnvironmentValues>,
-        pixelLength: Attribute<CGFloat>,
-        list: OptionalAttribute<DisplayList>,
-        animatesSize: Bool,
-        defersRender: Bool,
-        supportsVFD: Bool,
-        lastContent: Content?,
-        lastSize: CGSize,
-        resetSeed: UInt32,
-        contentVersion: DisplayList.Version
-    ) {
-        self.group = group
-        self._content = content
-        self._position = position
-        self._animatedPosition = animatedPosition
-        self._containerPosition = containerPosition
-        self._size = size
-        self._phase = phase
-        self._time = time
-        self._transaction = transaction
-        self._environment = environment
-        self._pixelLength = pixelLength
-        self._list = list
-        self.animatesSize = animatesSize
-        self.defersRender = defersRender
-        self.supportsVFD = supportsVFD
-        self.lastContent = lastContent
-        self.lastSize = lastSize
-        self.resetSeed = resetSeed
-        self.contentVersion = contentVersion
-    }
-
     typealias Value = DisplayList
 
     mutating func updateValue() {
@@ -171,17 +129,57 @@ private struct InterpolatedDisplayList<Content>: StatefulRule, AsyncAttribute wh
         let (content, contentChanged) = $content.changedValue()
         let size = size
         let environment = environment
-        let state = environment.contentTransitionState
+        var state = environment.contentTransitionState
         let version = DisplayList.Version(forUpdate: ())
+        var listener: AnimationListener?
         if let lastContent,
            (contentChanged && lastContent.requiresTransition(to: content))
            || (lastContent.appliesTransitionsForSizeChanges && lastSize != size),
            !transaction.disablesContentTransitions {
             contentVersion = version
-            _ = state
-            _openSwiftUIUnimplementedWarning()
+            if state.transition.isNamed(.default) {
+                state.transition = Content.defaultTransition
+                state.transition.isReplaceable = true
+            }
+            if !state.transition.isNamed(.identity) {
+                lastContent.modifyTransition(state: &state, to: content)
+            }
+            if state.transition.isNamed(.identity) {
+                state.animation = nil
+            } else {
+                let transaction = Graph.withoutUpdate { self.transaction }
+                if state.animation == nil {
+                    state.animation = transaction.animation ?? lastContent.defaultAnimation(to: content)
+                }
+                if state.animation != nil {
+                    listener = transaction.combinedAnimationListener
+                }
+            }
+            state.transition.applyEnvironmentValues(
+                style: state.style,
+                layoutDirection: environment.layoutDirection
+            )
+        } else {
+            if lastContent == nil {
+                contentVersion = version
+            }
+            state.animation = nil
         }
-        // FIXME
+        lastContent = content
+        lastSize = size
+        var rasterizationOptions = state.rasterizationOptions
+        if content.addsDrawingGroup {
+            rasterizationOptions.flags.insert(.isAccelerated)
+        }
+        group.update(
+            contentSeed: DisplayList.Seed(contentVersion),
+            transition: state.transition,
+            animation: state.animation,
+            listener: listener,
+            contentsScale: Float(1 / pixelLength),
+            rasterizationOptions: rasterizationOptions,
+            supportsVFD: supportsVFD
+        )
         let offset = animatedPosition - containerPosition
         let contentOrigin: CGPoint
         let contentOffset: CGSize
@@ -194,28 +192,14 @@ private struct InterpolatedDisplayList<Content>: StatefulRule, AsyncAttribute wh
             contentOffset = contentOrigin - CGPoint(offset)
         }
         var result = list ?? DisplayList()
-        if defersRender {
-            let effect = DisplayList.Effect.interpolatorRoot(
-                group,
-                contentOrigin: contentOrigin,
-                contentOffset: contentOffset
-            )
-            let item = DisplayList.Item(
-                .effect(effect, result),
-                frame: .zero,
-                identity: .none,
-                version: version
-            )
-            result = DisplayList(item)
-        } else {
-            _ = group.rewriteDisplayList(
-                &result,
-                time: $time,
-                contentOrigin: contentOrigin,
-                contentOffset: contentOffset,
-                version: version
-            )
-        }
+        group.apply(
+            to: &result,
+            time: $time,
+            contentOrigin: contentOrigin,
+            contentOffset: contentOffset,
+            version: version,
+            defersRender: defersRender
+        )
         result.translate(by: offset, version: version)
         value = result
     }

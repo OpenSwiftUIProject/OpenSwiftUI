@@ -286,8 +286,8 @@ private struct ViewGraphTransform {
                 case let .interpolatorRoot(group, contentOrigin, contentOffset):
                     var n = nestedList
                     var v = apply(to: &n)
-                    if group.rewriteDisplayList(
-                        &n,
+                    if group.apply(
+                        to: &n,
                         time: time,
                         contentOrigin: contentOrigin,
                         contentOffset: contentOffset,
