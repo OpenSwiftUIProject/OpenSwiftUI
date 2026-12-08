@@ -411,6 +411,112 @@ extension GraphicsFilter.Curve {
 }
 #endif
 
+// MARK: - GraphicsFilter + updateAsync
+
+extension GraphicsFilter {
+    static func updateAsync(
+        layer: inout DisplayList.ViewUpdater.AsyncLayer,
+        oldFilters: [GraphicsFilter],
+        newFilters: [GraphicsFilter]
+    ) -> Bool {
+        #if canImport(QuartzCore)
+        guard oldFilters.count == newFilters.count else {
+            return false
+        }
+        func setFilterInput(_ value: NSObject, index: Int, key: String) {
+            layer.cache.pointee.setAsyncValue(
+                value,
+                for: "filters.@index(\(index)).\(key)",
+                in: layer.layer,
+                usingPresentationModifier: true
+            )
+        }
+        for index in oldFilters.indices {
+            switch (oldFilters[index], newFilters[index]) {
+            case let (.blur(oldStyle), .blur(newStyle)):
+                guard oldStyle.isOpaque == newStyle.isOpaque else {
+                    return false
+                }
+                if oldStyle.radius != newStyle.radius {
+                    setFilterInput(NSNumber(value: newStyle.radius), index: index, key: "inputRadius")
+                }
+            case (.shadow, .shadow), (.projection, .projection):
+                _openSwiftUIUnreachableCode()
+            case let (.colorMatrix(oldMatrix, oldPremultiplied), .colorMatrix(newMatrix, newPremultiplied)):
+                guard oldPremultiplied == newPremultiplied else {
+                    return false
+                }
+                if oldMatrix != newMatrix {
+                    setFilterInput(
+                        NSValue(caColorMatrix: newMatrix.caColorMatrix),
+                        index: index,
+                        key: "inputColorMatrix"
+                    )
+                }
+            case let (.colorMultiply(oldColor), .colorMultiply(newColor)):
+                if oldColor != newColor {
+                    setFilterInput(
+                        unsafeDowncast(newColor.cgColor, to: NSObject.self),
+                        index: index,
+                        key: "inputColor"
+                    )
+                }
+            case let (.hueRotation(oldAngle), .hueRotation(newAngle)):
+                if oldAngle.radians != newAngle.radians {
+                    setFilterInput(NSNumber(value: newAngle.radians), index: index, key: "inputAngle")
+                }
+            case let (.saturation(oldAmount), .saturation(newAmount)),
+                 let (.brightness(oldAmount), .brightness(newAmount)),
+                 let (.contrast(oldAmount), .contrast(newAmount)),
+                 let (.grayscale(oldAmount), .grayscale(newAmount)):
+                if Float(oldAmount) != Float(newAmount) {
+                    setFilterInput(NSNumber(value: Float(newAmount)), index: index, key: "inputAmount")
+                }
+            case (.luminanceToAlpha, .luminanceToAlpha),
+                 (.colorInvert, .colorInvert):
+                break
+            case let (.colorMonochrome(oldMonochrome), .colorMonochrome(newMonochrome)):
+                if oldMonochrome.color != newMonochrome.color {
+                    setFilterInput(
+                        unsafeDowncast(newMonochrome.color.cgColor, to: NSObject.self),
+                        index: index,
+                        key: "inputColor"
+                    )
+                }
+                if oldMonochrome.amount != newMonochrome.amount {
+                    setFilterInput(
+                        NSNumber(value: newMonochrome.amount),
+                        index: index,
+                        key: "inputAmount"
+                    )
+                }
+                if oldMonochrome.bias != newMonochrome.bias {
+                    setFilterInput(
+                        NSNumber(value: newMonochrome.bias),
+                        index: index,
+                        key: "inputBias"
+                    )
+                }
+            case let (.vibrantColorMatrix(oldMatrix), .vibrantColorMatrix(newMatrix)):
+                if oldMatrix != newMatrix {
+                    setFilterInput(
+                        NSValue(caColorMatrix: newMatrix.caColorMatrix),
+                        index: index,
+                        key: "inputColorMatrix"
+                    )
+                }
+            default:
+                return false
+            }
+        }
+        return true
+        #else
+        _openSwiftUIPlatformUnimplementedWarning()
+        return false
+        #endif
+    }
+}
+
 // MARK: - CAFrameRateRange + interval
 
 #if (os(iOS) || os(visionOS)) && canImport(QuartzCore)

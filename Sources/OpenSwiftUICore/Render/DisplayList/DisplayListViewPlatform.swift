@@ -3,7 +3,7 @@
 //  OpenSwiftUICore
 //
 //  Audited for 6.5.4
-//  Status: Blocked by GraphicsContext
+//  Status: Complete
 //  ID: 8BBC66CBE42B8A65F8A2F3799C81A349 (SwiftUICore)
 
 public import OpenQuartzCoreShims
@@ -1922,7 +1922,7 @@ extension DisplayList.GraphicsRenderer {
     }
 }
 
-// MARK: - GraphicsFilter + Platform Filters [TODO]
+// MARK: - [GraphicsFilter] + popColorMultiply
 
 extension [GraphicsFilter] {
     fileprivate mutating func popColorMultiply(
@@ -1936,16 +1936,5 @@ extension [GraphicsFilter] {
         }
         removeLast()
         return color
-    }
-}
-
-extension GraphicsFilter {
-    static func updateAsync(
-        layer: inout DisplayList.ViewUpdater.AsyncLayer,
-        oldFilters: [GraphicsFilter],
-        newFilters: [GraphicsFilter]
-    ) -> Bool {
-        _openSwiftUIUnimplementedWarning()
-        return false
     }
 }
