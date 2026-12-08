@@ -424,6 +424,8 @@ extension GraphicsFilter {
             return false
         }
         func setFilterInput(_ value: NSObject, index: Int, key: String) {
+            // NOTE: Maybe this should use `oldFilters.count - 1 - index` since `caFilters()` iterates `reversed()`.
+            // Currently kept aligned with SwiftUI's behavior.
             layer.cache.pointee.setAsyncValue(
                 value,
                 for: "filters.@index(\(index)).\(key)",
