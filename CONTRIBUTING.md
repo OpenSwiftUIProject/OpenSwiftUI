@@ -9,11 +9,22 @@ continues.
 
 ## Before you start
 
+> [!IMPORTANT]
+> To prevent low-effort, unverified AI-generated pull requests, opening pull
+> requests is currently limited to repository collaborators. If you are not a
+> collaborator yet, open an issue first to discuss your idea and request
+> collaborator access.
+
 - Search the existing issues and pull requests before starting work.
-- Small, focused fixes can be submitted directly as pull requests.
-- For large API additions, architectural changes, or new platform work, open an
-  issue or discussion first so the approach can be agreed on before substantial
-  implementation work begins.
+- Open an issue (or comment on an existing issue) describing the problem, fix,
+  or feature idea before preparing a pull request.
+- Once a maintainer confirms that the issue makes sense and you would like to
+  contribute the code, collaborator access will be granted manually so you can
+  open a pull request.
+- Existing collaborators can submit small, focused fixes directly as pull
+  requests. For large API additions, architectural changes, or new platform
+  work, open an issue or discussion first so the approach can be agreed on
+  before substantial implementation work begins.
 
 ## Development setup
 
@@ -118,7 +129,8 @@ docs: require Conventional Commits
 
 ## Pull requests
 
-Pull requests should:
+Pull requests require collaborator access (see
+[Before you start](#before-you-start)) and should:
 
 - explain the problem and the chosen approach;
 - link related issues or discussions;
@@ -127,8 +139,10 @@ Pull requests should:
 - include screenshots for visual changes when they help reviewers.
 
 Keep commits understandable and the final diff free of generated build output,
-local configuration, and unrelated cleanup. Draft pull requests are welcome
-for early feedback on work in progress.
+local configuration, and unrelated cleanup. Do not submit unreviewed or
+unverified AI-generated code; make sure you understand and validate every
+change you submit. Draft pull requests are welcome for early feedback on work
+in progress.
 
 ## Documentation
 
