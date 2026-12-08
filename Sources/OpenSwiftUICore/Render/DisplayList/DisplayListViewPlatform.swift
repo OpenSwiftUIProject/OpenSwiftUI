@@ -1499,7 +1499,7 @@ extension DisplayList.ViewUpdater.Platform {
             if boundsChanged {
                 CoreViewSetSize(system: viewSystem, view: viewInfo.view, size: bounds.size)
             }
-            viewLayer(viewInfo.view).contentsScale = state.pointee.globals.pointee.environment.contentsScale
+            viewLayer(viewInfo.view).rasterizationScale = state.pointee.globals.pointee.environment.contentsScale
             if boundsChanged, viewInfo.state.kind == .mask {
                 setMaskGeometry(of: viewInfo.view, bounds: bounds)
             }
