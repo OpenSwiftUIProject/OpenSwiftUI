@@ -5,7 +5,7 @@
 #define CALayerPrivate_h
 
 #include "OpenSwiftUIBase.h"
-#include "CAUpdateMask.h"
+#include "CADisableUpdateMask.h"
 
 #if __has_include(<QuartzCore/CALayer.h>)
 
@@ -24,7 +24,7 @@ typedef NSString *CALayerContentsScaling NS_TYPED_ENUM;
 @property (nonatomic, assign) BOOL allowsGroupBlending_openswiftui_safe_wrapper OPENSWIFTUI_SWIFT_NAME(allowsGroupBlending);
 @property (nonatomic, assign) BOOL allowsHitTesting_openswiftui_safe_wrapper OPENSWIFTUI_SWIFT_NAME(allowsHitTesting);
 @property (nonatomic, assign) BOOL needsLayoutOnGeometryChange_openswiftui_safe_wrapper OPENSWIFTUI_SWIFT_NAME(needsLayoutOnGeometryChange);
-@property (nonatomic, assign) CAUpdateMask disableUpdateMask_openswiftui_safe_wrapper OPENSWIFTUI_SWIFT_NAME(disableUpdateMask);
+@property (nonatomic, assign) CADisableUpdateMask disableUpdateMask_openswiftui_safe_wrapper OPENSWIFTUI_SWIFT_NAME(disableUpdateMask);
 @property (nonatomic, assign) BOOL shadowPathIsBounds_openswiftui_safe_wrapper OPENSWIFTUI_SWIFT_NAME(shadowPathIsBounds);
 
 /// Private property to control contents alpha channel swizzling.
