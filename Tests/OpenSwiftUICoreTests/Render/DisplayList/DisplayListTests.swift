@@ -3,6 +3,7 @@
 //  OpenSwiftUICoreTests
 
 import Foundation
+import OpenCoreGraphicsShims
 @testable import OpenSwiftUICore
 import OpenSwiftUITestsSupport
 import Testing
