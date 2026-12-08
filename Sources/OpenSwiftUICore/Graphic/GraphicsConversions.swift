@@ -7,20 +7,218 @@
 //  ID: 07401C2C9845FAA2984B0D65D34F2B64 (SwiftUICore)
 
 import Foundation
+import OpenAttributeGraphShims
 package import OpenCoreGraphicsShims
+import OpenRenderBoxShims
 #if canImport(QuartzCore)
 import QuartzCore_Private
 #endif
 
-// MARK: - ORBGradientFlags + GraphicsContext.GradientOptions [WIP]
+// MARK: - ORBShadowFlags + GraphicsContext.ShadowOptions
 
-//extension ORBGradientFlags {
-//    func union(_ options: GraphicsContext.GradientOptions) -> ORBGradientFlags {
-//        _openSwiftUIUnimplementedFailure()
-//    }
-//}
+extension ORBShadowFlags {
+    init(_ options: GraphicsContext.ShadowOptions) {
+        var flags: ORBShadowFlags = []
+        if options.contains(.shadowAbove) {
+            flags.insert(.above)
+        }
+        if options.contains(.shadowOnly) {
+            flags.insert(.only)
+        }
+        if options.contains(.invertsAlpha) {
+            flags.insert(.invertsAlpha)
+        }
+        if options.contains(.disablesGroup) {
+            flags.insert(.disablesGroup)
+        }
+        self = flags
+    }
+}
 
-#if canImport(CoreGraphics)
+// MARK: - ORBBlurFlags + BlurOptions, FilterOptions & BlurStyle
+
+extension ORBBlurFlags {
+    @inline(__always)
+    init(_ options: GraphicsContext.BlurOptions) {
+        var flags: ORBBlurFlags = []
+        if options.contains(.opaque) {
+            flags.insert(.opaque)
+        }
+        if options.contains(.dithersResult) {
+            flags.insert(.dither)
+        }
+        self = flags
+    }
+
+    @inline(__always)
+    init(_ options: GraphicsContext.FilterOptions) {
+        self = options.contains(.linearColor) ? .linearColor : []
+    }
+
+    @inline(__always)
+    init(_ style: BlurStyle) {
+        var flags: ORBBlurFlags = []
+        if style.isOpaque {
+            flags.insert(.opaque)
+        }
+        if style.dither {
+            flags.insert(.dither)
+        }
+        self = flags
+    }
+
+    @inline(__always)
+    init(_ style: VariableBlurStyle) {
+        var flags: ORBBlurFlags = []
+        if style.isOpaque {
+            flags.insert(.opaque)
+        }
+        if style.dither {
+            flags.insert(.dither)
+        }
+        self = flags
+    }
+}
+
+// MARK: - ORBColorFilterFlags + GraphicsContext.FilterOptions
+
+extension ORBColorFilterFlags {
+    @inline(__always)
+    init(_ options: GraphicsContext.FilterOptions, in colorSpace: ORBColor.ColorSpace) {
+        self = options.contains(.linearColor) || colorSpace == .linearSRGB ? .linearColor : .deviceColor
+    }
+}
+
+// MARK: - ORBLayerFlags + GraphicsContext.LayerOptions
+
+@available(OpenSwiftUI_v6_0, *)
+extension ORBLayerFlags {
+    @inline(__always)
+    init(_ options: GraphicsContext.LayerOptions) {
+        self.init(rawValue: options.rawValue)
+    }
+}
+
+// MARK: - ORBGradientFlags + GradientOptions, FilterOptions & ResolvedGradient.ColorSpace
+
+extension ORBGradientFlags {
+    func union(_ options: GraphicsContext.GradientOptions) -> ORBGradientFlags {
+        var flags = self
+        if options.contains(.repeat) {
+            flags.subtract(.edgeModeMask)
+            flags.insert(.repeat)
+        }
+        if options.contains(.mirror) {
+            flags.subtract(.edgeModeMask)
+            flags.insert(.mirror)
+        }
+        if options.contains(.linearColor) {
+            flags.subtract([.linearColor, .deviceColor])
+            flags.insert(.linearColor)
+        }
+        if options.contains(.smoothsColors), flags.isDisjoint(with: .interpolationMask) {
+            flags.insert(.smooth)
+        }
+        return flags
+    }
+
+    @inline(__always)
+    init(_ options: GraphicsContext.FilterOptions) {
+        self = options.contains(.linearColor) ? .linearColor : []
+    }
+
+    @inline(__always)
+    init(_ colorSpace: ResolvedGradient.ColorSpace) {
+        self = switch colorSpace {
+        case .device: .deviceColor
+        case .linear: .linearColor
+        case .perceptual: .perceptualColor
+        }
+    }
+}
+
+// MARK: - ORBMeshGradientFlags + MeshGradient
+
+@available(OpenSwiftUI_v6_0, *)
+extension ORBMeshGradientFlags {
+    @inline(__always)
+    init(_ mesh: MeshGradient) {
+        var flags: ORBMeshGradientFlags = switch mesh.colorSpace.base {
+        case .device: []
+        case .linear: .linearColor
+        case .perceptual: .perceptualColor
+        }
+        if mesh.smoothsColors {
+            flags.insert(.smoothsColors)
+        }
+        self = flags
+    }
+}
+
+// MARK: - ORBBlendMode + GraphicsContext.BlendMode
+
+extension ORBBlendMode {
+    @inline(__always)
+    init(_ blendMode: GraphicsContext.BlendMode) {
+        self.init(rawValue: blendMode.rawValue)!
+    }
+}
+
+extension GraphicsContext.BlendMode {
+    @inline(__always)
+    init(_ blendMode: ORBBlendMode) {
+        self.init(rawValue: blendMode.rawValue)
+    }
+}
+
+// MARK: - CGBlendMode + ORBBlendMode
+
+extension CGBlendMode {
+    @inline(__always)
+    init(_ blendMode: ORBBlendMode) {
+        self.init(rawValue: blendMode.rawValue)!
+    }
+}
+
+// MARK: - ORBUUID + UUID
+
+extension ORBUUID {
+    @inline(__always)
+    init(_ uuid: UUID) {
+        self.init(bytes: uuid.uuid)
+    }
+}
+
+extension UUID {
+    @inline(__always)
+    init(_ uuid: ORBUUID) {
+        self.init(uuid: uuid.bytes)
+    }
+}
+
+// MARK: - ORBInterpolationMode + Image.Interpolation
+
+extension ORBInterpolationMode {
+    @inline(__always)
+    init(_ interpolation: Image.Interpolation) {
+        self = switch interpolation {
+        case .none: .none
+        case .low: .lowQuality
+        case .medium: .mediumQuality
+        case .high: .highQuality
+        }
+    }
+}
+
+// MARK: - Color.Resolved + rbColor
+
+extension Color.Resolved {
+    @inline(__always)
+    func rbColor(in space: ORBColor.ColorSpace) -> ORBColor {
+        let color = ORBColor(red: linearRed, green: linearGreen, blue: linearBlue, alpha: opacity)
+        return space == .linearSRGB ? color : color.fromLinear()
+    }
+}
 
 // MARK: - BlendMode + CGBlendMode
 
@@ -52,7 +250,6 @@ extension BlendMode {
         }
     }
 }
-#endif
 
 // MARK: - GraphicsContext.BlendMode + BlendMode
 
@@ -234,3 +431,68 @@ extension CAFrameRateRange {
     }
 }
 #endif
+
+// MARK: - Animation + ORBAnimation
+
+extension Animation {
+    @inline(__always)
+    var rbAnimation: ORBAnimation {
+        let animation = ORBAnimation()
+        function.apply(to: animation)
+        return animation
+    }
+}
+
+extension Animation.Function {
+    func apply(to animation: ORBAnimation) {
+        switch self {
+        case let .linear(duration):
+            animation.addPreset(0, duration: duration)
+        case let .circularEaseIn(duration):
+            animation.addPreset(8, duration: duration)
+        case let .circularEaseOut(duration):
+            animation.addPreset(9, duration: duration)
+        case let .circularEaseInOut(duration):
+            animation.addPreset(10, duration: duration)
+        case let .bezier(duration, cp1, cp2):
+            animation.addBezierDuration(duration, controlPoint1: cp1, controlPoint2: cp2)
+        case let .spring(duration, mass, stiffness, damping, initialVelocity):
+            animation.addSpringDuration(
+                duration,
+                mass: mass,
+                stiffness: stiffness,
+                damping: damping,
+                initialVelocity: initialVelocity
+            )
+        case let .customFunction(fn):
+            var samples: [(Float, Float)] = []
+            var context = AnimationContext<Double>(environment: nil as WeakAttribute<EnvironmentValues>?)
+            var time: Double = 0
+            while time < 10.0, let value = fn(time, &context) {
+                samples.append((Float(time), Float(value)))
+                time += 0.1
+            }
+            samples.append((Float(time), 1.0))
+            let invDuration = Float(1.0 / time)
+            for index in samples.indices {
+                samples[index].0 *= invDuration
+            }
+            samples.withUnsafeBufferPointer { buffer in
+                animation.addSampledFunction(
+                    withDuration: time,
+                    count: buffer.count,
+                    values: UnsafeRawPointer(buffer.baseAddress!).assumingMemoryBound(to: Float.self)
+                )
+            }
+        case let .delay(delay, child):
+            animation.addDelay(delay)
+            child.apply(to: animation)
+        case let .speed(speed, child):
+            animation.addSpeed(speed)
+            child.apply(to: animation)
+        case let .repeat(count, autoreverses, child):
+            animation.addRepeatCount(count, autoreverses: autoreverses)
+            child.apply(to: animation)
+        }
+    }
+}

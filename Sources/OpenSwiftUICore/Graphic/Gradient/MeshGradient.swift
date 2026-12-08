@@ -305,22 +305,13 @@ nonisolated public struct MeshGradient: UnaryView, Paint, Equatable, Sendable {
             resolvedColors = colors
         }
         let resolvedBackground = background.resolve(in: environment)
-        var flags: ORBMeshGradientFlags
-        switch colorSpace.base {
-        case .device: flags = []
-        case .linear: flags = .linearColor
-        case .perceptual: flags = .perceptualColor
-        }
-        if smoothsColors {
-            flags.insert(.smoothsColors)
-        }
         return _Paint(
             locations: locations,
             colors: resolvedColors,
             background: resolvedBackground,
             width: width,
             height: height,
-            flags: flags
+            flags: ORBMeshGradientFlags(self)
         )
     }
 

@@ -1140,7 +1140,7 @@ final public class TextDrawingContext {
     @AtomicBox
     var ctx: NSStringDrawingContext
 
-    private init() {
+    init() {
         let ctx = NSStringDrawingContext()
         ctx.wrapsForTruncationMode = true
         ctx.wantsBaselineOffset = true

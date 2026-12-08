@@ -352,22 +352,7 @@ package struct _ShapeStyle_RenderedShape {
             contentSeed: contentSeed,
             options: options
         )
-        #if os(macOS)
         material.visitLayers(&layers)
-        #else
-        switch material.id {
-        #if os(iOS)
-        case let .layers(materialLayers):
-            materialLayers.visit(&layers)
-        #endif
-        #if os(iOS) || os(visionOS)
-        case .intelligenceLightSource_Unreactive, .intelligenceLightSource_AudioReactive:
-            material.visitIntelligenceLightSourceLayers(&layers)
-        #endif
-        default:
-            material.visitCoreMaterialLayers(&layers)
-        }
-        #endif
         let value: DisplayList.Item.Value
         switch layers.items.count {
         case 0: value = .empty
@@ -541,7 +526,7 @@ package struct _ShapeStyle_RenderedShape {
                         in: list.state,
                         color: .white,
                         opacity: 1,
-                        blendMode: .init(rawValue: 0),
+                        blendMode: .normal,
                         flags: [.includeClips]
                     )
                     shape = .alphaMask(makeDrawingItem(
@@ -925,6 +910,101 @@ extension ShapeStyle.Pack.Style {
         in ctx: GraphicsContext,
         bounds: CGRect?
     ) {
-        _openSwiftUIUnimplementedFailure()
+        // TODO: In SwiftUI 6.x / 7.x (through 6.5.4 / 7.2.5), this loop mutates a
+        // per-iteration value copy of `ctx` and discards it without drawing into it,
+        // making style shadow effects a no-op here. Fixed in iOS 27 / SwiftUI 8
+        // by compositing each shadow layer via `beginLayer` / `clip` / `Fill.draw`.
+        for effect in effects.reversed() {
+            var effectContext = ctx
+            effectContext.opacity *= Double(opacity)
+            if case let .blendMode(mode) = effect.blend {
+                effectContext.blendMode = mode
+            }
+            switch effect.kind {
+            case .none:
+                break
+            case let .shadow(shadow):
+                if shadow.kind.contains(.ignoresFill) {
+                    effectContext.opacity = ctx.opacity
+                }
+                effectContext.addFilter(
+                    GraphicsContext.Filter(
+                        storage: .resolvedShadow(
+                            .init(
+                                color: shadow.color,
+                                radius: shadow.radius,
+                                offset: shadow.offset,
+                                midpoint: 0.5,
+                                blend: .normal,
+                                options: []
+                            )
+                        )
+                    )
+                )
+            }
+        }
+        var context = ctx
+        context.opacity *= Double(opacity)
+        if case let .blendMode(mode) = blend {
+            context.blendMode = mode
+        }
+        fill.draw(path, style: style, in: &context, bounds: bounds)
+    }
+}
+
+extension ShapeStyle.Pack.Fill {
+    fileprivate func draw(
+        _ path: Path,
+        style: PathDrawingStyle,
+        in ctx: inout GraphicsContext,
+        bounds: CGRect?
+    ) {
+        switch self {
+        case let .color(color):
+            ctx.draw(path, with: GraphicsContext.ResolvedShading.color(color), style: style)
+        case let .paint(paint):
+            paint.draw(path: path, style: style, in: ctx, bounds: bounds)
+        case let .foregroundMaterial(color, material):
+            let effects = material.resolveEffects()
+            let bounds = bounds ?? path.boundingRect
+            var ctx = ctx
+            for effect in effects {
+                switch effect {
+                case let .opacity(alpha):
+                    ctx.opacity = Double(alpha)
+                case let .blendMode(.blendMode(mode)):
+                    ctx.blendMode = mode
+                case let .filter(filter):
+                    ctx.addFilter(filter, in: bounds)
+                default:
+                    break
+                }
+            }
+            ctx.draw(path, with: GraphicsContext.ResolvedShading.color(color), style: style)
+        case let .backgroundMaterial(material):
+            var ctx = ctx
+            ctx.clip(to: path, opacity: 1, style: style, options: .init())
+            let bounds = bounds ?? path.boundingRect
+            var renderer = MaterialRenderer(ctx: ctx, bounds: bounds)
+            material.visitLayers(&renderer)
+        case let .vibrantColor(color):
+            var ctx = ctx
+            ctx.clip(to: path, opacity: 1, style: style, options: .init())
+            ctx.addFilter(
+                GraphicsContext.Filter(storage: .colorMatrix(color.colorMatrix, premultiplied: false))
+            )
+            let bounds = bounds ?? path.boundingRect
+            ctx.draw(Path(bounds), with: .backdrop, style: .fill(FillStyle()))
+        case let .vibrantMatrix(matrix):
+            var ctx = ctx
+            ctx.clip(to: path, opacity: 1, style: style, options: .init())
+            ctx.addFilter(
+                GraphicsContext.Filter(storage: .colorMatrix(matrix, premultiplied: false))
+            )
+            let bounds = bounds ?? path.boundingRect
+            ctx.draw(Path(bounds), with: .backdrop, style: .fill(FillStyle()))
+        case .multicolor:
+            break
+        }
     }
 }

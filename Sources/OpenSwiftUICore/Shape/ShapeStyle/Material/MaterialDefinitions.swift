@@ -79,10 +79,10 @@ extension ContentStyle.MaterialStyle {
     }
 }
 
-#if os(macOS)
 // MARK: - Material.ResolvedMaterial
 
 extension Material.ResolvedMaterial {
+    #if os(macOS)
     @AtomicBox
     private static var materialCache: MaterialLayerCache = {
         let definitions = MaterialLayerCache.materialsData().flatMap {
@@ -90,8 +90,10 @@ extension Material.ResolvedMaterial {
         }
         return MaterialLayerCache(definitions: definitions)
     }()
+    #endif
 
     package func visitLayers<V: MaterialLayerVisitor>(_ visitor: inout V) {
+        #if os(macOS)
         switch id {
         case .coreMaterial:
             visitCoreMaterialLayers(&visitor)
@@ -107,9 +109,24 @@ extension Material.ResolvedMaterial {
                 visitor.visit(layer: layer)
             }
         }
+        #else
+        switch id {
+        #if os(iOS)
+        case let .layers(layers):
+            layers.visit(&visitor)
+        #endif
+        #if os(iOS) || os(visionOS)
+        case .intelligenceLightSource_Unreactive, .intelligenceLightSource_AudioReactive:
+            visitIntelligenceLightSourceLayers(&visitor)
+        #endif
+        default:
+            visitCoreMaterialLayers(&visitor)
+        }
+        #endif
     }
 }
 
+#if os(macOS)
 // MARK: - MaterialLayerCache
 
 private struct MaterialLayerCache {

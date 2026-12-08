@@ -2,7 +2,7 @@
 //  OpenSwiftUICoreGraphicsContext.h
 //  OpenSwiftUI_SPI
 //
-//  Audited for 6.0.87
+//  Audited for 6.5.4
 //  Status: Complete
 
 #ifndef OpenSwiftUICoreGraphicsContext_h
@@ -16,10 +16,17 @@
 
 OPENSWIFTUI_ASSUME_NONNULL_BEGIN
 
+OPENSWIFTUI_EXTERN_C_BEGIN
+
+OPENSWIFTUI_EXPORT
+void _CGContextSetShapeDistance(CGContextRef ctx, CGFloat distance);
+
+OPENSWIFTUI_EXTERN_C_END
+
 OPENSWIFTUI_SWIFT_NAME(CoreGraphicsContext)
 @interface OpenSwiftUICoreGraphicsContext : NSObject
 
-@property (class, nonatomic, readonly) OpenSwiftUICoreGraphicsContext *current;
+@property (class, nonatomic, readonly, nullable) OpenSwiftUICoreGraphicsContext *current;
 @property (nonatomic, readonly) CGContextRef CGContext;
 
 - (instancetype)initWithCGContext:(CGContextRef)ctx;
