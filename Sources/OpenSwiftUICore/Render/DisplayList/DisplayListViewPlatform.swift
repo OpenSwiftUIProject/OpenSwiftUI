@@ -204,177 +204,6 @@ extension DisplayList.ViewUpdater.Platform {
         return unsafeBitCast(UInt8(rawValue & 3), to: ViewSystem.self)
     }
 
-    package func viewLayer(_ view: AnyObject) -> CALayer {
-        #if canImport(QuartzCore)
-        CoreViewLayer(system: viewSystem, view: view)
-        #else
-        _openSwiftUIPlatformUnimplementedFailure()
-        #endif
-    }
-    
-    @inline(__always)
-    package func subviews(_ view: AnyObject) -> [AnyObject] {
-        #if canImport(QuartzCore)
-        CoreViewSubviews(system: viewSystem, view: view) as [AnyObject]
-        #else
-        _openSwiftUIPlatformUnimplementedFailure()
-        #endif
-    }
-    
-    @inline(__always)
-    package func removeFromSuperview(_ view: AnyObject) {
-        #if canImport(QuartzCore)
-        CoreViewRemoveFromSuperview(system: viewSystem, view: view)
-        #else
-        _openSwiftUIPlatformUnimplementedFailure()
-        #endif
-    }
-
-    @inline(__always)
-    package func addSubview(_ child: AnyObject, to parent: AnyObject, at index: Int) {
-        #if canImport(QuartzCore)
-        CoreViewAddSubview(
-            system: viewSystem,
-            parent: parent,
-            child: child,
-            index: UInt(index)
-        )
-        #else
-        _openSwiftUIPlatformUnimplementedFailure()
-        #endif
-    }
-
-    @inline(__always)
-    package func setFrame(_ frame: CGRect, of view: AnyObject) {
-        #if canImport(QuartzCore)
-        CoreViewSetFrame(system: viewSystem, view: view, frame: frame)
-        #else
-        _openSwiftUIPlatformUnimplementedFailure()
-        #endif
-    }
-
-    @inline(__always)
-    package func frame(of view: AnyObject) -> CGRect? {
-        #if canImport(QuartzCore)
-        CoreViewGetFrame(system: viewSystem, view: view)
-        #else
-        _openSwiftUIPlatformUnimplementedFailure()
-        #endif
-    }
-
-    @inline(__always)
-    package func bounds(of view: AnyObject) -> CGRect? {
-        #if canImport(Darwin)
-        view.bounds
-        #else
-        _openSwiftUIPlatformUnimplementedFailure()
-        #endif
-    }
-
-    @inline(__always)
-    package func maskView(_ view: AnyObject) -> AnyObject? {
-        #if canImport(QuartzCore)
-        CoreViewMaskView(system: viewSystem, view: view) as AnyObject?
-        #else
-        _openSwiftUIPlatformUnimplementedFailure()
-        #endif
-    }
-
-    @inline(__always)
-    package func setClipsToBounds(_ clips: Bool, of view: AnyObject, onLayer: Bool) {
-        #if canImport(QuartzCore)
-        CoreViewSetClipsToBounds(
-            system: viewSystem,
-            view: view,
-            clips: clips,
-            onLayer: onLayer
-        )
-        #else
-        _openSwiftUIPlatformUnimplementedWarning()
-        #endif
-    }
-
-    @inline(__always)
-    package func setGeometry(
-        of view: AnyObject,
-        useViewAPIs: Bool,
-        positionChanged: Bool,
-        boundsOriginChanged: Bool,
-        boundsSizeChanged: Bool,
-        position: CGPoint,
-        bounds: CGRect
-    ) {
-        #if canImport(QuartzCore)
-        CoreViewSetGeometry(
-            system: viewSystem,
-            view: view,
-            useViewAPIs: useViewAPIs,
-            positionChanged: positionChanged,
-            boundsOriginChanged: boundsOriginChanged,
-            boundsSizeChanged: boundsSizeChanged,
-            position: position,
-            bounds: bounds
-        )
-        #else
-        _openSwiftUIPlatformUnimplementedWarning()
-        #endif
-    }
-
-    @inline(__always)
-    package func setMaskGeometry(of view: AnyObject, bounds: CGRect) {
-        #if canImport(QuartzCore)
-        CoreViewSetMaskGeometry(system: viewSystem, view: view, bounds: bounds)
-        #else
-        _openSwiftUIPlatformUnimplementedWarning()
-        #endif
-    }
-    
-    package func setShadow(_ shadow: ResolvedShadowStyle?, layer: CALayer) {
-        #if canImport(QuartzCore)
-        if let shadow {
-            if viewSystem != .caLayer, let delegate = layer.delegate {
-                let view = delegate as AnyObject
-                CoreViewSetShadow(
-                    system: CoreViewResolvedSystem(system: viewSystem, view: view),
-                    view: view,
-                    color: shadow.color.cgColor,
-                    radius: shadow.radius,
-                    offset: shadow.offset
-                )
-            } else {
-                CoreViewSetShadow(
-                    system: .caLayer,
-                    view: layer,
-                    color: shadow.color.cgColor,
-                    radius: shadow.radius,
-                    offset: shadow.offset
-                )
-            }
-        } else {
-            if viewSystem != .caLayer, let delegate = layer.delegate {
-                let view = delegate as AnyObject
-                CoreViewSetShadow(
-                    system: CoreViewResolvedSystem(system: viewSystem, view: view),
-                    view: view,
-                    color: nil,
-                    radius: 0,
-                    offset: .zero
-                )
-            } else {
-                CoreViewSetShadow(
-                    system: .caLayer,
-                    view: layer,
-                    color: nil,
-                    radius: 0,
-                    offset: .zero
-                )
-            }
-        }
-        #else
-        _openSwiftUIPlatformUnimplementedWarning()
-        #endif
-    }
-    
     func updateItemView(
         _ viewInfo: inout DisplayList.ViewUpdater.ViewInfo,
         index: DisplayList.Index,
@@ -2061,27 +1890,9 @@ extension DisplayList.ViewUpdater.Platform {
         drawingView = drawable
         return drawable
     }
-
-    func forEachChild(
-        of viewInfo: DisplayList.ViewUpdater.ViewInfo,
-        do body: (AnyObject) -> Void
-    ) {
-        let kind = viewInfo.state.kind
-        if kind.isContainer {
-            for subview in subviews(viewInfo.container) {
-                body(subview)
-            }
-        }
-        if kind == .mask,
-           let maskView = maskView(viewInfo.view) {
-            for subview in subviews(maskView) {
-                body(subview)
-            }
-        }
-    }
 }
 
-// MARK: - DisplayList.GraphicsRenderer + Platform [WIP]
+// MARK: - DisplayList.GraphicsRenderer + Platform
 
 extension DisplayList.GraphicsRenderer {
     package func drawPlatformLayer(
@@ -2090,14 +1901,20 @@ extension DisplayList.GraphicsRenderer {
         size: CGSize,
         update: Bool
     ) {
-        #if canImport(Darwin)
+        #if canImport(QuartzCore)
         if update {
             layer.bounds = CGRect(origin: .zero, size: size)
             layer.layoutIfNeeded()
         }
-        ctx.drawLayer(flags: []) { _ in
-            // TODO: Blocked by GraphicsContext
-            _openSwiftUIUnimplementedFailure()
+        ctx.drawLayer { layerCtx in
+            if layer.isGeometryFlipped {
+                layerCtx.concatenate(
+                    CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: 0, ty: size.height)
+                )
+            }
+            layerCtx.withCGContext { cgContext in
+                layer.render(in: cgContext)
+            }
         }
         #else
         _openSwiftUIPlatformUnimplementedWarning()
