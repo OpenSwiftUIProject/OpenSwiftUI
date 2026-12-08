@@ -52,13 +52,13 @@
     func(self, selector, needsLayout);
 }
 
-- (CAUpdateMask)disableUpdateMask_openswiftui_safe_wrapper {
-    OPENSWIFTUI_SAFE_WRAPPER_IMP(CAUpdateMask, @"disableUpdateMask", 0);
+- (CADisableUpdateMask)disableUpdateMask_openswiftui_safe_wrapper {
+    OPENSWIFTUI_SAFE_WRAPPER_IMP(CADisableUpdateMask, @"disableUpdateMask", 0);
     return func(self, selector);
 }
 
-- (void)setDisableUpdateMask_openswiftui_safe_wrapper:(CAUpdateMask)mask {
-    OPENSWIFTUI_SAFE_WRAPPER_IMP(void, @"setDisableUpdateMask:", , CAUpdateMask);
+- (void)setDisableUpdateMask_openswiftui_safe_wrapper:(CADisableUpdateMask)mask {
+    OPENSWIFTUI_SAFE_WRAPPER_IMP(void, @"setDisableUpdateMask:", , CADisableUpdateMask);
     func(self, selector, mask);
 }
 

@@ -5,11 +5,26 @@
 #define CALayerPrivate_h
 
 #include "OpenSwiftUIBase.h"
-#include "CAUpdateMask.h"
 
 #if __has_include(<QuartzCore/CALayer.h>)
 
 #import <QuartzCore/CALayer.h>
+
+/// Bitmask values for `CALayer.disableUpdateMask` controlling which Core Animation
+/// render and update passes may include the layer.
+typedef OPENSWIFTUI_OPTIONS(unsigned int, CADisableUpdateMask) {
+    kCALayerDisableUpdateDisplay OPENSWIFTUI_SWIFT_NAME(display) = 1U << 0, // "display"
+    kCALayerDisableUpdateSnapshot OPENSWIFTUI_SWIFT_NAME(snapshot) = 1U << 1, // "snapshot"
+    kCALayerDisableUpdateUnprotected OPENSWIFTUI_SWIFT_NAME(unprotected) = 1U << 2, // "unprotected"
+    kCALayerDisableUpdateProtected OPENSWIFTUI_SWIFT_NAME(protected) = 1U << 3, // "protected"
+    kCALayerDisableUpdateCloned OPENSWIFTUI_SWIFT_NAME(cloned) = 1U << 4, // "inhibit-cloning"
+    kCALayerDisableUpdateOcclusionDetection OPENSWIFTUI_SWIFT_NAME(occlusionDetection) = 1U << 5, // "occlusion-detection"
+    kCALayerDisableUpdateSecure OPENSWIFTUI_SWIFT_NAME(secure) = 1U << 6, // "secure"
+    kCALayerDisableUpdateDisplayStream OPENSWIFTUI_SWIFT_NAME(displayStream) = 1U << 7, // "display-stream"
+    kCALayerDisableUpdateNeverClone OPENSWIFTUI_SWIFT_NAME(neverClone) = 1U << 8, // "never-clone"
+    kCALayerDisableUpdateContextualAssistance OPENSWIFTUI_SWIFT_NAME(contextualAssistance) = 1U << 9, // "contextual-assistance"
+    kCALayerDisableUpdateAllowedRemoteControl OPENSWIFTUI_SWIFT_NAME(allowedRemoteControl) = 1U << 10, // "allowed-remote-control"
+};
 
 /// A type representing contents swizzle modes for CALayer.
 typedef NSString *CALayerContentsSwizzle NS_TYPED_ENUM;
@@ -24,7 +39,7 @@ typedef NSString *CALayerContentsScaling NS_TYPED_ENUM;
 @property (nonatomic, assign) BOOL allowsGroupBlending_openswiftui_safe_wrapper OPENSWIFTUI_SWIFT_NAME(allowsGroupBlending);
 @property (nonatomic, assign) BOOL allowsHitTesting_openswiftui_safe_wrapper OPENSWIFTUI_SWIFT_NAME(allowsHitTesting);
 @property (nonatomic, assign) BOOL needsLayoutOnGeometryChange_openswiftui_safe_wrapper OPENSWIFTUI_SWIFT_NAME(needsLayoutOnGeometryChange);
-@property (nonatomic, assign) CAUpdateMask disableUpdateMask_openswiftui_safe_wrapper OPENSWIFTUI_SWIFT_NAME(disableUpdateMask);
+@property (nonatomic, assign) CADisableUpdateMask disableUpdateMask_openswiftui_safe_wrapper OPENSWIFTUI_SWIFT_NAME(disableUpdateMask);
 @property (nonatomic, assign) BOOL shadowPathIsBounds_openswiftui_safe_wrapper OPENSWIFTUI_SWIFT_NAME(shadowPathIsBounds);
 
 /// Private property to control contents alpha channel swizzling.
