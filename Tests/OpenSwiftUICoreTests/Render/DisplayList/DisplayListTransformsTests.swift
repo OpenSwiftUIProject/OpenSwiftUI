@@ -13,10 +13,14 @@ import Testing
 @MainActor
 @Suite
 struct DisplayListTransformsTests {
+    private final class TestPlatformViewDefinition: PlatformViewDefinition, @unchecked Sendable {
+        override class var system: PlatformViewDefinition.System { .caLayer }
+    }
+
     @Test(arguments: [(CGFloat(1), false), (CGFloat(2), true)])
     func translatedRoundedClip(scale: CGFloat, needsInheritedView: Bool) {
         typealias Model = DisplayList.ViewUpdater.Model
-        let updater = DisplayList.ViewUpdater(platform: .init(definition: PlatformViewDefinition.self), host: nil)
+        let updater = DisplayList.ViewUpdater(platform: .init(definition: TestPlatformViewDefinition.self), host: nil)
         let globals = Model.State.Globals(updater: updater, time: .zero, maxVersion: .init(), environment: .invalid)
         let path = Path(roundedRect: CGRect(x: 0, y: 0, width: 50, height: 50), cornerRadius: 8)
         var clip = item(.effect(.clip(path, FillStyle()), DisplayList()), version: 1)

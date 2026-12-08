@@ -55,9 +55,9 @@ open class PlatformViewDefinition: @unchecked Sendable {
         }
     }
   
-    open class var system: PlatformViewDefinition.System { .init(base: .caLayer) }
-    #if os(visionOS) // TODO: VWT alignment issue when running for Designed for iPad
-    open class func makeView(kind: PlatformViewDefinition.ViewKind, item: Any) -> AnyObject { _openSwiftUIBaseClassAbstractMethod() }
+    open class var system: PlatformViewDefinition.System { _openSwiftUIBaseClassAbstractMethod() }
+    #if os(visionOS)
+    open class func makeView(kind: PlatformViewDefinition.ViewKind, item: Any) -> AnyObject { makeView(kind: kind) }
     #endif
     open class func makeView(kind: PlatformViewDefinition.ViewKind) -> AnyObject { _openSwiftUIBaseClassAbstractMethod() }
     open class func makeLayerView(type: CALayer.Type, kind: PlatformViewDefinition.ViewKind) -> AnyObject { _openSwiftUIBaseClassAbstractMethod() }
@@ -65,7 +65,7 @@ open class PlatformViewDefinition: @unchecked Sendable {
     open class func makeDrawingView(options: PlatformDrawableOptions) -> any PlatformDrawable { _openSwiftUIBaseClassAbstractMethod() }
     open class func setPath(_ path: Path, shapeView: AnyObject) { _openSwiftUIBaseClassAbstractMethod() }
     open class func setProjectionTransform(_ transform: ProjectionTransform, projectionView: AnyObject) { _openSwiftUIBaseClassAbstractMethod() }
-    open class func getRBLayer(drawingView: AnyObject) -> AnyObject? { _openSwiftUIBaseClassAbstractMethod() }
+    open class func getRBLayer(drawingView: AnyObject) -> AnyObject? { nil }
     open class func setIgnoresEvents(_ state: Bool, of view: AnyObject) { _openSwiftUIBaseClassAbstractMethod() }
     open class func setAllowsWindowActivationEvents(_ value: Bool?, for view: AnyObject) { _openSwiftUIBaseClassAbstractMethod() }
     open class func setHitTestsAsOpaque(_ value: Bool, for view: AnyObject) { _openSwiftUIBaseClassAbstractMethod() }
@@ -1293,7 +1293,17 @@ extension DisplayList.ViewUpdater.Platform {
                     state: .init(kind: .platformGroup)
                 )
             case .mask:
+                #if os(visionOS)
+                let view = definition.makeView(kind: .mask, item: item)
+                return DisplayList.ViewUpdater.ViewInfo(
+                    view: view,
+                    layer: viewLayer(view),
+                    container: view,
+                    state: .init(kind: .mask)
+                )
+                #else
                 return DisplayList.ViewUpdater.ViewInfo(platform: self, kind: .mask)
+                #endif
             case let .transform(transform) where transform.projectionTransform != nil:
                 var info = DisplayList.ViewUpdater.ViewInfo(platform: self, kind: .projection)
                 info.state.isProjectionGeometryEnabled = true
@@ -1566,7 +1576,6 @@ extension DisplayList.ViewUpdater.Platform {
                 layer.mask = nil
                 viewInfo.state.isMaskLayerEnabled = false
             }
-
         } else {
             if viewInfo.state.isClipRectEnabled {
                 viewInfo.state.isClipRectEnabled = false
@@ -1623,7 +1632,6 @@ extension DisplayList.ViewUpdater.Platform {
         guard sizeChanged || transformChanged || clipRectChanged else {
             return false
         }
-        // TBA
         let hadBoundsOrigin = viewInfo.state.isBoundsOriginEnabled
         let hadAffineTransform = viewInfo.state.isAffineTransformEnabled
         let usesProjection = viewInfo.state.isProjectionGeometryEnabled

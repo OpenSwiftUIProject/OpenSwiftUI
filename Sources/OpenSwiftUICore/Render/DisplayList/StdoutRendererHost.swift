@@ -103,5 +103,7 @@ final package class StdoutRendererHost<Content>: ViewRendererHost, ViewGraphRend
     }
 }
 
-private final class StdoutPlatformViewDefinition: PlatformViewDefinition, @unchecked Sendable {}
+private final class StdoutPlatformViewDefinition: PlatformViewDefinition, @unchecked Sendable {
+    override class var system: PlatformViewDefinition.System { .caLayer }
+}
 #endif
