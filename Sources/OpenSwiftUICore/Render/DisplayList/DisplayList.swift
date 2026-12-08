@@ -1211,7 +1211,115 @@ extension DisplayList.Item {
 }
 
 extension DisplayList.Item {
-    func addDrawingGroup(contentSeed: DisplayList.Seed) {
-        _openSwiftUIUnimplementedWarning()
+    mutating func composite(_ other: DisplayList.Item, above: Bool) {
+        if case .empty = other.value {
+            return
+        }
+        if case .empty = value {
+            self = other
+            return
+        }
+        var other = other
+        other.frame.origin -= CGSize(frame.origin)
+        other.identity = .none
+        var items: [DisplayList.Item] = []
+        if !above {
+            items.append(other)
+        }
+        if case let .effect(.identity, list) = value {
+            items.append(contentsOf: list.items)
+        } else {
+            var copy = self
+            copy.frame.origin = .zero
+            copy.identity = .none
+            items.append(copy)
+        }
+        if above {
+            items.append(other)
+        }
+        value = .effect(.identity, DisplayList(items))
+    }
+
+    mutating func addDrawingGroup(contentSeed: DisplayList.Seed) {
+        if case .empty = value {
+            return
+        }
+        var rect = CGRect.null
+        addExtent(to: &rect)
+        rect = (rect.isNull ? .zero : rect).integral
+        let offset = CGPoint(
+            x: rect.origin.x - frame.origin.x,
+            y: rect.origin.y - frame.origin.y
+        )
+        let child = DisplayList.Item(
+            value,
+            frame: CGRect(origin: .zero, size: frame.size),
+            identity: .none,
+            version: version
+        )
+        frame = rect
+        var options = RasterizationOptions()
+        options.isAccelerated = true
+        value = .content(DisplayList.Content(
+            .flattened(DisplayList(child), offset, options),
+            seed: contentSeed
+        ))
+    }
+
+    fileprivate func addExtent(to rect: inout CGRect) {
+        switch value {
+        case .empty:
+            break
+        case let .content(content):
+            switch content.value {
+            case let .shape(path, _, _):
+                rect = rect.union(path.boundingRect.offsetBy(dx: frame.origin.x, dy: frame.origin.y))
+            case let .shadow(path, shadow):
+                rect = rect.union(
+                    path.boundingRect
+                        .inset(by: shadow.insets)
+                        .offsetBy(dx: frame.origin.x, dy: frame.origin.y)
+                )
+            default:
+                rect = rect.union(frame)
+            }
+        case let .effect(effect, list):
+            var subRect = list.extent
+            switch effect {
+            case let .clip(path, _, options):
+                if !options.contains(.inverse) {
+                    subRect = subRect.intersection(path.boundingRect)
+                }
+            case let .mask(maskList, options):
+                if !options.contains(.inverse) {
+                    subRect = subRect.intersection(maskList.extent)
+                }
+            case let .transform(transform):
+                if case let .affine(matrix) = transform {
+                    subRect = subRect.applying(matrix)
+                }
+            case let .filter(filter):
+                subRect = filter.domainOfDefinition(for: subRect)
+            default:
+                break
+            }
+            rect = rect.union(subRect.offsetBy(dx: frame.origin.x, dy: frame.origin.y))
+        case let .states(states):
+            var subRect = CGRect.null
+            for (_, list) in states {
+                subRect = subRect.union(list.extent)
+            }
+            rect = rect.union(subRect.offsetBy(dx: frame.origin.x, dy: frame.origin.y))
+        }
+    }
+}
+
+extension DisplayList {
+    fileprivate var extent: CGRect {
+        var rect = CGRect.null
+        for item in items {
+            item.addExtent(to: &rect)
+        }
+        return rect
     }
 }
