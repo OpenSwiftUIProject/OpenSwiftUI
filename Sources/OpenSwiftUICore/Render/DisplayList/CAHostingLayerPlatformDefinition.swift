@@ -233,16 +233,19 @@ private final class ORBDrawingLayer: ORBLayer, PlatformDrawable {
         state.content.draw(in: displayList, size: bounds.size, state: &s)
     }
 
+    override func draw(inDisplayList displayList: ORBDisplayList) {
+        draw(in: displayList, size: bounds.size)
+    }
+
     private func draw(in displayList: ORBDisplayList, size: CGSize) {
-        var renderer = $state.access { state in
-            let saved = state.renderer
-            state.renderer = PlatformDrawableContent.State()
-            return saved
+        var renderer = PlatformDrawableContent.State()
+        $state.access { state in
+            swap(&state.renderer, &renderer)
         }
         let content = state.content
-        content.draw(in: displayList, size: size, state: &renderer)
+        content.draw(in: displayList, size: bounds.size, state: &renderer)
         $state.access { state in
-            state.renderer = renderer
+            swap(&state.renderer, &renderer)
         }
     }
 }

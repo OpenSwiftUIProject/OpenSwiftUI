@@ -3,11 +3,12 @@
 //  OpenSwiftUI
 //
 //  Audited for 6.5.4
-//  Status: Blocked by ORBDrawingView
+//  Status: Complete
 //  ID: 65A81BD07F0108B0485D2E15DE104A75 (SwiftUI)
 
 #if canImport(Darwin)
 
+import COpenSwiftUI
 @_spi(DisplayList_ViewSystem)
 import OpenSwiftUICore
 import QuartzCore
@@ -26,11 +27,10 @@ final class CGDrawingView: PlatformGraphicsView, PlatformDrawable {
     }
 
     private func updateOptions() {
-        #if os(iOS) || os(visionOS)
         isOpaque = options.isOpaque
+        #if os(iOS) || os(visionOS)
         layer.contentsFormat = options.caLayerContentsFormat
         #elseif os(macOS)
-        layer!.isOpaque = options.isOpaque
         layer!.contentsFormat = options.caLayerContentsFormat
         #endif
     }
@@ -41,6 +41,7 @@ final class CGDrawingView: PlatformGraphicsView, PlatformDrawable {
         #if os(macOS)
         wantsLayer = true
         layer = CGDrawingLayer()
+        _SetLayerViewDelegate(layer!, self)
         #endif
         updateOptions()
     }
@@ -64,7 +65,7 @@ final class CGDrawingView: PlatformGraphicsView, PlatformDrawable {
         layer.content
             .draw(
                 in: context.cgContext,
-                size: bounds.size,
+                size: layer.bounds.size,
                 contentsScale: layer.contentsScale,
                 state: &layer.state
             )
@@ -120,7 +121,7 @@ final class CGDrawingView: PlatformGraphicsView, PlatformDrawable {
 private final class CGDrawingLayer: CALayer {
     var content: PlatformDrawableContent = .init()
     var state: PlatformDrawableContent.State = .init()
-    
+
     override func draw(in ctx: CGContext) {
         content.draw(
             in: ctx,
@@ -131,7 +132,7 @@ private final class CGDrawingLayer: CALayer {
     }
 }
 
-// MARK: - ORBDrawingView [WIP]
+// MARK: - ORBDrawingView
 
 final class ORBDrawingView: OpenRenderBoxView, PlatformDrawable {
     var options: PlatformDrawableOptions {
@@ -157,20 +158,20 @@ final class ORBDrawingView: OpenRenderBoxView, PlatformDrawable {
         var content: PlatformDrawableContent = .init()
         var renderer: PlatformDrawableContent.State = .init()
     }
-    
+
     @AtomicBox
     private var state: ORBDrawingView.State = .init()
-    
+
     init(options: PlatformDrawableOptions) {
         self.options = options
         super.init(frame: .zero)
         updateOptions()
     }
-    
+
     required init?(coder: NSCoder) {
         _openSwiftUIUnreachableCode()
     }
-    
+
     static var allowsContentsMultiplyColor: Bool {
         false
     }
@@ -200,11 +201,14 @@ final class ORBDrawingView: OpenRenderBoxView, PlatformDrawable {
         bounds: CGRect
     ) -> (() -> Void)? {
         let layer = layer as! ORBLayer
-        guard required || !options.rendersAsynchronously || !layer.isDrawableAvailable else {
+        guard required || !options.rendersAsynchronously || layer.isDrawableAvailable else {
             return nil
         }
-        return {
-            _openSwiftUIUnimplementedFailure()
+        return { [self] in
+            state.content = content
+            layer.display(withBounds: bounds) { displayList in
+                self.draw(in: displayList, size: bounds.size)
+            }
         }
     }
 
@@ -226,9 +230,20 @@ final class ORBDrawingView: OpenRenderBoxView, PlatformDrawable {
     }
 
     private func draw(in displayList: ORBDisplayList, size: CGSize) {
-        _openSwiftUIUnimplementedFailure()
+        var renderer = PlatformDrawableContent.State()
+        $state.access { state in
+            swap(&state.renderer, &renderer)
+        }
+        let content = state.content
+        content.draw(
+            in: displayList,
+            size: bounds.size,
+            state: &renderer
+        )
+        $state.access { state in
+            swap(&state.renderer, &renderer)
+        }
     }
 }
 
 #endif
-
