@@ -89,7 +89,7 @@ extension CachedEnvironment {
     private mutating func withAnimatedFrame<T>(for inputs: _ViewInputs, body: (inout AnimatedFrame) -> T) -> T {
         let transaction = inputs.geometryTransaction()
         let pixelLength = attribute(id: .pixelLength) { $0.pixelLength }
-        guard var animatedFrame,
+        guard let animatedFrame,
            animatedFrame.position == inputs.position,
            animatedFrame.size == inputs.size,
            animatedFrame.pixelLength == pixelLength,
@@ -103,7 +103,7 @@ extension CachedEnvironment {
             )
             return body(&animatedFrame!)
         }
-        return body(&animatedFrame)
+        return body(&self.animatedFrame!)
     }
 
     package mutating func animatedPosition(for inputs: _ViewInputs) -> Attribute<ViewOrigin> {
