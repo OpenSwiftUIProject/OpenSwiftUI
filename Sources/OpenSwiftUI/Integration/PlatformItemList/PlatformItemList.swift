@@ -381,6 +381,9 @@ package struct PlatformItemList {
         var platformIdentifier: String?
         var isExternal: Bool = false
         var hierarchicalLevel: Int = -1
+        #if os(macOS)
+        var indentationLevel: Int = 0
+        #endif
         var imageColorResolver: ImageColorResolver?
         var isEnabled: Bool = true
         var resolvedImage: Image.Resolved?
@@ -499,6 +502,11 @@ package struct PlatformItemList {
             result.accessibility = result.accessibility ?? item.accessibility
             result.tint = result.tint ?? item.tint
             result.isEnabled = result.isEnabled && item.isEnabled
+            #if os(macOS)
+            if result.indentationLevel == 0 {
+                result.indentationLevel = item.indentationLevel
+            }
+            #endif
         }
         return result
     }
