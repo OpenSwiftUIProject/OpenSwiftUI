@@ -3,7 +3,7 @@
 //  OpenSwiftUI
 //
 //  Audited for 6.5.4
-//  Status: Complete - Blocked by MainMenuItem
+//  Status: Complete
 //  ID: 0E12E75FDDFA412408873260803B3C8B (SwiftUI)
 
 import OpenAttributeGraphShims
@@ -162,7 +162,7 @@ public struct EmptyCommands: PrimitiveCommands {
 @available(*, unavailable)
 extension EmptyCommands: Sendable {}
 
-// MARK: - _ResolvedCommands [WIP]
+// MARK: - _ResolvedCommands
 
 /// The resolved value of flattening multiple `Commands`s into a single
 /// result.
@@ -171,12 +171,8 @@ extension EmptyCommands: Sendable {}
 @available(watchOS, unavailable)
 public struct _ResolvedCommands {
     var topLevelCommands: [CommandGroupPlacementBox] = []
-    var storage: [CommandGroupPlacementBox: CommandAccumulator]
-    var flags: Set<CommandFlag>
-
-    func mainMenuItems(env: EnvironmentValues) -> [MainMenuItem] {
-        _openSwiftUIUnimplementedFailure()
-    }
+    var storage: [CommandGroupPlacementBox: CommandAccumulator] = [:]
+    var flags: Set<CommandFlag> = []
 }
 
 @available(*, unavailable)
