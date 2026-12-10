@@ -274,8 +274,7 @@ struct ShapeStyledDisplayList<V>: StatefulRule, AsyncAttribute where V: ShapeSty
             shouldUpdateSeed = true
             version = .init(forUpdate: ())
         } else {
-            let excluding = [$position.identifier, $containerPosition.identifier, $view.identifier]
-            shouldUpdateSeed = Graph.anyInputsChanged(excluding: excluding)
+            shouldUpdateSeed = Graph.anyInputsChanged(excluding: $position.identifier, $containerPosition.identifier, $view.identifier)
             version = .init(forUpdate: ())
         }
         if shouldUpdateSeed {
