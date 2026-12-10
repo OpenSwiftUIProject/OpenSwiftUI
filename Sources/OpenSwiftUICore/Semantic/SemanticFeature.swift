@@ -261,6 +261,14 @@ extension Semantics {
     package typealias MacOSListDoesNotEagerlyLoadsPIL = _SemanticFeature_v6
 }
 
+extension Semantics {
+    package struct ViewModifierContentKeepsBinding: SemanticFeature {
+        package static let introduced = Semantics.firstRelease
+
+        package init() {}
+    }
+}
+
 package struct DisabledFeature: SemanticFeature {
     package static let introduced = Semantics.maximal
     

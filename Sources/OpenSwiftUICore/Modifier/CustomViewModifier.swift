@@ -7,24 +7,32 @@
 //  ID: 0EAFD5A78D9C0B607C3C0964CF3A3038 (SwiftUI)
 //  ID: 2BA0A33A15B7F322F46AFB9D0D1A262D (SwiftUICore)
 
-import OpenAttributeGraphShims
+package import OpenAttributeGraphShims
 
 // MARK: - _ViewModifier_Content
 
 @available(OpenSwiftUI_v1_0, *)
 public struct _ViewModifier_Content<Modifier>: PrimitiveView where Modifier: ViewModifier {
+    fileprivate let bindingID: UniqueID
+
     nonisolated public static func _makeView(
         view: _GraphValue<Self>,
         inputs: _ViewInputs
     ) -> _ViewOutputs {
-        providerMakeView(view: view, inputs: inputs)
+        if inputs.base.isModifierBodyShadowed(Self.self) {
+            return makeDynamicView(metadata: (), view: view, inputs: inputs)
+        }
+        return providerMakeView(inputs: inputs)
     }
 
     nonisolated public static func _makeViewList(
         view: _GraphValue<Self>,
         inputs: _ViewListInputs
     ) -> _ViewListOutputs {
-        providerMakeViewList(view: view, inputs: inputs)
+        if inputs.base.isModifierBodyShadowed(Self.self) {
+            return makeDynamicViewList(metadata: (), view: view, inputs: inputs)
+        }
+        return providerMakeViewList(inputs: inputs)
     }
 
     @available(OpenSwiftUI_v2_0, *)
@@ -42,6 +50,22 @@ public struct _ViewModifier_Content<Modifier>: PrimitiveView where Modifier: Vie
     }
 }
 
+extension _ViewModifier_Content: DynamicView {
+    package static var canTransition: Bool { false }
+
+    package func childInfo(metadata: ()) -> (any Any.Type, UniqueID?) {
+        (Self.self, bindingID)
+    }
+
+    package func makeChildView(metadata: (), view: Attribute<Self>, inputs: _ViewInputs) -> _ViewOutputs {
+        Self.providerMakeView(inputs: inputs, bindingID: bindingID)
+    }
+
+    package func makeChildViewList(metadata: (), view: Attribute<Self>, inputs: _ViewListInputs) -> _ViewListOutputs {
+        Self.providerMakeViewList(inputs: inputs, bindingID: bindingID)
+    }
+}
+
 // MARK: - PlaceholderContentView
 
 /// A placeholder used to construct an inline modifier, transition, or other
@@ -54,11 +78,11 @@ public struct PlaceholderContentView<Value>: View {
     package init() {}
 
     nonisolated public static func _makeView(view: _GraphValue<Self>, inputs: _ViewInputs) -> _ViewOutputs {
-        providerMakeView(view: view, inputs: inputs)
+        providerMakeView(inputs: inputs)
     }
 
     nonisolated public static func _makeViewList(view: _GraphValue<Self>, inputs: _ViewListInputs) -> _ViewListOutputs {
-        providerMakeViewList(view: view, inputs: inputs)
+        providerMakeViewList(inputs: inputs)
     }
 
     nonisolated public static func _viewListCount(inputs: _ViewListCountInputs) -> Int? {
@@ -125,8 +149,8 @@ extension ViewModifier {
     ) -> _ViewOutputs {
         let fields = DynamicPropertyCache.fields(of: Self.self)
         var inputs = inputs
-        let (view, buffer) = makeBody(modifier: modifier, inputs: &inputs.base, fields: fields)
-        inputs.append(.view(body), to: BodyInput<Content>.self)
+        let (view, buffer, bindingID) = makeBody(modifier: modifier, inputs: &inputs.base, fields: fields)
+        inputs.append(.view(body, bindingID: bindingID), to: BodyInput<Content>.self)
         let outputs = Body.makeDebuggableView(view: view, inputs: inputs)
         if let buffer {
             buffer.traceMountedProperties(to: modifier, fields: fields)
@@ -141,8 +165,8 @@ extension ViewModifier {
     ) -> _ViewListOutputs {
         let fields = DynamicPropertyCache.fields(of: Self.self)
         var inputs = inputs
-        let (view, buffer) = makeBody(modifier: modifier, inputs: &inputs.base, fields: fields)
-        inputs.base.append(.list(body), to: BodyInput<Content>.self)
+        let (view, buffer, bindingID) = makeBody(modifier: modifier, inputs: &inputs.base, fields: fields)
+        inputs.base.append(.list(body, bindingID: bindingID), to: BodyInput<Content>.self)
         let outputs = Body.makeDebuggableViewList(view: view, inputs: inputs)
         if let buffer {
             buffer.traceMountedProperties(to: modifier, fields: fields)
@@ -165,13 +189,15 @@ extension ViewModifier {
         modifier: _GraphValue<Self>,
         inputs: inout _GraphInputs,
         fields: DynamicPropertyCache.Fields
-    ) -> (_GraphValue<Body>, _DynamicPropertyBuffer?) {
+    ) -> (_GraphValue<Body>, _DynamicPropertyBuffer?, UniqueID) {
         precondition(
             Metadata(Self.self).isValueType,
             "view modifiers must be value types: \(Self.self)"
         )
-        let accessor = ModifierBodyAccessor<Self>()
-        return accessor.makeBody(container: modifier, inputs: &inputs, fields: fields)
+        let bindingID = inputs[Semantics.ViewModifierContentKeepsBinding.self] ? UniqueID() : .invalid
+        let accessor = ModifierBodyAccessor<Self>(bindingID: bindingID)
+        let (body, buffer) = accessor.makeBody(container: modifier, inputs: &inputs, fields: fields)
+        return (body, buffer, bindingID)
     }
 }
 
@@ -184,18 +210,18 @@ extension PlaceholderContentView: ViewModifierContentProvider {}
 
 extension ViewModifierContentProvider {
     nonisolated fileprivate static func providerMakeView(
-        view: _GraphValue<Self>,
-        inputs: _ViewInputs
+        inputs: _ViewInputs,
+        bindingID: UniqueID = .invalid
     ) -> _ViewOutputs {
         let graphInputs = inputs.base
         var inputs = inputs
-        guard let body = inputs.popLast(BodyInput<Self>.self) else {
+        guard let body = inputs.base.popModifierBody(Self.self, bindingID: bindingID) else {
             return _ViewOutputs()
         }
         switch body {
-        case let .view(makeViewBody):
+        case let .view(makeViewBody, _):
             return makeViewBody(_Graph(), inputs)
-        case let .list(makeViewListBody):
+        case let .list(makeViewListBody, _):
             return .multiView(inputs: inputs) {
                 makeViewListBody($0, .init($1.base, options: graphInputs.viewListOptions))
             }
@@ -203,22 +229,22 @@ extension ViewModifierContentProvider {
     }
 
     nonisolated fileprivate static func providerMakeViewList(
-        view: _GraphValue<Self>,
-        inputs: _ViewListInputs
+        inputs: _ViewListInputs,
+        bindingID: UniqueID = .invalid
     ) -> _ViewListOutputs {
         var inputs = inputs
-        guard let body = inputs.base.popLast(BodyInput<Self>.self) else {
+        guard let body = inputs.base.popModifierBody(Self.self, bindingID: bindingID) else {
             return .emptyViewList(inputs: inputs)
         }
         switch body {
-        case let .view(makeViewBody):
+        case let .view(makeViewBody, _):
             return .unaryViewList(
                 viewType: Self.self,
                 inputs: inputs
             ) {
                 makeViewBody(_Graph(), $0)
             }
-        case let .list(makeViewListBody):
+        case let .list(makeViewListBody, _):
             return makeViewListBody(_Graph(), inputs)
         }
     }
@@ -241,6 +267,29 @@ extension ViewModifierContentProvider {
 }
 
 extension _GraphInputs {
+    fileprivate func isModifierBodyShadowed<Token>(_: Token.Type) -> Bool {
+        guard case let .node(body, rest) = self[BodyInput<Token>.self] else {
+            return false
+        }
+        return body.bindingID != .invalid && !rest.isEmpty
+    }
+
+    fileprivate mutating func popModifierBody<Token>(_: Token.Type, bindingID: UniqueID) -> BodyInputElement? {
+        let key = BodyInput<Token>.self
+        guard bindingID != .invalid else {
+            return popLast(key)
+        }
+        var stack = self[key]
+        while let body = stack.pop() {
+            if body.bindingID == bindingID {
+                // Run the content builder with the remaining bindings from its original scope.
+                self[key] = stack
+                return body
+            }
+        }
+        return nil
+    }
+
     @inline(__always)
     var containsNonEmptyBodyStack: Bool {
         var set: Set<Metadata> = []
@@ -282,40 +331,46 @@ private enum BodyInputElement: GraphReusable, Equatable {
     typealias MakeViewBody = (_Graph, _ViewInputs) -> _ViewOutputs
     typealias MakeViewListBody = (_Graph, _ViewListInputs) -> _ViewListOutputs
 
-    case view(MakeViewBody)
-    case list(MakeViewListBody)
+    case view(MakeViewBody, bindingID: UniqueID = .invalid)
+    case list(MakeViewListBody, bindingID: UniqueID = .invalid)
 
-    static var isTriviallyReusable: Bool {
-        _SemanticFeature_v5.isEnabled
+    var bindingID: UniqueID {
+        switch self {
+        case let .view(_, id), let .list(_, id): id
+        }
     }
+
+    static var isTriviallyReusable: Bool { false }
 
     func makeReusable(indirectMap: IndirectAttributeMap) {
         return
     }
 
     func tryToReuse(by other: BodyInputElement, indirectMap: IndirectAttributeMap, testOnly: Bool) -> Bool {
-        switch self {
-            case let .view(makeViewBody):
-                guard case let .view(otherMakeViewBody) = other else {
-                    ReuseTrace.traceReuseInternalFailure()
-                    return false
-                }
-                return Self.isTriviallyReusable || compareValues(makeViewBody, otherMakeViewBody)
-            case let .list(makeViewListBody):
-                guard case let .list(otherMakeViewListBody) = other else {
-                    ReuseTrace.traceReuseInternalFailure()
-                    return false
-                }
-                return Self.isTriviallyReusable || compareValues(makeViewListBody, otherMakeViewListBody)
+        guard bindingID == other.bindingID else {
+            return false
+        }
+        switch (self, other) {
+        case let (.view(body, _), .view(otherBody, _)):
+            return _SemanticFeature_v5.isEnabled || compareValues(body, otherBody)
+        case let (.list(body, _), .list(otherBody, _)):
+            return _SemanticFeature_v5.isEnabled || compareValues(body, otherBody)
+        default:
+            ReuseTrace.traceReuseInternalFailure()
+            return false
         }
     }
 
     static func == (lhs: BodyInputElement, rhs: BodyInputElement) -> Bool {
-        if case let .view(lhsBody) = lhs, case let .view(rhsBody) = rhs {
+        guard lhs.bindingID == rhs.bindingID else {
+            return false
+        }
+        return switch (lhs, rhs) {
+        case let (.view(lhsBody, _), .view(rhsBody, _)):
             compareValues(lhsBody, rhsBody)
-        } else if case let .list(lhsBody) = lhs, case let .list(rhsBody) = rhs{
+        case let (.list(lhsBody, _), .list(rhsBody, _)):
             compareValues(lhsBody, rhsBody)
-        } else {
+        default:
             false
         }
     }
@@ -334,12 +389,14 @@ private struct ModifierBodyAccessor<Modifier>: BodyAccessor where Modifier: View
 
     typealias Body = Modifier.Body
 
+    let bindingID: UniqueID
+
     func updateBody(of container: Container, changed: Bool) {
         guard changed else {
             return
         }
         setBody {
-            container.body(content: .init())
+            container.body(content: .init(bindingID: bindingID))
         }
     }
 }
