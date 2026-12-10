@@ -35,6 +35,8 @@ let swiftUIModeSettings: SettingsDictionary = [
 
 let openSwiftUIModeSettings: SettingsDictionary = [
     "GCC_PREPROCESSOR_DEFINITIONS": "$(inherited) OPENSWIFTUI=1",
+    "MTL_HEADER_SEARCH_PATHS": "$(inherited) $(SRCROOT)/../Sources/COpenSwiftUI/Public",
+    "MTL_PREPROCESSOR_DEFINITIONS": "$(inherited) OPENSWIFTUI=1",
     "OPENSWIFTUI_TARGET_BUNDLE_ID": "OpenSwiftUI",
     "SWIFT_ACTIVE_COMPILATION_CONDITIONS": "$(inherited) OPENSWIFTUI",
     "SWIFT_VERSION": "5.0",
@@ -192,8 +194,9 @@ let interactionTestsSettings = hostedTestsSettings.merging([
     "TARGETED_DEVICE_FAMILY": "1,2",
 ])
 
-let sharedSources: SourceFilesList = [
+let sharedSources: [SourceFileGlob] = [
     "Shared/**/*.swift",
+    "Shared/**/*.metal",
 ]
 
 let interFontInfoPlist: [String: Plist.Value] = [
@@ -287,10 +290,7 @@ let targets: [Target] = [
         bundleId: "org.OpenSwiftUIProject.$(OPENSWIFTUI_TARGET_BUNDLE_ID).Example",
         deploymentTargets: deploymentTargets,
         infoPlist: .extendingDefault(with: interFontInfoPlist),
-        sources: [
-            "Example/**/*.swift",
-            "Shared/**/*.swift",
-        ],
+        sources: .sourceFilesList(globs: ["Example/**/*.swift"] + sharedSources),
         resources: sharedResources,
         entitlements: "Example/Example.entitlements",
         dependencies: appDependencies,
@@ -303,10 +303,7 @@ let targets: [Target] = [
         bundleId: "org.OpenSwiftUIProject.$(OPENSWIFTUI_TARGET_BUNDLE_ID).HostingExample",
         deploymentTargets: deploymentTargets,
         infoPlist: "HostingExample/Info.plist",
-        sources: [
-            .glob("HostingExample/**/*.swift"),
-            .glob("Shared/**/*.swift"),
-        ],
+        sources: .sourceFilesList(globs: ["HostingExample/**/*.swift"] + sharedSources),
         resources: [
             .glob(pattern: "HostingExample/Base.lproj/**", inclusionCondition: .when([.ios, .visionos])),
             "Shared/Assets/Assets.xcassets",
@@ -323,10 +320,7 @@ let targets: [Target] = [
         bundleId: "org.OpenSwiftUIProject.$(OPENSWIFTUI_TARGET_BUNDLE_ID).TestingHost",
         deploymentTargets: deploymentTargets,
         infoPlist: .extendingDefault(with: interFontInfoPlist),
-        sources: [
-            "TestingHost/**/*.swift",
-            "Shared/**/*.swift",
-        ],
+        sources: .sourceFilesList(globs: ["TestingHost/**/*.swift"] + sharedSources),
         resources: sharedResources,
         entitlements: "TestingHost/TestingHost.entitlements",
         dependencies: appDependencies,
