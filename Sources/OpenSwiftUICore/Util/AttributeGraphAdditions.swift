@@ -303,4 +303,53 @@ extension Graph {
     package static func stopTracing() {
         Graph.stopTracing(nil)
     }
+
+    // TODO: Remove these fixed-arity helpers once SafeInteropWrappers is enabled by default
+    // (synthesizing `Graph.anyInputsChanged(excluding: Span<AnyAttribute>?)` from the C
+    // `NOESCAPE` + `COUNTED_BY_OR_NULL` annotations) and minimum deployment targets reach
+    // iOS 26 / macOS 26 (allowing stack-allocated `InlineArray` + `.span` at call sites).
+    // Until then, passing a stack tuple via `withUnsafeBytes` avoids `Array` heap allocations
+    // in generic `updateValue()` paths.
+    @_transparent
+    package static func anyInputsChanged(excluding a: AnyAttribute) -> Bool {
+        withUnsafeBytes(of: a) {
+            let buffer = $0.bindMemory(to: AnyAttribute.self)
+            return anyInputsChanged(excluding: buffer.baseAddress, count: buffer.count)
+        }
+    }
+
+    @_transparent
+    package static func anyInputsChanged(excluding a: AnyAttribute, _ b: AnyAttribute) -> Bool {
+        withUnsafeBytes(of: (a, b)) {
+            let buffer = $0.bindMemory(to: AnyAttribute.self)
+            return anyInputsChanged(excluding: buffer.baseAddress, count: buffer.count)
+        }
+    }
+
+    @_transparent
+    package static func anyInputsChanged(
+        excluding a: AnyAttribute,
+        _ b: AnyAttribute,
+        _ c: AnyAttribute
+    ) -> Bool {
+        withUnsafeBytes(of: (a, b, c)) {
+            let buffer = $0.bindMemory(to: AnyAttribute.self)
+            return anyInputsChanged(excluding: buffer.baseAddress, count: buffer.count)
+        }
+    }
+
+    @_transparent
+    package static func anyInputsChanged(
+        excluding a: AnyAttribute,
+        _ b: AnyAttribute,
+        _ c: AnyAttribute,
+        _ d: AnyAttribute,
+        _ e: AnyAttribute,
+        _ f: AnyAttribute
+    ) -> Bool {
+        withUnsafeBytes(of: (a, b, c, d, e, f)) {
+            let buffer = $0.bindMemory(to: AnyAttribute.self)
+            return anyInputsChanged(excluding: buffer.baseAddress, count: buffer.count)
+        }
+    }
 }

@@ -7,7 +7,7 @@
       "location" : "https://github.com/OpenSwiftUIProject/DarwinPrivateFrameworks.git",
       "state" : {
         "branch" : "main",
-        "revision" : "77fb47e711561921fefe4c8cf11e09dcdbc2f834"
+        "revision" : "760135d9c187d4babd131d4273bc9174e6b29b3c"
       }
     },
     {
@@ -16,7 +16,7 @@
       "location" : "https://github.com/OpenSwiftUIProject/OpenAttributeGraph",
       "state" : {
         "branch" : "main",
-        "revision" : "46f2e1b832fa9626bd88f62ba34ba0b799b5206c"
+        "revision" : "d4d237676e48356b292eb5b15936d4d7de4198c2"
       }
     },
     {

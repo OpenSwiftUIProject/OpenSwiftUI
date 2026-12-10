@@ -473,14 +473,14 @@ private struct CanvasDisplayList<Symbols>: StatefulRule, AsyncAttribute where Sy
             if viewChanged || (environmentChanged && tracker.hasDifferentUsedValues(environment.plist)) {
                 changed = true
             } else if Symbols.self != EmptyView.self {
-                changed = Graph.anyInputsChanged(excluding: [
-                    _view.identifier,
+                changed = Graph.anyInputsChanged(
+                    excluding: _view.identifier,
                     _position.identifier,
                     _containerPosition.identifier,
                     _size.identifier,
                     _transform.identifier,
-                    _environment.identifier,
-                ])
+                    _environment.identifier
+                )
             }
         }
         let (containerPosition, containerPositionChanged) = $containerPosition.changedValue()
