@@ -2581,6 +2581,11 @@ public struct GraphicsContext {
         }
     }
 
+    var symbols: GraphicsContextSymbols? {
+        get { storage.shared.symbols }
+        nonmutating set { storage.shared.symbols = newValue }
+    }
+
     /// Gets the identified child view as a resolved symbol, if the view exists.
     ///
     /// - Parameter id: The value that you used to tag the view when you
