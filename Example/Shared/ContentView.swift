@@ -10,13 +10,24 @@ import SwiftUI
 
 struct ContentView: View {
     var body: some View {
-        VStack {
-            Image(systemName: "globe")
-                .imageScale(.large)
-                .foregroundStyle(.tint)
-            Text("Hello, world!")
+        Color.red
+            .modifier(MyModifier())
+    }
+}
+
+private struct MyModifier: ViewModifier {
+    var content: AnyView?
+
+    func body(content: Content) -> some View {
+        if let outerContent = self.content {
+            VStack {
+                outerContent
+                content
+            }
+        } else {
+            Color.green
+                .modifier(MyModifier(content: AnyView(content)))
         }
-        .padding()
     }
 }
 
