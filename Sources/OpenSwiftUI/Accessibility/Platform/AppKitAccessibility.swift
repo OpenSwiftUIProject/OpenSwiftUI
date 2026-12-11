@@ -530,6 +530,13 @@ func temporarilySuppressingLayoutChanged<Result>(for delay: Double?, work: () ->
     return work()
 }
 
+// MARK: - NSAccessibility.Attribute + OpenSwiftUI
+
+extension NSAccessibility.Attribute {
+    static let attributedDescription = NSAccessibility.Attribute(rawValue: "AXAttributedDescription")
+    static let traits = NSAccessibility.Attribute(rawValue: "AXTraits")
+}
+
 // MARK: - PlatformAccessibilityElementProtocol + NSObject extension
 
 extension PlatformAccessibilityElementProtocol where Self: NSObject {
