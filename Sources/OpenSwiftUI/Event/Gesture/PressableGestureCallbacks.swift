@@ -35,6 +35,29 @@ extension Gesture where Value: PressableEventValue {
         ))
         .cancellable()
     }
+
+    func callbacks(
+        pressing: ((Bool) -> Void)?,
+        pressedWithLocation: ((CGPoint?) -> Void)?
+    ) -> some Gesture<Value> {
+        callbacks(PressableGestureCallbacks<Value>(
+            pressing: pressing,
+            pressed: pressedWithLocation
+        ))
+        .cancellable()
+    }
+}
+
+// MARK: - SpatialLongPressGesture.Value + PressableEventValue
+
+@available(OpenSwiftUI_v5_0, *)
+@available(OpenSwiftUI_tvOS_v6_0, *)
+extension SpatialLongPressGesture.Value: PressableEventValue {
+    var pressLocation: CGPoint? { location }
+
+    static func isPressing(_ phase: GesturePhase<Self>) -> Bool {
+        phase.unwrapped != nil
+    }
 }
 
 // MARK: - PressableGestureCallbacks
