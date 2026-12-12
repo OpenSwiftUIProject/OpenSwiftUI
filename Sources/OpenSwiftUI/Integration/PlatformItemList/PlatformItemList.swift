@@ -16,6 +16,9 @@ import COpenSwiftUI
 import OpenSwiftUI_SPI
 import UIKit
 #endif
+#if OPENSWIFTUI_LINK_COREUI
+import CoreUI
+#endif
 import OpenAttributeGraphShims
 @_spi(ForOpenSwiftUIOnly)
 @_spi(Private)
@@ -99,75 +102,31 @@ extension View {
     ) -> some View where Flags: PlatformItemListFlags {
         modifier(PlatformItemListTransformModifier<Flags>(transform: transform))
     }
-}
 
-#if os(macOS)
-extension View {
     func platformItemChildren<Children>(
-        systemItem: PlatformItemList.Item.SystemItem?,
-        primaryAction: (() -> Void)?,
-        menuIndicatorVisibility: Visibility,
-        controlSize: ControlSize,
+        systemItem: PlatformItemList.Item.SystemItem? = nil,
+        primaryAction: (() -> Void)? = nil,
+        menuIndicatorVisibility: Visibility = .automatic,
+        controlSize: ControlSize = .regular,
         @ViewBuilder children: () -> Children
     ) -> some View where Children: View {
-        modifier(PlatformItemChildrenModifier(
-            children: ZStack(content: children),
-            systemItem: systemItem,
-            primaryAction: primaryAction,
-            menuIndicatorVisibility: menuIndicatorVisibility,
-            controlSize: controlSize
-        ))
+        modifier(
+            PlatformItemListGeneratingViewModifier<SelectionPlatformItemListFlags, _>(
+                secondaryView: children()
+                    .modifier(PlatformItemListContentModifier())
+                    .transformPreference(PlatformItemList.Key.self) { list in
+                        var item = PlatformItemList.Item()
+                        item.children = list
+                        item.menuIndicatorVisibility = menuIndicatorVisibility
+                        item.systemItem = systemItem
+                        item.controlSize = controlSize
+                        list = PlatformItemList(items: [item])
+                    }
+            )
+        )
+        .onPlatformContainerSelection(primaryAction, isMomentary: true)
     }
 }
-
-private struct PlatformItemChildrenModifier<Children: View>: PrimitiveViewModifier, MultiViewModifier {
-    var children: ZStack<Children>
-    var systemItem: PlatformItemList.Item.SystemItem?
-    var primaryAction: (() -> Void)?
-    var menuIndicatorVisibility: Visibility
-    var controlSize: ControlSize
-
-    static func _makeView(
-        modifier: _GraphValue<Self>,
-        inputs: _ViewInputs,
-        body: @escaping (_Graph, _ViewInputs) -> _ViewOutputs
-    ) -> _ViewOutputs {
-        var outputs = body(_Graph(), inputs)
-        if inputs.preferences.requiresPlatformItemList, inputs.platformItemListFlags.contains(.selection) {
-            let children = Attribute(PlatformItemListGenerator(
-                flags: AllPlatformItemListFlags.self,
-                content: modifier.value[offset: { .of(&$0.children) }],
-                inputs: inputs,
-                inputsIncludeGeometry: true
-            ))
-            outputs.preferences.platformItemList = Attribute(Child(
-                modifier: modifier.value,
-                source: .init(outputs.preferences.platformItemList),
-                children: children
-            ))
-        }
-        return outputs
-    }
-
-    private struct Child: Rule {
-        @Attribute var modifier: PlatformItemChildrenModifier
-        @OptionalAttribute var source: PlatformItemList?
-        @Attribute var children: PlatformItemList
-
-        var value: PlatformItemList {
-            var item = source?.mergedContentItem ?? .init()
-            item.systemItem = modifier.systemItem
-            item.children = children
-            item.menuIndicatorVisibility = modifier.menuIndicatorVisibility
-            item.controlSize = modifier.controlSize
-            if let action = modifier.primaryAction {
-                item.selectionBehavior = .init(onSelect: action)
-            }
-            return .init(items: [item])
-        }
-    }
-}
-#endif
 
 // MARK: - PlatformItemListContentModifier
 
@@ -263,12 +222,17 @@ struct PlatformItemListReader<Flags, Content, Source>: PrimitiveView, UnaryView
     }
 
     static func _makeView(view: _GraphValue<Self>, inputs: _ViewInputs) -> _ViewOutputs {
-        let list = Attribute(PlatformItemListGenerator(
-            flags: Flags.self,
-            content: view.value[offset: { .of(&$0.source) }],
-            inputs: inputs,
-            inputsIncludeGeometry: true
-        ))
+        let source = view[offset: { .of(&$0.source) }]
+        var sourceInputs = inputs.withoutGeometryDependencies
+        sourceInputs.preferences = PreferencesInputs(hostKeys: inputs.intern(PreferenceKeys(), id: .defaultValue))
+        if Flags.flags.contains(.accessibility), inputs.preferences.contains(AccessibilityNodesKey.self) {
+            sourceInputs.preferences.add(AccessibilityAttachment.Key.self)
+        }
+        sourceInputs.addPlatformItemListKey(flags: Flags.self, editOperation: .replace)
+        sourceInputs[IsPlatformItemListSourceInput.self] = true
+        let outputs = ZStack<Source>.makeDebuggableView(view: source, inputs: sourceInputs)
+        let list = outputs.preferences.platformItemList
+            ?? sourceInputs.intern(PlatformItemList(items: []), id: .defaultValue)
         let child = Child(platformItemList: list, makeContent: view.value[keyPath: \.content])
         return Content.makeDebuggableView(view: _GraphValue(child), inputs: inputs)
     }
@@ -301,15 +265,18 @@ struct OnPlatformContainerSelectionModifier: ViewModifier {
         content.mergePlatformItems()
             .transformPlatformItemList(SelectionPlatformItemListFlags.self) { list in
                 precondition(list.items.count == 1, "A single item is expected after mergePlatformItems")
-                guard let action else { return }
-                list.items[0].selectionBehavior = .init(
-                    isMomentary: isMomentary,
-                    isContainerSelection: true,
-                    onSelect: isEnabled ? action : nil,
-                    springLoadingBehavior: springLoadingBehavior
-                )
-                list.items[0].isEnabled = isEnabled
-                list.items[0].keyboardShortcut = shortcut
+                var item = list.items[0]
+                if let action {
+                    item.selectionBehavior = .init(
+                        isMomentary: isMomentary,
+                        isContainerSelection: true,
+                        onSelect: isEnabled ? action : nil,
+                        springLoadingBehavior: springLoadingBehavior
+                    )
+                    item.isEnabled = isEnabled
+                    item.keyboardShortcut = shortcut
+                }
+                list = PlatformItemList(items: [item])
             }
     }
 }
@@ -420,7 +387,7 @@ package struct PlatformItemList {
         var keepsMenuPresented: Bool = false
         #endif
         var isPopUpButton: Bool?
-        // var menuOrder: MenuOrder = .automatic
+        var menuOrder: MenuOrder = .automatic
         var tint: Color?
 
         init(
@@ -494,30 +461,36 @@ package struct PlatformItemList {
     }
 
     var mergedContentItem: Item {
-        guard var result = items.first else { return Item() }
-        for item in items.dropFirst() {
-            if let text = item.text {
-                if let first = result.text {
-                    let joined = NSMutableAttributedString(attributedString: first)
-                    joined.append(NSAttributedString(string: " "))
-                    joined.append(text)
-                    result.text = joined
+        if items.count == 1 { return items[0] }
+
+        var result = Item()
+        var labelGroupChildren: [Item] = []
+        var previousLevel = -1
+        var promotedPreviousItem = false
+        for var item in items {
+            let level = item.hierarchicalLevel
+            if promotedPreviousItem {
+                previousLevel -= 1
+                item.hierarchicalLevel -= 1
+            }
+            let isChild = previousLevel >= 0 && item.hierarchicalLevel == previousLevel + 1
+            previousLevel = level
+            promotedPreviousItem = false
+            if isChild {
+                if result.text == nil, item.text != nil {
+                    promotedPreviousItem = true
+                } else if result.resolvedImage == nil, item.hasPlatformImage {
+                    promotedPreviousItem = true
                 } else {
-                    result.text = text
+                    labelGroupChildren.append(item)
+                    continue
                 }
             }
-            result.resolvedImage = result.resolvedImage ?? item.resolvedImage
-            result.namedResolvedImage = result.namedResolvedImage ?? item.namedResolvedImage
-            result.label = result.label ?? item.label
-            result.tooltip = result.tooltip ?? item.tooltip
-            result.accessibility = result.accessibility ?? item.accessibility
-            result.tint = result.tint ?? item.tint
-            result.isEnabled = result.isEnabled && item.isEnabled
-            #if os(macOS)
-            if result.indentationLevel == 0 {
-                result.indentationLevel = item.indentationLevel
-            }
-            #endif
+            result.mergeContent(from: item)
+        }
+        if !labelGroupChildren.isEmpty {
+            result.labelGroupChildren = .init(items: labelGroupChildren)
+            result.systemItem = .labelGroup
         }
         return result
     }
@@ -538,6 +511,55 @@ package struct PlatformItemList {
 }
 
 extension PlatformItemList.Item {
+    fileprivate var hasPlatformImage: Bool {
+        guard let resolvedImage else { return false }
+        if resolvedImage.basePlatformItemImage != nil { return true }
+        #if os(macOS) || os(iOS) || os(visionOS)
+        if image != nil { return true }
+        #endif
+        let graphicsImage = resolvedImage.image
+        return graphicsImage.render(at: graphicsImage.size) != nil
+    }
+
+    fileprivate mutating func mergeContent(from item: Self) {
+        if text == nil {
+            text = item.text
+        } else if secondaryText == nil {
+            secondaryText = item.text
+        }
+        buttonRole = buttonRole ?? item.buttonRole
+        resolvedImage = resolvedImage ?? item.resolvedImage
+        imageColorResolver = imageColorResolver ?? item.imageColorResolver
+        namedResolvedImage = namedResolvedImage ?? item.namedResolvedImage
+        children = children ?? item.children
+        labelGroupChildren = labelGroupChildren ?? item.labelGroupChildren
+        systemItem = systemItem ?? item.systemItem
+        tint = tint ?? item.tint
+        label = label ?? item.label
+        platformIdentifier = platformIdentifier ?? item.platformIdentifier
+        tooltip = tooltip ?? item.tooltip
+        badge = badge ?? item.badge
+        controlSize = controlSize ?? item.controlSize
+        if let next = item.accessibility {
+            if accessibility == nil {
+                accessibility = next
+            } else {
+                accessibility?.properties.merge(with: next.properties)
+            }
+        }
+        if menuOrder == .automatic {
+            menuOrder = item.menuOrder
+        }
+        #if os(macOS)
+        menuIndicatorVisibility = menuIndicatorVisibility ?? item.menuIndicatorVisibility
+        if indentationLevel == 0 {
+            indentationLevel = item.indentationLevel
+        }
+        #else
+        isPopUpButton = isPopUpButton ?? item.isPopUpButton
+        #endif
+    }
+
     #if os(macOS)
     var image: NSImage? {
         if let image = resolvedImage?.basePlatformItemImage as? NSImage { return image }
@@ -551,8 +573,26 @@ extension PlatformItemList.Item {
                 }
             }
         }
-        guard let resolvedImage, case let .cgImage(image) = resolvedImage.image.contents else { return nil }
-        return NSImage(cgImage: image, size: resolvedImage.size)
+        guard let resolvedImage else { return nil }
+        switch resolvedImage.image.contents {
+        case let .cgImage(image):
+            return NSImage(cgImage: image, size: resolvedImage.size)
+        #if OPENSWIFTUI_LINK_COREUI
+        case let .vectorGlyph(vectorGlyph):
+            guard let glyph = vectorGlyph.glyph else { return nil }
+            switch vectorGlyph.location {
+            case .system, .privateSystem:
+                if let symbol = NSImage(systemSymbolName: glyph.name, accessibilityDescription: nil) {
+                    return symbol
+                }
+            case .bundle:
+                break
+            }
+            return glyph.image.map { NSImage(cgImage: $0, size: resolvedImage.size) }
+        #endif
+        default:
+            return nil
+        }
     }
 
     var resolvedMenuItemImage: NSImage? {
@@ -631,8 +671,30 @@ extension PlatformItemList.Item {
                 }
             }
         }
-        guard let resolvedImage, case let .cgImage(image) = resolvedImage.image.contents else { return nil }
-        return UIImage(cgImage: image, scale: resolvedImage.image.scale, orientation: .up)
+        guard let resolvedImage else { return nil }
+        switch resolvedImage.image.contents {
+        case let .cgImage(image):
+            return UIImage(cgImage: image, scale: resolvedImage.image.scale, orientation: .up)
+        #if OPENSWIFTUI_LINK_COREUI
+        case let .vectorGlyph(vectorGlyph):
+            guard let glyph = vectorGlyph.glyph else { return nil }
+            switch vectorGlyph.location {
+            case .system:
+                if let symbol = UIImage(systemName: glyph.name) {
+                    return symbol
+                }
+            case .privateSystem:
+                if let symbol = UIImage(_systemName: glyph.name) {
+                    return symbol
+                }
+            case .bundle:
+                break
+            }
+            return glyph.image.map { UIImage(cgImage: $0, scale: resolvedImage.image.scale, orientation: .up) }
+        #endif
+        default:
+            return nil
+        }
     }
 
     var resolvedMenuItemImage: UIImage? {
