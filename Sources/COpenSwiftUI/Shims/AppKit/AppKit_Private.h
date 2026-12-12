@@ -104,6 +104,7 @@ typedef OPENSWIFTUI_ENUM(NSInteger, NSViewVibrantBlendingStyle) {
 @end
 
 @interface NSMenu (OpenSwiftUI_SPI)
+@property (readonly, getter=isMenuWindowVisible) BOOL menuWindowVisible;
 + (void)_setAlwaysCallDelegateBeforeSidebandUpdaters_openswiftui_safe_wrapper:(BOOL)value OPENSWIFTUI_SWIFT_NAME(_setAlwaysCallDelegateBeforeSidebandUpdaters(_:));
 + (void)_setAlwaysInstallWindowTabItems_openswiftui_safe_wrapper:(BOOL)value OPENSWIFTUI_SWIFT_NAME(_setAlwaysInstallWindowTabItems(_:));
 + (nullable NSArray *)_menusWithName:(NSString *)name OPENSWIFTUI_SWIFT_NAME(_menus(withName:));

@@ -7,6 +7,8 @@
 //  ID: CD9513E1DBF2FF41775224EE6D5A7974 (SwiftUI)
 
 #if os(macOS)
+@_spi(ForOpenSwiftUIOnly)
+import OpenSwiftUICore
 
 class AppDelegate: NSResponder, NSApplicationDelegate {
     var graph: AppGraph
@@ -56,8 +58,10 @@ class AppDelegate: NSResponder, NSApplicationDelegate {
         Update.begin()
         defer { Update.end() }
         // FIXME
-        let items = graph.rootSceneList?.items ?? []
-        let item = items[0]
+        makeMainMenu(updateImmediately: true)
+        commandsListVersion = (graph.rootCommandsList ?? CommandsList(items: [])).version
+        graph.addObserver(self)
+        guard let item = graph.rootSceneList?.items.first else { return }
         let sizingOptions: NSHostingSizingOptions = _SemanticFeature_v4.isEnabled ? .minSize : .standardBounds
         let maximumFrameLength: CGFloat? = sizingOptions.contains(.maxSize) ? nil : .infinity
         let hostingVC = NSHostingController(
@@ -78,6 +82,45 @@ class AppDelegate: NSResponder, NSApplicationDelegate {
     }
     
     var windowVC: NSWindowController?
+
+    private func makeMainMenu(updateImmediately: Bool) {
+        let list = graph.rootCommandsList ?? CommandsList(items: [])
+        var resolved = _ResolvedCommands()
+        list.resolveOperations(into: &resolved)
+        var environment = graph.environment
+        environment.configureForRoot()
+        environment.configureForPlatform(traitCollection: nil)
+        let items = resolved.mainMenuItems(env: environment)
+        AppKitMainMenuItem.updateMainMenu(
+            to: items,
+            environment: environment,
+            focusedValues: graph.focusedValues,
+            focusStore: graph.focusStore,
+            updateImmediately: updateImmediately
+        )
+    }
+}
+
+extension AppDelegate: AppGraphObserver {
+    nonisolated func scenesDidChange(phaseChanged: Bool) {
+        MainActor.assumeIsolated {
+            Update.begin()
+            defer { Update.end() }
+            var shouldUpdateMenus = graph.updatePreferences()
+            let commandsList = graph.rootCommandsList ?? CommandsList(items: [])
+            if commandsListVersion != commandsList.version {
+                commandsListVersion = commandsList.version
+                shouldUpdateMenus = true
+            }
+            if shouldUpdateMenus {
+                makeMainMenu(updateImmediately: false)
+            }
+        }
+    }
+
+    nonisolated func commandsDidChange() {
+        _openSwiftUIEmptyStub()
+    }
 }
 
 // MARK: - App Utils
