@@ -199,6 +199,51 @@ struct ProtobufDecoderTests {
     }
     
     @Test
+    func attachedValueConsumesTheWholeMessage() throws {
+        let data = ProtobufEncoder.encoding { encoder in
+            encoder.messageField(1) { attachment in
+                attachment.uintField(1, 1)
+                attachment.dataField(2, Data([1]))
+                attachment.dataField(2, Data([2]))
+                attachment.boolField(3, true)
+            }
+            encoder.boolField(2, true)
+        }
+        var decoder = ProtobufDecoder(data)
+        let field = try #require(try decoder.nextField())
+        let value = try decoder.messageField(field) { attachment in
+            try attachment.decodeAttachedValue(as: Data.self) { $0 }
+        }
+        #expect(value == Data([2]))
+        let next = try #require(try decoder.nextField())
+        #expect(next.tag == 2)
+        #expect(try decoder.boolField(next))
+    }
+
+    @Test
+    func attachedValuePropagatesEarlierGeneratorErrors() {
+        enum Failure: Error { case invalid }
+        var decoder = ProtobufDecoder(Data([0x12, 0x00, 0x12, 0x01, 0x01]))
+        #expect(throws: Failure.invalid) {
+            try decoder.decodeAttachedValue(as: UInt8.self) { data in
+                guard let byte = data.first else { throw Failure.invalid }
+                return byte
+            }
+        }
+    }
+
+    @Test(arguments: [
+        Data([0x08, 0x01]),
+        Data([0x12, 0x00, 0x10, 0x01]),
+    ])
+    func attachedValueRejectsUnresolvedReferencesAndMalformedFields(_ data: Data) {
+        var decoder = ProtobufDecoder(data)
+        #expect(throws: ProtobufDecoder.DecodingError.failed) {
+            try decoder.decodeAttachedValue(as: Data.self) { $0 }
+        }
+    }
+
+    @Test
     func packedDecode() throws {
         #expect(try "".decodePBHexString(PackedIntMessage.self).values == [])
         #expect(try "0a0400108002".decodePBHexString(PackedIntMessage.self).values == [0, 8, 128])

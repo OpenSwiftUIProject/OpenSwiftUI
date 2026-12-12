@@ -584,18 +584,14 @@ extension Shader.ResolvedShader: ProtobufMessage {
         while let field = try decoder.nextField() {
             switch field.tag {
             case 1:
+                let delegate = ORBArchiveDelegate(0)
                 rbShader = try decoder.messageField(field) { attachment in
-                    while let item = try attachment.nextField() {
-                        if item.tag == 2 {
-                            let data = try attachment.dataField(item)
-                            if let shader = try ORBShader.decodedObject(with: data, delegate: ORBArchiveDelegate(0)) as? ORBShader {
-                                return shader
-                            }
+                    try attachment.decodeAttachedValue(as: ORBShader.self) { data in
+                        guard let shader = try ORBShader.decodedObject(with: data, delegate: delegate) as? ORBShader else {
                             throw ProtobufDecoder.DecodingError.failed
                         }
-                        try attachment.skipField(item)
+                        return shader
                     }
-                    throw ProtobufDecoder.DecodingError.failed
                 }
             case 2: maxSampleOffset = try decoder.messageField(field)
             case 3: options = .init(rawValue: try decoder.uint32Field(field))

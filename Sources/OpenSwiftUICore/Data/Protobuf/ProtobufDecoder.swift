@@ -393,6 +393,35 @@ extension ProtobufDecoder {
         return try decodeMessage(body)
     }
     
+    /// Decodes each inline attachment in the message and returns the last value.
+    ///
+    /// - Parameters:
+    ///   - type: The type of the attached value.
+    ///   - generator: A closure that decodes one attachment.
+    /// - Throws: A decoding error if the message has no usable attachment,
+    ///   or an error thrown by `generator`.
+    package mutating func decodeAttachedValue<T>(
+        as type: T.Type,
+        generator: (Data) throws -> T
+    ) throws -> T {
+        var value: T?
+        while let field = try nextField() {
+            switch field.tag {
+            case 1:
+                // TODO: Resolve the attachment index when ArchiveReader is available.
+                _ = try uintField(field)
+            case 2:
+                value = try generator(dataField(field))
+            default:
+                try skipField(field)
+            }
+        }
+        guard let value else {
+            throw DecodingError.failed
+        }
+        return value
+    }
+
     /// Decodes a string value field from the data.
     ///
     /// - Parameter field: The field to decode.

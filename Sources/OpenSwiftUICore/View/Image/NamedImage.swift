@@ -3,21 +3,34 @@
 //  OpenSwiftUICore
 //
 //  Audited for 6.5.4
-//  Status: WIP
+//  Status: Complete
 //  ID: 8E7DCD4CEB1ACDE07B249BFF4CBC75C0 (SwiftUICore)
 
 public import Foundation
-package import OpenCoreGraphicsShims
-package import OpenRenderBoxShims
+public import OpenCoreGraphicsShims
+import OpenRenderBoxShims
 #if canImport(CoreGraphics)
 import CoreGraphics_Private
 #endif
 #if OPENSWIFTUI_LINK_COREUI
 package import CoreUI
+#if targetEnvironment(simulator)
 import GraphicsServices_Private
+#endif
 #endif
 #if OPENSWIFTUI_LINK_SFSYMBOLS
 import SFSymbols
+#endif
+
+#if OPENSWIFTUI_LINK_COREUI
+@_silgen_name("_CUIVectorGlyphContinuousSizeSmall")
+private let _CUIVectorGlyphContinuousSizeSmall: CGFloat
+
+@_silgen_name("_CUIVectorGlyphContinuousSizeMedium")
+private let _CUIVectorGlyphContinuousSizeMedium: CGFloat
+
+@_silgen_name("_CUIVectorGlyphContinuousSizeLarge")
+private let _CUIVectorGlyphContinuousSizeLarge: CGFloat
 #endif
 
 // MARK: - NamedImage
@@ -65,14 +78,13 @@ package enum NamedImage {
             } else {
                 traits = env.effectiveSymbolFont.resolveTraits(in: env)
             }
-            var resolvedWeight = Font.Weight(value: traits.weight)
-            if let legibilityWeight = env.legibilityWeight, legibilityWeight == .bold {
-                #if canImport(CoreText)
-                // Adjust for accessibility bold weight if legibility weight is .bold
-                resolvedWeight = Font.Weight(value: CGFloat(CTFontGetAccessibilityBoldWeightOfWeight(CGFloat(resolvedWeight.value))))
-                #endif
+            var weight = traits.weight
+            #if canImport(CoreText)
+            if env.legibilityWeight == .bold {
+                weight = CTFontGetAccessibilityBoldWeightOfWeight(weight)
             }
-            self.weight = resolvedWeight
+            #endif
+            self.weight = Font.Weight(value: weight)
             self.imageScale = Image.HashableScale(env.imageScale)
             self.pointSize = traits.pointSize
             self.location = location
@@ -86,47 +98,38 @@ package enum NamedImage {
                 matchTypes: CollectionOfOne(.always)
             ) { appearanceName -> CUINamedVectorGlyph? in
                 let cuiIdiom = CUIDeviceIdiom(rawValue: idiom)!
-                let cuiLayoutDir = layoutDirection.cuiLayoutDirection
-                let glyphSz = imageScale.glyphSize
-                let glyphWt = weight.glyphWeight
+                let direction = layoutDirection.cuiLayoutDirection
                 guard var result = catalog.namedVectorGlyph(
                     withName: name,
                     scaleFactor: scale,
                     deviceIdiom: cuiIdiom,
-                    layoutDirection: cuiLayoutDir,
-                    glyphSize: glyphSz,
-                    glyphWeight: glyphWt,
+                    layoutDirection: direction,
+                    glyphSize: imageScale.glyphSize,
+                    glyphWeight: weight.glyphWeight,
                     glyphPointSize: pointSize,
                     appearanceName: appearanceName,
                     locale: locale
                 ) else { return nil }
                 let sizeScale = symbolSizeScale(for: result)
-                if sizeScale != 1.0 {
-                    let continuousWt = weight.glyphContinuousWeight
-                    if let rescaled = catalog.namedVectorGlyph(
-                        withName: self.name,
-                        scaleFactor: self.scale,
-                        deviceIdiom: cuiIdiom,
-                        layoutDirection: cuiLayoutDir,
-                        glyphContinuousSize: sizeScale,
-                        glyphContinuousWeight: continuousWt,
-                        glyphPointSize: pointSize,
-                        appearanceName: appearanceName,
-                        locale: locale
-                    ) {
-                        result = rescaled
-                    }
+                if sizeScale != 1,
+                   let rescaled = catalog.namedVectorGlyph(
+                       withName: name,
+                       scaleFactor: scale,
+                       deviceIdiom: cuiIdiom,
+                       layoutDirection: direction,
+                       glyphContinuousSize: imageScale.glyphContinuousSize * sizeScale,
+                       glyphContinuousWeight: weight.glyphContinuousWeight,
+                       glyphPointSize: pointSize,
+                       appearanceName: appearanceName,
+                       locale: locale
+                   ) {
+                    result = rescaled
                 }
                 return result
             }
             guard let glyph else { return nil }
-            let flipsRightToLeft: Bool
-            if glyph.isFlippable, glyph.layoutDirection != .unspecified {
-                let expectedDirection: CUILayoutDirection = layoutDirection == .leftToRight ? .LTR : .RTL
-                flipsRightToLeft = glyph.layoutDirection != expectedDirection
-            } else {
-                flipsRightToLeft = false
-            }
+            let direction = glyph.layoutDirection
+            let flipsRightToLeft = glyph.isFlippable && direction != .unspecified && direction != layoutDirection.cuiLayoutDirection
             let metrics = Image.LayoutMetrics(glyph: glyph, flipsRightToLeft: flipsRightToLeft)
             return VectorInfo(
                 glyph: glyph,
@@ -135,93 +138,40 @@ package enum NamedImage {
                 catalog: catalog
             )
             #else
-            _openSwiftUIPlatformUnimplementedFailure()
+            return nil
             #endif
         }
 
-        /// Computes a scale factor for symbol images based on the glyph's
-        /// actual path radius relative to a reference circle.fill size.
-        ///
-        /// The algorithm:
-        /// 1. Gets the allowed scale range for this image scale
-        /// 2. Iterates monochrome glyph layers, skipping slash/badge overlays
-        /// 3. Computes the maximum radius of all path points from the metric center
-        /// 4. Computes a reference circle.fill diameter for the current weight/pointSize
-        /// 5. Returns the ratio clamped to the allowed range
+        #if OPENSWIFTUI_LINK_COREUI
         private func symbolSizeScale(for glyph: CUINamedVectorGlyph) -> CGFloat {
-            #if OPENSWIFTUI_LINK_COREUI
             let range = imageScale.allowedScaleRange
             guard range.lowerBound < range.upperBound else {
                 return range.lowerBound
             }
-
-            guard let layers = glyph.monochromeLayers else {
-                return 1.0
-            }
-
+            guard let layers = glyph.monochromeLayers else { return 1 }
             let center = glyph.metricCenter
-            let inverseScale = Float(1.0 / glyph.scale)
-            let centerF = SIMD2<Float>(Float(center.x), Float(center.y))
-
-            var maxRadiusSq: Float = 0.0
-
-            for layer in layers {
-                guard layer.opacity > 0 else { continue }
-
-                if let tags = layer.tags {
-                    if tags.contains("_slash") || tags.contains("_badge") {
-                        continue
-                    }
+            var accumulator = RadiusAccumulator(
+                center: SIMD2(Float(center.x), Float(center.y)),
+                inverseScale: Float(1 / glyph.scale)
+            )
+            for layer in layers where layer.opacity > 0 {
+                if let tags = layer.tags, tags.contains("_slash") || tags.contains("_badge") {
+                    continue
                 }
-
-                guard let path = layer.shape else { continue }
-
-                // TODO: RBPathApplyLines
-                // Iterate path points, computing max squared distance from center.
-                // The original uses RBPathApplyLines to flatten curves; here we
-                // process all element endpoints which is equivalent for line-based
-                // glyph outlines and conservative for curves.
-                path.applyWithBlock { elementPointer in
-                    let element = elementPointer.pointee
-                    let points = element.points
-                    let pointCount: Int
-                    switch element.type {
-                    case .moveToPoint: pointCount = 1
-                    case .addLineToPoint: pointCount = 1
-                    case .addQuadCurveToPoint: pointCount = 2
-                    case .addCurveToPoint: pointCount = 3
-                    case .closeSubpath: pointCount = 0
-                    @unknown default: pointCount = 0
-                    }
-                    for i in 0 ..< pointCount {
-                        let p = points[i]
-                        let scaled = SIMD2<Float>(Float(p.x), Float(p.y)) * inverseScale
-                        let delta = scaled - centerF
-                        let distSq = delta.x * delta.x + delta.y * delta.y
-                        if distSq > maxRadiusSq {
-                            maxRadiusSq = distSq
-                        }
-                    }
-                }
+                guard let shape = layer.shape else { continue }
+                accumulator.addPath(shape)
             }
-
             let diameter = imageScale.circleDotFillSize(pointSize: pointSize, weight: weight)
             let referenceRadius = imageScale.maxRadius(diameter: diameter)
-            let actualRadius = CGFloat(maxRadiusSq.squareRoot())
-
-            guard actualRadius > 0 else {
-                return 1.0
-            }
-
+            let actualRadius = CGFloat(accumulator.maxRadiusSquared.squareRoot())
+            guard actualRadius > 0 else { return 1 }
             let ratio = referenceRadius / actualRadius
             return min(range.upperBound, max(range.lowerBound, ratio))
-            #else
-            _openSwiftUIPlatformUnimplementedFailure()
-            #endif
         }
+        #endif
     }
 
-    // MARK: - VectorInfo
+    // MARK: - NamedImage.VectorInfo
 
     fileprivate struct VectorInfo {
         var glyph: CUINamedVectorGlyph
@@ -232,7 +182,6 @@ package enum NamedImage {
 
         weak var catalog: CUICatalog?
     }
-
 
     // MARK: - NamedImage.BitmapKey
 
@@ -274,7 +223,7 @@ package enum NamedImage {
             self.idiom = env.cuiAssetIdiom
             self.subtype = env.cuiAssetSubtype
             self.horizontalSizeClass = env.horizontalSizeClass.rawValue
-            self.verticalSizeClass = env.horizontalSizeClass.rawValue
+            self.verticalSizeClass = env.verticalSizeClass.rawValue
         }
 
         package init(
@@ -305,32 +254,20 @@ package enum NamedImage {
 
         func loadBitmapInfo(location: Image.Location, idiom: Int, subtype: Int) -> BitmapInfo? {
             #if OPENSWIFTUI_LINK_COREUI
-            // Resolve catalog from location
-            let catalog: CUICatalog
-            switch location {
-            case .bundle(let bundle):
-                guard let (cat, _) = NamedImage.sharedCache[bundle] else {
-                    return nil
-                }
-                catalog = cat
-            case .system:
-                catalog = Image.Location.systemAssetManager.catalog
-            case .privateSystem:
-                catalog = Image.Location.privateSystemAssetManager.catalog
-            }
-            let selfCUIDirection: CUILayoutDirection = layoutDirection == .leftToRight ? .LTR : .RTL
-            let matchTypes = CatalogAssetMatchType.defaultValue(idiom: idiom)
+            guard let (catalog, retainCatalog) = location.catalogWithRetention else { return nil }
+            let direction = layoutDirection.cuiLayoutDirection
+            let displayGamut = gamut.cuiDisplayGamut
             let namedImage: CUINamedImage? = catalog.findAsset(
                 key: catalogKey,
-                matchTypes: matchTypes
+                matchTypes: CatalogAssetMatchType.defaultValue(idiom: idiom)
             ) { appearanceName -> CUINamedImage? in
                 catalog.image(
                     withName: name,
                     scaleFactor: scale,
                     deviceIdiom: CUIDeviceIdiom(rawValue: idiom)!,
                     deviceSubtype: CUISubtype(rawValue: UInt(subtype))!,
-                    displayGamut: CUIDisplayGamut(rawValue: UInt(gamut.rawValue))!,
-                    layoutDirection: selfCUIDirection,
+                    displayGamut: displayGamut,
+                    layoutDirection: direction,
                     sizeClassHorizontal: CUIUserInterfaceSizeClass(rawValue: Int(horizontalSizeClass))!,
                     sizeClassVertical: CUIUserInterfaceSizeClass(rawValue: Int(verticalSizeClass))!,
                     appearanceName: appearanceName,
@@ -345,30 +282,27 @@ package enum NamedImage {
                let namedVectorImage = catalog.namedVectorImage(
                    withName: name,
                    scaleFactor: scale,
-                   displayGamut: CUIDisplayGamut(rawValue: UInt(gamut.rawValue))!,
-                   layoutDirection: selfCUIDirection,
+                   displayGamut: displayGamut,
+                   layoutDirection: direction,
                    appearanceName: namedImage.appearance,
-                   locale: locale,
+                   locale: locale
                ),
                namedVectorImage.appearance == namedImage.appearance,
                let vectorImageLayer = VectorImageLayer(
                    image: namedVectorImage,
                    location: location,
-                   size: namedImage.size,
-               )
-            {
+                   size: namedImage.size
+               ) {
                 contents = .vectorLayer(vectorImageLayer)
                 unrotatedPixelSize = namedImage.size * namedImage.scale
             } else {
                 guard let cgImage = namedImage.image else { return nil }
-                // Prevent weakly-cached catalog from being deallocated while CGImage exists
-                // Only applies to .bundle locations (system catalogs aren't weakly cached)
-                if case .bundle(let bundle) = location,
-                   let (cat, retain) = NamedImage.sharedCache[bundle], retain {
+                // Keep a weakly cached asset catalog alive for the lifetime of its image.
+                if retainCatalog {
                     CGImageSetProperty(
                         cgImage,
                         "org.OpenSwiftUIProject.OpenSwiftUI.ObjectToRetain" as CFString,
-                        address(of: cat)
+                        address(of: catalog)
                     )
                 }
                 contents = .cgImage(cgImage)
@@ -380,7 +314,7 @@ package enum NamedImage {
             let renderingMode = Image.TemplateRenderingMode(namedImage.templateRenderingMode)
             var orientation = Image.Orientation(exifValue: Int(namedImage.exifOrientation) & 0xF) ?? .up
             let cuiDirection = namedImage.layoutDirection
-            if namedImage.isFlippable, cuiDirection != .unspecified, cuiDirection != selfCUIDirection {
+            if namedImage.isFlippable, cuiDirection != .unspecified, cuiDirection != direction {
                 orientation = orientation.mirrored
             }
             let imageScale = namedImage.scale
@@ -407,7 +341,6 @@ package enum NamedImage {
                 resizingInfo: resizingInfo
             )
             #else
-            _openSwiftUIPlatformUnimplementedWarning()
             return nil
             #endif
         }
@@ -482,9 +415,7 @@ package enum NamedImage {
         }
 
         private struct WeakCatalog {
-            #if OPENSWIFTUI_LINK_COREUI
-            weak var catalog: CUICatalog?
-            #endif
+            weak var value: CUICatalog?
         }
 
         package var archiveDelegate: AnyArchivedViewDelegate?
@@ -498,30 +429,18 @@ package enum NamedImage {
 
         // MARK: Cache subscripts
 
-        // Looks up cached VectorInfo for key; if not found or catalog changed,
-        // calls loadVectorInfo and caches the result.
         fileprivate subscript(key: VectorKey, catalog: CUICatalog) -> VectorInfo? {
-            #if OPENSWIFTUI_LINK_COREUI
-            if let cachedInfo = data.vectors[key] {
-                if let cachedCatalog = cachedInfo.catalog, cachedCatalog == catalog {
-                    return cachedInfo
-                }
+            if let cached = data.vectors[key], cached.catalog == catalog {
+                return cached
             }
             guard let info = key.loadVectorInfo(from: catalog, idiom: key.idiom) else {
                 return nil
             }
             data.vectors[key] = info
             return info
-            #else
-            _openSwiftUIPlatformUnimplementedWarning()
-            return nil
-            #endif
         }
 
-        // Looks up cached BitmapInfo for key; if not found,
-        // calls loadBitmapInfo and caches the result.
         package subscript(key: BitmapKey, location: Image.Location) -> BitmapInfo? {
-            #if OPENSWIFTUI_LINK_COREUI
             if let cached = data.bitmaps[key] {
                 return cached
             }
@@ -530,14 +449,8 @@ package enum NamedImage {
             }
             data.bitmaps[key] = info
             return info
-            #else
-            _openSwiftUIPlatformUnimplementedWarning()
-            return nil
-            #endif
         }
 
-        // Resolves a CUICatalog for the given bundle.
-        // First tries defaultUICatalog; falls back to Assets.car with weak caching.
         package subscript(bundle: Bundle) -> (CUICatalog, retain: Bool)? {
             #if OPENSWIFTUI_LINK_COREUI
             if let catalog = CUICatalog.defaultUICatalog(for: bundle) {
@@ -546,18 +459,22 @@ package enum NamedImage {
             guard let url = bundle.url(forResource: "Assets", withExtension: "car") else {
                 return nil
             }
-            if let weakCatalog = data.catalogs[url], let catalog = weakCatalog.catalog {
+            if let catalog = data.catalogs[url]?.value {
                 return (catalog, retain: true)
             }
-            // Clean up stale entries where weak ref is nil
-            data.catalogs = data.catalogs.filter { $0.value.catalog != nil }
             guard let catalog = try? CUICatalog(url: url) else {
                 return nil
             }
-            data.catalogs[url] = WeakCatalog(catalog: catalog)
-            return (catalog, retain: true)
+            return $data.access { data in
+                // Another lookup can finish while the catalog loads outside the lock.
+                if let existing = data.catalogs[url]?.value {
+                    return (existing, retain: true)
+                }
+                data.catalogs = data.catalogs.filter { _, catalog in catalog.value != nil }
+                data.catalogs[url] = WeakCatalog(value: catalog)
+                return (catalog, retain: true)
+            }
             #else
-            _openSwiftUIPlatformUnimplementedWarning()
             return nil
             #endif
         }
@@ -604,43 +521,69 @@ package enum NamedImage {
 
     // MARK: - NamedImage.sharedCache
 
-    package static var sharedCache = Cache()
+    package static let sharedCache = Cache()
 }
 
 @available(OpenSwiftUI_v1_0, *)
 extension Image {
     /// A way to specify where to load "main bundle" images from.
-    public static var _mainNamedBundle: Bundle? { nil }
+    public static let _mainNamedBundle: Bundle? = nil
 }
 
 @available(OpenSwiftUI_v1_0, *)
 extension Image {
-    // MARK: - Image.Location [TBA]
+    // MARK: - Image.Location
 
     package enum Location: Equatable, Hashable {
         case bundle(Bundle)
         case system
         case privateSystem
 
-        package var supportsNonVectorImages: Bool {
-            guard case .bundle = self else {
-                return false
+        package static func == (lhs: Self, rhs: Self) -> Bool {
+            switch (lhs, rhs) {
+            case let (.bundle(a), .bundle(b)):
+                a === b || a.bundlePath == b.bundlePath
+            case (.system, .system), (.privateSystem, .privateSystem):
+                true
+            default:
+                false
             }
-            return true
         }
 
-        #if OPENSWIFTUI_LINK_COREUI
-        package var catalog: CUICatalog? {
+        package func hash(into hasher: inout Hasher) {
             switch self {
+            case let .bundle(bundle):
+                hasher.combine(0)
+                hasher.combine(bundle.bundleURL)
             case .system:
-                return Self.systemAssetManager.catalog
+                hasher.combine(1)
             case .privateSystem:
-                return Self.privateSystemAssetManager.catalog
-            case .bundle(let bundle):
-                return NamedImage.sharedCache[bundle]?.0
+                hasher.combine(2)
             }
         }
-        #endif
+
+        package var supportsNonVectorImages: Bool {
+            bundle != nil
+        }
+
+        package var catalog: CUICatalog? {
+            catalogWithRetention?.catalog
+        }
+
+        fileprivate var catalogWithRetention: (catalog: CUICatalog, retain: Bool)? {
+            #if OPENSWIFTUI_LINK_COREUI
+            switch self {
+            case .system:
+                return (Self.systemAssetManager.catalog, retain: false)
+            case .privateSystem:
+                return (Self.privateSystemAssetManager.catalog, retain: false)
+            case .bundle(let bundle):
+                return NamedImage.sharedCache[bundle]
+            }
+            #else
+            return nil
+            #endif
+        }
 
         package var bundle: Bundle? {
             guard case .bundle(let bundle) = self else {
@@ -683,32 +626,31 @@ extension Image {
             }
         }
 
-        package func findShapeAndFillVariantName<T>(_ variants: SymbolVariants, base: String, body: (String) -> T?) -> T? {
+        package func findShapeAndFillVariantName<T>(
+            _ variants: SymbolVariants,
+            base: String,
+            body: (String) -> T?
+        ) -> T? {
             if let shapeName = variants.shapeVariantName(name: base) {
                 let aliasedShape = aliasedName(shapeName)
-                if let fillName = fillVariant(variants, name: aliasedShape) {
-                    if let result = body(fillName) { return result }
+                if let result = body(fillVariant(variants, name: aliasedShape) ?? aliasedShape) {
+                    return result
                 }
-                if let result = body(aliasedShape) { return result }
             }
             let aliasedBase = aliasedName(base)
-            if let fillName = fillVariant(variants, name: aliasedBase) {
-                if let result = body(fillName) { return result }
+            if let fillName = fillVariant(variants, name: aliasedBase), let result = body(fillName) {
+                return result
             }
             return body(aliasedBase)
         }
 
         package func findName<T>(_ variants: SymbolVariants, base: String, body: (String) -> T?) -> T? {
-            let normalizedVariants = variants._normalizedForNameLookup()
-            if normalizedVariants.contains(.slash) {
-                let slashName = base + ".slash"
-                if let result = findShapeAndFillVariantName(normalizedVariants, base: slashName, body: body) {
-                    return result
-                }
-                return findShapeAndFillVariantName(normalizedVariants, base: base, body: body)
-            } else {
-                return findShapeAndFillVariantName(normalizedVariants, base: base, body: body)
+            let variants = variants._normalizedForNameLookup()
+            if variants.contains(.slash),
+               let result = findShapeAndFillVariantName(variants, base: base + ".slash", body: body) {
+                return result
             }
+            return findShapeAndFillVariantName(variants, base: base, body: body)
         }
 
         package static let systemAssetManager = SystemAssetManager(internalUse: false)
@@ -721,29 +663,31 @@ extension Image {
             let nameAliases: [String: String]
             let symbols: [String]
 
-            package init(internalUse: Bool) {
+            init(internalUse: Bool) {
                 #if canImport(Darwin)
-                let bundlePath: String
                 if internalUse {
                     fillMapping = SFSymbols.private_nofill_to_fill
                     nameAliases = SFSymbols.private_name_aliases
                     symbols = SFSymbols.private_symbol_order
-                    bundlePath = "/System/Library/CoreServices/CoreGlyphsPrivate.bundle"
                 } else {
                     fillMapping = SFSymbols.nofill_to_fill
                     nameAliases = SFSymbols.name_aliases
                     symbols = SFSymbols.symbol_order
-                    bundlePath = "/System/Library/CoreServices/CoreGlyphs.bundle"
                 }
-                #if OPENSWIFTUI_LINK_COREUI
-                let fullPath = _SimulatorSystemRootDirectory() + bundlePath
-                let bundle = Bundle(path: fullPath)!
-                catalog = try! CUICatalog(name: "Assets", from: bundle, error: ())
                 #else
-                _openSwiftUIPlatformUnimplementedFailure()
+                fillMapping = [:]
+                nameAliases = [:]
+                symbols = []
                 #endif
+                #if OPENSWIFTUI_LINK_COREUI
+                let name = internalUse ? "CoreGlyphsPrivate" : "CoreGlyphs"
+                var path = "/System/Library/CoreServices/\(name).bundle"
+                #if targetEnvironment(simulator)
+                path = _SimulatorSystemRootDirectory() + path
+                #endif
+                catalog = try! CUICatalog(name: "Assets", from: Bundle(path: path)!, error: ())
                 #else
-                _openSwiftUIPlatformUnimplementedFailure()
+                catalog = CUICatalog()
                 #endif
             }
         }
@@ -820,7 +764,7 @@ extension Image {
     /// - Parameters:
     ///   - systemName: The name of the system symbol image.
     ///     Use the SF Symbols app to look up the names of system symbol images.
-    @available(macOS, introduced: 11.0)
+    @available(macOS 11.0, *)
     public init(systemName: String) {
         self.init(
             NamedImageProvider(
@@ -833,7 +777,7 @@ extension Image {
     }
 
     /// SPI for internal clients to access internal system symbols.
-    @available(OpenSwiftUI_v1_0, *)
+    @available(OpenSwiftUI_v2_0, *)
     public init(_internalSystemName systemName: String) {
         self.init(
             NamedImageProvider(
@@ -886,8 +830,8 @@ extension Image {
                 return resolveVector(info: info, value: value, in: context, at: location, catalog: catalog)
             }
             if let backupLocation,
-                let backupCatalog = backupLocation.catalog,
-                let info = vectorInfo(in: context, from: backupCatalog, at: backupLocation) {
+               let backupCatalog = backupLocation.catalog,
+               let info = vectorInfo(in: context, from: backupCatalog, at: backupLocation) {
                 return resolveVector(info: info, value: value, in: context, at: backupLocation, catalog: backupCatalog)
             }
             if location.supportsNonVectorImages {
@@ -946,7 +890,7 @@ extension Image {
                     name: "circle.fill",
                     in: context,
                     from: Image.Location.systemAssetManager.catalog,
-                    at: location
+                    at: .system
                 )
             }
             return result
@@ -980,7 +924,6 @@ extension Image {
             catalog: CUICatalog
         ) -> Image.Resolved {
             #if OPENSWIFTUI_LINK_COREUI
-            var context = context
             let glyph = info.glyph
             let resolvedVectorGlyph = ResolvedVectorGlyph(
                 glyph: glyph,
@@ -1279,7 +1222,24 @@ extension Image {
     }
 }
 
-// MARK: - Image.Location + ProtobufMessage [WIP]
+// MARK: - Image + Deprecated symbol initializers
+
+@available(OpenSwiftUI_v1_0, *)
+extension Image {
+    /// Creates a system symbol that uses its original colors.
+    @available(*, deprecated, message: "Use .renderingMode(.original)")
+    public init(_systemName systemName: String, colorPalette: [Color]? = nil) {
+        self = Image(systemName: systemName).renderingMode(.original)
+    }
+
+    /// Creates an internal system symbol that uses its original colors.
+    @available(*, deprecated, message: "Use .renderingMode(.original)")
+    public init(_internalSystemName systemName: String, colorPalette: [Color]? = nil) {
+        self = Image(_internalSystemName: systemName).renderingMode(.original)
+    }
+}
+
+// MARK: - Image.Location + ProtobufMessage
 
 extension Image.Location: ProtobufMessage {
     fileprivate struct BundlePath: Hashable, ProtobufMessage {
@@ -1294,14 +1254,18 @@ extension Image.Location: ProtobufMessage {
         }
 
         func encode(to encoder: inout ProtobufEncoder) throws {
-            // FIXME
             try encoder.encodeAttachedValue(key: self) {
                 Data(value.utf8)
             }
         }
 
         init(from decoder: inout ProtobufDecoder) throws {
-            _openSwiftUIUnimplementedFailure()
+            self = try decoder.decodeAttachedValue(as: Self.self) { data in
+                guard let path = String(data: data, encoding: .utf8) else {
+                    throw Error.invalidPathData
+                }
+                return Self(value: path)
+            }
         }
     }
 
@@ -1321,7 +1285,7 @@ extension Image.Location: ProtobufMessage {
     }
 
     package init(from decoder: inout ProtobufDecoder) throws {
-        var result: Image.Location = .system
+        var result: Image.Location?
         while let field = try decoder.nextField() {
             switch field.tag {
             case 1:
@@ -1331,14 +1295,17 @@ extension Image.Location: ProtobufMessage {
                 }
                 result = .bundle(bundle)
             case 2:
-                try decoder.messageField(field) { (_: inout ProtobufDecoder) in }
+                try decoder.skipField(field)
                 result = .system
             case 3:
-                try decoder.messageField(field) { (_: inout ProtobufDecoder) in }
+                try decoder.skipField(field)
                 result = .privateSystem
             default:
                 try decoder.skipField(field)
             }
+        }
+        guard let result else {
+            throw ProtobufDecoder.DecodingError.failed
         }
         self = result
     }
@@ -1373,6 +1340,16 @@ extension Image {
             case .large, .ccLarge: return 3
             }
         }
+
+        #if OPENSWIFTUI_LINK_COREUI
+        fileprivate var glyphContinuousSize: CGFloat {
+            switch self {
+            case .small, .ccSmall: _CUIVectorGlyphContinuousSizeSmall
+            case .medium, .ccMedium, .wtMedium: _CUIVectorGlyphContinuousSizeMedium
+            case .large, .ccLarge: _CUIVectorGlyphContinuousSizeLarge
+            }
+        }
+        #endif
 
         /// Returns the allowed range for symbol size scaling.
         ///
@@ -1524,7 +1501,7 @@ extension Image {
         var scale: CGFloat
         var orientation: Image.Orientation
 
-        package init(cgImage: CGImage, scale: CGFloat, orientation: Image.Orientation) {
+        public init(cgImage: CGImage, scale: CGFloat, orientation: Image.Orientation = .up) {
             self.cgImage = cgImage
             self.scale = scale
             self.orientation = orientation
@@ -1536,7 +1513,7 @@ extension Image {
 @available(*, unavailable)
 extension Image.ResolvedUUID: Sendable {}
 
-// MARK: - NamedImage.Key + ProtobufMessage [TBA]
+// MARK: - NamedImage.Key + ProtobufMessage
 
 extension NamedImage.Key: ProtobufMessage {
     package func encode(to encoder: inout ProtobufEncoder) throws {
@@ -1567,25 +1544,32 @@ extension NamedImage.Key: ProtobufMessage {
     }
 }
 
-// MARK: - NamedImage.BitmapKey + ProtobufMessage [TBA]
+// MARK: - NamedImage.BitmapKey + ProtobufMessage
 
 extension NamedImage.BitmapKey: ProtobufMessage {
     package func encode(to encoder: inout ProtobufEncoder) throws {
         try encoder.messageField(1, catalogKey)
         try encoder.stringField(2, name)
         encoder.cgFloatField(3, scale, defaultValue: 1.0)
-        try encoder.messageField(4, location)
-        encoder.uintField(5, layoutDirection == .rightToLeft ? 1 : 0)
-        encoder.uintField(6, UInt(gamut.rawValue))
+        try encoder.messageField(4, location, defaultValue: .system)
+        encoder.boolField(5, layoutDirection == .rightToLeft)
+        encoder.enumField(6, gamut, defaultValue: .sRGB)
         encoder.intField(7, idiom)
         encoder.intField(8, subtype)
-        encoder.uintField(9, UInt(horizontalSizeClass))
-        encoder.uintField(10, UInt(verticalSizeClass))
+        #if !os(macOS)
+        guard let horizontalSizeClass = UInt(exactly: horizontalSizeClass),
+              let verticalSizeClass = UInt(exactly: verticalSizeClass)
+        else {
+            throw ProtobufEncoder.EncodingError.failed
+        }
+        encoder.uintField(9, horizontalSizeClass)
+        encoder.uintField(10, verticalSizeClass)
+        #endif
         try encoder.messageField(11, locale)
     }
 
     package init(from decoder: inout ProtobufDecoder) throws {
-        var catalogKey = CatalogKey(colorScheme: .light, contrast: .standard)
+        var catalogKey: CatalogKey?
         var name = ""
         var scale: CGFloat = 1.0
         var location: Image.Location = .system
@@ -1593,9 +1577,11 @@ extension NamedImage.BitmapKey: ProtobufMessage {
         var gamut: DisplayGamut = .sRGB
         var idiom: Int = 0
         var subtype: Int = 0
-        var horizontalSizeClass: Int8 = 0
-        var verticalSizeClass: Int8 = 0
-        var locale: Locale = .current
+        #if !os(macOS)
+        var horizontalSizeClass: UInt8 = 0
+        var verticalSizeClass: UInt8 = 0
+        #endif
+        var locale: Locale?
 
         while let field = try decoder.nextField() {
             switch field.tag {
@@ -1603,27 +1589,38 @@ extension NamedImage.BitmapKey: ProtobufMessage {
             case 2: name = try decoder.stringField(field)
             case 3: scale = try decoder.cgFloatField(field)
             case 4: location = try decoder.messageField(field)
-            case 5:
-                let value: UInt = try decoder.uintField(field)
-                layoutDirection = value != 0 ? .rightToLeft : .leftToRight
-            case 6:
-                let value: UInt = try decoder.uintField(field)
-                gamut = DisplayGamut(rawValue: Int(value)) ?? .sRGB
+            case 5: layoutDirection = try decoder.boolField(field) ? .rightToLeft : .leftToRight
+            case 6: gamut = try decoder.enumField(field) ?? .sRGB
             case 7: idiom = try decoder.intField(field)
             case 8: subtype = try decoder.intField(field)
-            case 9: horizontalSizeClass = Int8(try decoder.uintField(field))
-            case 10: verticalSizeClass = Int8(try decoder.uintField(field))
+            #if !os(macOS)
+            case 9: horizontalSizeClass = try decoder.uint8Field(field)
+            case 10: verticalSizeClass = try decoder.uint8Field(field)
+            #endif
             case 11: locale = try decoder.messageField(field)
             default: try decoder.skipField(field)
             }
         }
+        guard let catalogKey else {
+            throw ProtobufDecoder.DecodingError.failed
+        }
+        #if os(macOS)
+        let horizontalSizeClass: Int8 = 0
+        let verticalSizeClass: Int8 = 0
+        #else
+        guard let horizontalSizeClass = Int8(exactly: horizontalSizeClass),
+              let verticalSizeClass = Int8(exactly: verticalSizeClass)
+        else {
+            throw ProtobufDecoder.DecodingError.failed
+        }
+        #endif
         self.init(
             catalogKey: catalogKey,
             name: name,
             scale: scale,
             location: location,
             layoutDirection: layoutDirection,
-            locale: locale,
+            locale: locale ?? .current,
             gamut: gamut,
             idiom: idiom,
             subtype: subtype,
@@ -1634,6 +1631,31 @@ extension NamedImage.BitmapKey: ProtobufMessage {
 }
 
 #if OPENSWIFTUI_LINK_COREUI
+
+// MARK: - RadiusAccumulator
+
+private struct RadiusAccumulator {
+    let center: SIMD2<Float>
+    let inverseScale: Float
+    var maxRadiusSquared: Float = 0
+
+    mutating func addPath(_ shape: CGPath) {
+        // Measure the outline because Bézier control points can lie outside the glyph.
+        let path = ORBPath(cgPath: shape)
+        defer { path.release() }
+        _ = path.applyLines(tolerance: 1, info: &self) { info, element, point in
+            guard element == .moveToPoint || element == .addLineToPoint else { return true }
+            let accumulator = info.assumingMemoryBound(to: RadiusAccumulator.self)
+            let p = SIMD2(Float(point.pointee.x), Float(point.pointee.y))
+            let delta = p * accumulator.pointee.inverseScale - accumulator.pointee.center
+            let radiusSquared = delta.x * delta.x + delta.y * delta.y
+            if radiusSquared > accumulator.pointee.maxRadiusSquared {
+                accumulator.pointee.maxRadiusSquared = radiusSquared
+            }
+            return true
+        }
+    }
+}
 
 // MARK: - CUI Helpers
 
@@ -1702,12 +1724,21 @@ extension LayoutDirection {
 
 public import DeveloperToolsSupport
 
-// MARK: - Image + ImageResource [TODO]
+// MARK: - Image + ImageResource
 
+@available(OpenSwiftUI_v5_0, *)
 extension Image {
-    /// Initialize a `Image` with a image resource.
+    /// Creates a labeled image from an asset catalog resource.
+    ///
+    /// - Parameter resource: The image resource that identifies the asset and its bundle.
     public init(_ resource: ImageResource) {
-        _openSwiftUIUnimplementedFailure()
+        // DeveloperToolsSupport exposes the resource initializer but hides its reference.
+        guard let named = Mirror(reflecting: resource).descendant("reference", "named"),
+              let name = Mirror(reflecting: named).descendant("name") as? String,
+              let bundle = Mirror(reflecting: named).descendant("bundle") as? Bundle else {
+            fatalError("Unknown ImageResource")
+        }
+        self.init(name, bundle: bundle)
     }
 }
 #endif
