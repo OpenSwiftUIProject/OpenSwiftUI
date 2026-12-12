@@ -25,7 +25,7 @@ private struct SegmentedMenuConfiguration {
 // MARK: - AppKitSegmentedMenu
 
 struct AppKitSegmentedMenu<Label, Content>: PrimitiveView, UnaryView where Label: View, Content: View {
-    var configuration: SegmentedMenuConfiguration
+    private var configuration: SegmentedMenuConfiguration
     var label: Label
     var content: Content
 

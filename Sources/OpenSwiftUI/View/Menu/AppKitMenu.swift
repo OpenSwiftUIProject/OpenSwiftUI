@@ -166,7 +166,7 @@ private enum ResolvedMenuContent {
             (list, true)
         case let .lazy(attribute):
             Update.ensure {
-                attribute.changedValue() ?? (PlatformItemList(), false)
+                attribute.changedValue() ?? (PlatformItemList(items: []), false)
             }
         }
     }
@@ -498,7 +498,7 @@ private struct AppKitPopUpAdaptor<Label>: View where Label: View {
                 button.contentTintColor = tintColor
             case .normal:
                 if let tintColor {
-                    button.appearance = button.superview?.effectiveAppearance.appearanceByApplyingTintColor(tintColor)
+                    button.appearance = button.superview?.effectiveAppearance.applyingTintColor(tintColor)
                 } else {
                     button.appearance = nil
                 }
