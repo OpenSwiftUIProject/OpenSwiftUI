@@ -21,6 +21,10 @@ struct CommandFlag: Hashable {
 
     private static var nextID: Int = 0
 
+    #if os(macOS)
+    static let standardWindowing: CommandFlag = CommandFlag()
+    #endif
+
     static let printing: CommandFlag = CommandFlag()
 }
 
@@ -30,6 +34,11 @@ struct WithCommandFlag<Content>: PrimitiveCommands where Content: Commands {
     var flag: CommandFlag
 
     var content: Content
+
+    init(_ flag: CommandFlag, @CommandsBuilder content: () -> Content) {
+        self.flag = flag
+        self.content = content()
+    }
 
     static func _makeCommands(
         content: _GraphValue<Self>,

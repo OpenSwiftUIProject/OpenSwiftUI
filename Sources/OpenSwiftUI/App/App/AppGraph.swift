@@ -127,9 +127,15 @@ package final class AppGraph: GraphHost {
             inputs.preferences.add(CommandsList.Key.self)
             inputs.base.focusedValues = $focusedValues
             inputs.base.focusStore = $focusStore
+            #if os(macOS)
+            inputs.base[PrimarySceneSummariesInputKey.self] = OptionalAttribute($primarySceneSummaries)
+            #endif
             return makeRootScene(inputs)
         }
         $rootSceneList = outputs.preferences.sceneList
+        #if os(macOS)
+        primarySceneSummaries = filteredPrimarySceneSummaries
+        #endif
         $rootCommandsList = outputs.preferences.commandsList
         hostPreferenceValues = WeakAttribute(outputs.preferences.hostPreferenceValues)
     }

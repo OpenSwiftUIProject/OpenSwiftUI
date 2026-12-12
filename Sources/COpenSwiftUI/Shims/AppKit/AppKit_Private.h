@@ -52,6 +52,18 @@ NSAccessibilityAttributeName const NSAccessibilityIsAccessibilityElementAttribut
 OPENSWIFTUI_EXPORT
 NSAccessibilityAttributeName const NSAccessibilityAttributedUserInputLabelsAttribute;
 
+OPENSWIFTUI_EXPORT
+NSString * const NSServicesMenuName;
+
+OPENSWIFTUI_EXPORT
+NSString * const NSRecentDocumentsMenuName;
+
+OPENSWIFTUI_EXPORT
+NSString * const NSRevertDocumentMenuName;
+
+OPENSWIFTUI_EXPORT
+NSString * const NSShareDocumentMenuName;
+
 OPENSWIFTUI_EXTERN_C_END
 
 @interface NSObject (OpenSwiftUI_SPI)

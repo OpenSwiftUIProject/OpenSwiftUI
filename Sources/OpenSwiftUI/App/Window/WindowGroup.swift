@@ -250,6 +250,7 @@ public struct WindowGroup<Content>: Scene where Content: View {
     }
 
     public var body: some Scene {
+        #if os(macOS)
         WindowSceneList(
             configuration: WindowSceneConfiguration(
                 attributes: WindowGroupConfigurationAttributes(),
@@ -261,6 +262,22 @@ public struct WindowGroup<Content>: Scene where Content: View {
             id: id,
             contentType: Content.self
         )
+        .commands {
+            ContentSceneCommands()
+        }
+        #else
+        WindowSceneList(
+            configuration: WindowSceneConfiguration(
+                attributes: WindowGroupConfigurationAttributes(),
+                mainContent: content.makeContent(),
+                title: title,
+                presentationDataType: presentationDataType,
+                decoder: decoder
+            ),
+            id: id,
+            contentType: Content.self
+        )
+        #endif
     }
 }
 

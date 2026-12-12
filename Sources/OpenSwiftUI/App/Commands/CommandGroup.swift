@@ -91,6 +91,17 @@ public struct CommandGroup<Content>: Commands where Content: View {
         )
     }
 
+    init(
+        initializing group: CommandGroupPlacement,
+        @ViewBuilder content: () -> Content
+    ) {
+        change = CommandOperation(
+            mutation: .initialize,
+            placement: group,
+            content: content()
+        )
+    }
+
     public var body: some Commands {
         EmptyCommands()
     }
