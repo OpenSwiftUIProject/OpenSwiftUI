@@ -19,6 +19,14 @@ extension View {
     func uikitButtonStyle<S>(_ style: S) -> some View where S: ButtonStyle {
         modifier(UIKitButtonStyleModifier(style: style))
     }
+
+    func uikitButtonStyle<S>(_ style: S) -> some View where S: ButtonStyleConvertible {
+        modifier(UIKitButtonStyleModifier(style: style.buttonStyleRepresentation))
+    }
+
+    func uikitButtonConfiguration(_ configuration: UIButton.Configuration) -> some View {
+        modifier(UIKitSystemButtonConfigurationModifier(style: configuration))
+    }
 }
 
 // MARK: - UIKitButtonConfiguration
