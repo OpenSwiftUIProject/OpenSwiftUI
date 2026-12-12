@@ -27,8 +27,16 @@ class UIKitMainMenuController: UIResponder {
     }
 
     var supportsMainMenu: Bool {
-        // TODO: os_eligibility_get_domain_answer
-        UIDevice.current.userInterfaceIdiom != .phone
+        UIDevice.current.userInterfaceIdiom != .phone || isGreymatterEligible
+    }
+
+    @inline(__always)
+    private var isGreymatterEligible: Bool {
+        var answer: EligibilityAnswer = .invalid
+        guard os_eligibility_get_domain_answer(.greymatter, &answer, nil, nil, nil) == 0 else {
+            return false
+        }
+        return answer == .eligible
     }
 
     override func buildMenu(with builder: any UIMenuBuilder) {
