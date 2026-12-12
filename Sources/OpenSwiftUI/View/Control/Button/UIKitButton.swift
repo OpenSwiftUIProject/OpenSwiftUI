@@ -3,7 +3,7 @@
 //  OpenSwiftUI
 //
 //  Audited for 6.5.4
-//  Status: WIP
+//  Status: Complete
 //  ID: 64A26C7A8406856A733B1A7B593971F7 (SwiftUI)
 
 #if os(iOS) || os(visionOS)
@@ -102,8 +102,7 @@ struct UIKitMenuButton<Label, MenuContent>: PrimitiveView, UnaryView where Label
     }
 
     static func _makeView(view: _GraphValue<Self>, inputs: _ViewInputs) -> _ViewOutputs {
-        // TODO: Add BridgedPopUpButtonProvider/BridgedPopUpButtonPreferenceKey
-        // and TransformItemList when toolbar menu bridging is implemented.
+        let bridgedPopUpProvider = Attribute(BridgedPopUpButtonProvider())
         let menuList = Attribute(
             PlatformItemListGenerator(
                 content: view.value[offset: { .of(&$0.menuContent) }],
@@ -116,16 +115,48 @@ struct UIKitMenuButton<Label, MenuContent>: PrimitiveView, UnaryView where Label
             Child(
                 menuButton: view.value,
                 menu: menuList,
-                label: label
+                label: label,
+                bridgedPopUpProvider: bridgedPopUpProvider
             )
         )
-        return UIKitButton<Label>._makeView(view: child, inputs: inputs)
+        var outputs = UIKitButton<Label>._makeView(view: child, inputs: inputs)
+        if inputs[ShouldProvideBridgedPopUpButton.self] {
+            outputs.preferences.makePreferenceWriter(
+                inputs: inputs.preferences,
+                key: BridgedPopUpButtonPreferenceKey.self,
+                value: bridgedPopUpProvider
+            )
+        }
+        if inputs.base.accepts(.toolbar) {
+            let isPopUpButton = view.value[offset: { .of(&$0.isPopUpButton) }]
+            let primaryAction = Attribute(Focus(root: view.value, keyPath: \.action))
+            let indicatorVisibility = inputs.base.mapEnvironment(id: .menuIndicatorVisibility) {
+                $0.menuIndicatorVisibility
+            }
+            let menuOrder = inputs.base.mapEnvironment(id: .menuOrder) {
+                $0.menuOrder
+            }
+            outputs.transformPlatformItemList(
+                inputs: inputs,
+                transform: Attribute(
+                    TransformItemList(
+                        menu: menuList,
+                        isPopUpButton: isPopUpButton,
+                        primaryAction: primaryAction,
+                        indicatorVisibility: indicatorVisibility,
+                        menuOrder: menuOrder
+                    )
+                )
+            )
+        }
+        return outputs
     }
 
     private struct Child: Rule {
         @Attribute var menuButton: UIKitMenuButton
         @Attribute var menu: PlatformItemList
         @Attribute var label: Label
+        @Attribute var bridgedPopUpProvider: WeakBox<UIButton>?
 
         var value: UIKitButton<Label> {
             UIKitButton(
@@ -137,7 +168,7 @@ struct UIKitMenuButton<Label, MenuContent>: PrimitiveView, UnaryView where Label
                     menuAttribute: WeakAttribute($menu),
                     menuTitleVisibility: menuButton.menuTitleVisibility,
                     menuIndicatorVisibility: menuButton.menuIndicatorVisibility,
-                    bridgedPopUpProvider: nil,
+                    bridgedPopUpProvider: WeakAttribute($bridgedPopUpProvider),
                     isSelected: false,
                     onMenuPresentationChanged: menuButton.onPresentationChanged
                 ),
@@ -145,6 +176,66 @@ struct UIKitMenuButton<Label, MenuContent>: PrimitiveView, UnaryView where Label
             )
         }
     }
+
+    private struct TransformItemList: Rule {
+        @Attribute var menu: PlatformItemList
+        @Attribute var isPopUpButton: Bool
+        @Attribute var primaryAction: (() -> Void)?
+        @Attribute var indicatorVisibility: Visibility
+        @Attribute var menuOrder: MenuOrder
+
+        var value: (inout PlatformItemList) -> Void {
+            let menu = menu
+            let isPopUpButton = isPopUpButton
+            let primaryAction = primaryAction
+            let indicatorVisibility = indicatorVisibility
+            let menuOrder = menuOrder
+            return { list in
+                var item = PlatformItemList.Item()
+                item.children = menu
+                item.isPopUpButton = isPopUpButton
+                item.systemItem = .menu
+                let mergedLabel = list.mergedContentItem
+                item.text = mergedLabel.text
+                item.label = mergedLabel.label
+                item.resolvedImage = mergedLabel.resolvedImage
+                item.menuIndicatorVisibility = indicatorVisibility
+                item.menuOrder = menuOrder
+                if let primaryAction {
+                    item.selectionBehavior = PlatformItemList.Item.SelectionBehavior(
+                        isMomentary: true,
+                        onSelect: primaryAction
+                    )
+                }
+                list = PlatformItemList(items: [item])
+            }
+        }
+    }
+}
+
+// MARK: - BridgedPopUpButton
+
+struct ShouldProvideBridgedPopUpButton: ViewInputBoolFlag {}
+
+struct BridgedPopUpButtonPreferenceKey: HostPreferenceKey {
+    static let defaultValue: WeakBox<UIButton>? = nil
+
+    static func reduce(value: inout WeakBox<UIButton>?, nextValue: () -> WeakBox<UIButton>?) {
+        value = value ?? nextValue()
+    }
+}
+
+private struct BridgedPopUpButtonProvider: Rule {
+    weak var uiButton: UIButton?
+
+    var value: WeakBox<UIButton>? {
+        uiButton.map(WeakBox.init)
+    }
+}
+
+extension CachedEnvironment.ID {
+    fileprivate static let menuIndicatorVisibility = CachedEnvironment.ID()
+    fileprivate static let menuOrder = CachedEnvironment.ID()
 }
 
 // MARK: - UIKitButtonStyleModifier
@@ -677,6 +768,12 @@ private struct UIKitButtonAdaptor<Content>: UIViewRepresentable where Content: U
             }
         } else {
             button.menu = nil
+        }
+
+        if let provider = bridgedPopUpProvider?.attribute {
+            provider.mutateBody(as: BridgedPopUpButtonProvider.self, invalidating: true) { body in
+                body.uiButton = button
+            }
         }
     }
 
