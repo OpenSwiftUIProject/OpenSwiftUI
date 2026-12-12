@@ -1,0 +1,7 @@
+config_version = "3.1.0"
+
+# Apps that link OpenSwiftUIAndroidHost inherit this entry point and main activity.
+[targets.OpenSwiftUIAndroidDemo]
+android.entry_point = "OpenSwiftUIAndroidHostMain"
+android.main_activity = "org.openswiftui.android.MainActivity"
+android.kotlin_directory = "Kotlin"

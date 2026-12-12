@@ -801,6 +801,7 @@ let openSwiftUIAndroidDemoTarget = Target.target(
         .product(name: "UIKit", package: "UIKit-cross-platform", condition: .when(platforms: [.android])),
         .product(name: "JNI", package: "swift-jni", condition: .when(platforms: [.android])),
     ],
+    exclude: ["Kotlin"],
     swiftSettings: sharedSwiftSettings + [
         .interoperabilityMode(.Cxx, .when(platforms: [.android])),
     ],

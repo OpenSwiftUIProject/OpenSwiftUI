@@ -151,6 +151,14 @@ extension App {
     /// default implementation of the method that manages the launch process in
     /// a platform-appropriate way.
     public static func main() {
+        /* OpenSwiftUI Addition Begin */
+        #if UIKIT_CROSS_PLATFORM
+        if let handler = appMainHandler {
+            handler(Self.self)
+            return
+        }
+        #endif
+        /* OpenSwiftUI Addition End */
         let app = Self()
         /* OpenSwiftUI Addition Begin */
         #if !OPENSWIFTUI_SWIFTUI_RENDERER
@@ -169,6 +177,17 @@ extension App {
     }
     /* OpenSwiftUI Addition End */
 }
+
+// MARK: - App main handler
+
+#if UIKIT_CROSS_PLATFORM
+/// Receives the app type from `App.main()` and returns to the caller.
+///
+/// A host sets this when the platform owns the run loop and calls the
+/// executable's `main` function, such as an Android activity.
+@MainActor
+package var appMainHandler: (@MainActor (any App.Type) -> Void)?
+#endif
 
 // MARK: - AppRootModifier
 

@@ -1,6 +1,7 @@
 #if os(Android) && UIKIT_CROSS_PLATFORM
 import JNI
 import UIKit
+import OpenSwiftUIAndroidRuntimeShims
 import OpenSwiftUIDemoContent
 import OpenSwiftUIUIKitCrossPlatform
 public import OpenSwiftUI
@@ -25,6 +26,24 @@ func OpenSwiftUIAndroidDemoConfigureFromJava(
 ) {
     configureNativeLoaders(env: env)
     OpenSwiftUIAndroidDemoConfigureUIKit()
+}
+
+/// The Android entry point that Bundler.toml advertises to Swift Bundler.
+///
+/// The main activity calls this before it creates the UIKit view. The app's
+/// `main` function runs `App.main()`, which hands the app type to the handler.
+@_cdecl("OpenSwiftUIAndroidHostMain")
+func OpenSwiftUIAndroidHostMain(
+    _ env: UnsafeMutablePointer<JNIEnv>?,
+    _ activity: JavaObject?
+) {
+    configureNativeLoaders(env: env)
+    MainActor.assumeIsolated {
+        appMainHandler = { app in
+            AndroidUIKitDemoRunner.configure(app: app, javaEnvironment: nil)
+        }
+    }
+    _ = OpenSwiftUIAndroidCallMain()
 }
 
 private func configureNativeLoaders(env: UnsafeMutablePointer<JNIEnv>?) {

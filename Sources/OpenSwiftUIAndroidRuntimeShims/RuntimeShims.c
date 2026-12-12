@@ -1,6 +1,19 @@
 #include <stdint.h>
 
+#include "OpenSwiftUIAndroidRuntimeShims.h"
+
 #if defined(__ANDROID__)
+
+// A shared library built without an executable target has no `main` function.
+extern int main(int argc, char **argv) __attribute__((weak));
+
+int OpenSwiftUIAndroidCallMain(void) {
+    if (!main) {
+        return -1;
+    }
+    char *arguments[] = { "main", 0 };
+    return main(1, arguments);
+}
 
 #define EXPORT_SWIFT_DESCRIPTOR(storage_name, symbol_name) \
     __attribute__((visibility("default"), used, aligned(8))) \
