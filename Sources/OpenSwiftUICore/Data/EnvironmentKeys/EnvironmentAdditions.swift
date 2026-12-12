@@ -8,6 +8,7 @@
 
 public import Foundation
 package import OpenAttributeGraphShims
+import OpenCoreGraphicsShims
 
 // MARK: - Image + Additions
 
@@ -764,6 +765,12 @@ private struct DisplayGamutKey: EnvironmentKey {
     static var defaultValue: DisplayGamut { .sRGB }
 }
 
+#if os(macOS)
+private struct DisplayIDKey: EnvironmentKey {
+    static var defaultValue: CGDirectDisplayID? { nil }
+}
+#endif
+
 private struct DefaultRenderingModeKey: EnvironmentKey {
     static var defaultValue: Image.TemplateRenderingMode { .original }
 }
@@ -877,6 +884,13 @@ extension EnvironmentValues {
         get { self[DisplayGamutKey.self] }
         set { self[DisplayGamutKey.self] = newValue }
     }
+
+    #if os(macOS)
+    package var displayID: CGDirectDisplayID? {
+        get { self[DisplayIDKey.self] }
+        set { self[DisplayIDKey.self] = newValue }
+    }
+    #endif
 
     /// The active appearance expected of controls in a window.
     ///
