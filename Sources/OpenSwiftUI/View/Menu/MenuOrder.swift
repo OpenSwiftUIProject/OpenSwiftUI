@@ -6,6 +6,8 @@
 //  Status: Complete
 //  ID: 8C6E3191D8771DCBED4D933B4E1A2967 (SwiftUI)
 
+import OpenAttributeGraphShims
+@_spi(ForOpenSwiftUIOnly)
 public import OpenSwiftUICore
 
 // MARK: - MenuOrder
@@ -136,4 +138,16 @@ extension EnvironmentValues {
 
 private struct MenuOrderKey: EnvironmentKey {
     static let defaultValue: MenuOrder = .automatic
+}
+
+// MARK: - CachedEnvironment.ID + menuOrder
+
+extension CachedEnvironment.ID {
+    static let menuOrder: CachedEnvironment.ID = .init()
+}
+
+extension _GraphInputs {
+    var menuOrder: Attribute<MenuOrder> {
+        mapEnvironment(id: .menuOrder) { $0.menuOrder }
+    }
 }

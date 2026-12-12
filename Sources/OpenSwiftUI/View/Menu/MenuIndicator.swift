@@ -6,6 +6,8 @@
 //  Status: Complete
 //  ID: 8A4EB52FB1AAB7E2973A8AE4B2C37BB3 (SwiftUI)
 
+import OpenAttributeGraphShims
+@_spi(ForOpenSwiftUIOnly)
 public import OpenSwiftUICore
 
 // MARK: - EnvironmentValues + menuIndicatorVisibility
@@ -94,5 +96,17 @@ extension EnvironmentValues {
     var menuIndicatorProminenceReduced: Bool {
         get { self[ReducedMenuIndicatorProminence.self] }
         set { self[ReducedMenuIndicatorProminence.self] = newValue }
+    }
+}
+
+// MARK: - CachedEnvironment.ID + menuIndicatorVisibility
+
+extension CachedEnvironment.ID {
+    static let menuIndicatorVisibility: CachedEnvironment.ID = .init()
+}
+
+extension _GraphInputs {
+    var menuIndicatorVisibility: Attribute<Visibility> {
+        mapEnvironment(id: .menuIndicatorVisibility) { $0.menuIndicatorVisibility }
     }
 }

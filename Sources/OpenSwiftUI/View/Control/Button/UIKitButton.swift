@@ -130,12 +130,8 @@ struct UIKitMenuButton<Label, MenuContent>: PrimitiveView, UnaryView where Label
         if inputs.base.accepts(.toolbar) {
             let isPopUpButton = view.value[offset: { .of(&$0.isPopUpButton) }]
             let primaryAction = Attribute(Focus(root: view.value, keyPath: \.action))
-            let indicatorVisibility = inputs.base.mapEnvironment(id: .menuIndicatorVisibility) {
-                $0.menuIndicatorVisibility
-            }
-            let menuOrder = inputs.base.mapEnvironment(id: .menuOrder) {
-                $0.menuOrder
-            }
+            let indicatorVisibility = inputs.base.menuIndicatorVisibility
+            let menuOrder = inputs.base.menuOrder
             outputs.transformPlatformItemList(
                 inputs: inputs,
                 transform: Attribute(
@@ -231,11 +227,6 @@ private struct BridgedPopUpButtonProvider: Rule {
     var value: WeakBox<UIButton>? {
         uiButton.map(WeakBox.init)
     }
-}
-
-extension CachedEnvironment.ID {
-    fileprivate static let menuIndicatorVisibility = CachedEnvironment.ID()
-    fileprivate static let menuOrder = CachedEnvironment.ID()
 }
 
 // MARK: - UIKitButtonStyleModifier
