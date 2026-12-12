@@ -213,40 +213,7 @@ struct MenuPickerOptionSectionStyle: SectionStyle {
     }
 }
 
-// FIXME: - Temporary menu controls
-
-extension Menu {
-    func menuStyle(_ style: DefaultMenuStyle) -> some View {
-        modifier(MenuStyleModifier(style: style))
-    }
-}
-
-struct DefaultMenuStyle {}
-
-struct MenuStyleModifier<Style>: ViewModifier {
-    var style: Style
-
-    func body(content: Content) -> some View { content }
-}
-
-#if os(macOS)
-struct AppKitMenuConfiguration {
-    enum Mode {
-        case popUp(selection: [Int])
-        case pullDown
-    }
-
-    enum Style {
-        case normal
-        case borderless
-        case textured
-        case accessoryBar
-        case accessoryBarAction
-        case form
-    }
-}
-
-#endif
+// FIXME: - Temporary pop-up button control
 
 struct PopUpButton<SelectionValue>: View where SelectionValue: Hashable {
     var children: SubviewsCollection

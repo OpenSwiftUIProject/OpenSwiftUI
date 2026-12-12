@@ -13,3 +13,28 @@ import OpenSwiftUICore
 struct TopAlignedFormValueKey: LayoutValueKey {
     static let defaultValue: Bool = false
 }
+
+// MARK: - ReducedGroupedFormRowBottomPaddingLayoutKey
+
+struct ReducedGroupedFormRowBottomPaddingLayoutKey: LayoutValueKey {
+    static let defaultValue: Bool = false
+}
+
+// MARK: - View + requiresHorizontalLabeledContentLayout
+
+extension View {
+    func requiresHorizontalLabeledContentLayout(_ value: Bool) -> some View {
+        environment(\.requireHorizontalLabelContentLayout, value)
+    }
+}
+
+private struct RequireHorizontalLabelContentLayoutKey: EnvironmentKey {
+    static let defaultValue: Bool = false
+}
+
+extension EnvironmentValues {
+    fileprivate var requireHorizontalLabelContentLayout: Bool {
+        get { self[RequireHorizontalLabelContentLayoutKey.self] }
+        set { self[RequireHorizontalLabelContentLayoutKey.self] = newValue }
+    }
+}

@@ -39,7 +39,25 @@ extension NSView {
             if control.controlSize != size {
                 control.controlSize = size
             }
-            // TODO: NSControl.updateFontForControlSize(in:) for clients linked before v2_3
+            if !isLinkedOnOrAfter(.v2_3) {
+                control.updateFontForControlSize(in: environment)
+            }
+        }
+    }
+}
+
+extension NSControl {
+    func updateFontForControlSize(in environment: EnvironmentValues) {
+        let size: CGFloat = switch environment.controlSize {
+        case .mini: NSFont.systemFontSize(for: .mini)
+        case .small: NSFont.systemFontSize(for: .small)
+        case .regular: 0
+        case .large, .extraLarge: NSFont.systemFontSize(for: .large)
+        }
+        let updatedFont = font.flatMap { NSFont(descriptor: $0.fontDescriptor, size: size) }
+            ?? NSFont.systemFont(ofSize: size)
+        if font != updatedFont {
+            font = updatedFont
         }
     }
 }

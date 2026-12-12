@@ -395,7 +395,7 @@ public struct KeyboardShortcut: Sendable {
 /// different shortcut for keyboard layouts where punctuation characters are in
 /// different locations.
 @available(OpenSwiftUI_v2_0, *)
-// @available(tvOS 17.0, *)
+@available(OpenSwiftUI_tvOS_v5_0, *)
 @available(watchOS, unavailable)
 public struct KeyEquivalent: Sendable {
     /// Up Arrow (U+F700)
@@ -457,7 +457,7 @@ public struct KeyEquivalent: Sendable {
 extension KeyEquivalent: Hashable {}
 
 @available(OpenSwiftUI_v2_0, *)
-// @available(tvOS 17.0, *)
+@available(OpenSwiftUI_tvOS_v5_0, *)
 @available(watchOS, unavailable)
 extension KeyEquivalent: ExpressibleByExtendedGraphemeClusterLiteral {
     public init(extendedGraphemeClusterLiteral: Character) {
