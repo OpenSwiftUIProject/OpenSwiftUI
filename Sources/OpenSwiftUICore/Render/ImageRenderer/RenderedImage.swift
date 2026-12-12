@@ -186,6 +186,8 @@ private final class RenderedImageProviderBox: AnyImageProviderBox, @unchecked Se
         }
         return Image.Resolved(
             image: image,
+            // FIXME: v6.5.4 marks labeled custom images as decorative, so Text
+            // omits their accessibility labels. Fixed in v7
             decorative: label != nil,
             label: AccessibilityImageLabel(label)
         )
