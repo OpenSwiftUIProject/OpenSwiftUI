@@ -59,6 +59,19 @@ runs:
       with:
         xcode-version: ${{ inputs.xcode-version }}
 
+    - name: Ensure Metal toolchain is installed
+      id: metal-toolchain
+      shell: bash
+      run: |
+        set -euo pipefail
+        if xcrun metal --version >/dev/null 2>&1; then
+          echo "Metal toolchain is already installed."
+          exit 0
+        fi
+        echo "Metal toolchain is missing; downloading MetalToolchain component..."
+        xcodebuild -downloadComponent MetalToolchain
+        xcrun metal --version
+
     - name: Set up mise
       uses: jdx/mise-action@v4
       with:
