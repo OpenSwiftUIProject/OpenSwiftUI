@@ -991,7 +991,7 @@ extension Image {
                 catalog: catalog
             )
             var layoutMetrics = info.layoutMetrics
-            var size = glyph.alignmentRect.size
+            var size = resolvedVectorGlyph.alignmentRect.size
 
             let environment = context.environment
             let variants = environment.symbolVariants
