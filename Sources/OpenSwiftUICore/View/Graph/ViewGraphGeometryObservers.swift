@@ -17,7 +17,8 @@
 /// The observer maintains a state machine for each proposal that tracks:
 /// - The current stable size (`.value`)
 /// - A pending size transition (`.pending`)
-/// - Uninitialized state (`.none` or `.invalid`)
+/// - A new observer waiting for its first notification (`.none`)
+/// - A reset observer waiting for a new baseline (`.invalid`)
 package struct ViewGraphGeometryObservers<Measurer> where Measurer: ViewGraphGeometryMeasurer {
     /// The proposal type used for layout measurements.
     package typealias Proposal = Measurer.Proposal
@@ -51,13 +52,12 @@ package struct ViewGraphGeometryObservers<Measurer> where Measurer: ViewGraphGeo
     ///
     /// - Parameter graph: The view graph to measure against.
     /// - Returns: `true` if any observer detected a size change, `false` otherwise.
-    package mutating func needsUpdate(graph: ViewGraph) -> Bool {
+    mutating func needsUpdate(graph: ViewGraph) -> Bool {
         guard !graph.data.isHiddenForReuse else {
             return false
         }
         var result = false
-        let keys = store.keys
-        for proposal in keys {
+        for proposal in store.keys {
             let size = Measurer.measure(given: proposal, in: graph)
             let changed = store[proposal]!.storage.transition(to: size)
             result = result || changed
@@ -71,10 +71,9 @@ package struct ViewGraphGeometryObservers<Measurer> where Measurer: ViewGraphGeo
     /// the storage to the new value and collects the size to notify.
     ///
     /// - Returns: A dictionary mapping proposals to their new sizes that need notification.
-    package mutating func notifySizes() -> [Proposal: Size] {
+    mutating func notifySizes() -> [Proposal: Size] {
         var result: [Proposal: Size] = [:]
-        let keys = store.keys
-        for proposal in keys {
+        for proposal in store.keys {
             if let size = store[proposal]!.sizeToNotifyIfNeeded() {
                 result[proposal] = size
             }
@@ -82,19 +81,10 @@ package struct ViewGraphGeometryObservers<Measurer> where Measurer: ViewGraphGeo
         return result
     }
 
-    // [?]
+    /// Delivers pending changes to the registered callbacks.
     mutating func notify() {
-        let keys = store.keys
-        for proposal in keys {
-            guard var observer = store[proposal] else { continue }
-            guard case let .pending(oldSize, pending: newSize) = observer.storage else {
-                continue
-            }
-            if oldSize != newSize {
-                observer.callback(oldSize, newSize)
-            }
-            observer.storage = .value(newSize)
-            store[proposal] = observer
+        for proposal in store.keys {
+            store[proposal]!.notify()
         }
     }
 
@@ -116,7 +106,7 @@ package struct ViewGraphGeometryObservers<Measurer> where Measurer: ViewGraphGeo
         store[proposal] = Observer(callback: callback)
     }
 
-    /// Resets the observer for a specific proposal to its initial state.
+    /// Resets the observer so its next measurement sets a baseline without notifying.
     ///
     /// - Parameter proposal: The proposal whose observer should be reset.
     /// - Returns: `true` if an observer existed and was reset, `false` otherwise.
@@ -129,7 +119,7 @@ package struct ViewGraphGeometryObservers<Measurer> where Measurer: ViewGraphGeo
     ///
     /// - Parameter proposal: The proposal to stop observing.
     package mutating func stopObserving(proposal: Proposal) {
-        store[proposal] = nil
+        store.removeValue(forKey: proposal)
     }
 
     /// Removes all observers.
@@ -141,20 +131,25 @@ package struct ViewGraphGeometryObservers<Measurer> where Measurer: ViewGraphGeo
 
     /// An individual geometry observer that tracks size changes for a proposal.
     private struct Observer {
-        /// The current storage state tracking size transitions.
-        var storage: Storage
+        /// A new observer reports its first measurement. A reset observer
+        /// uses the next measurement as its baseline.
+        var storage: Storage = .none
 
         /// The callback to invoke when a size change is detected.
         let callback: Callback
 
-        /// Creates an observer with the specified callback.
-        ///
-        /// The observer starts in the `.invalid` state.
-        ///
-        /// - Parameter callback: The callback to invoke on size changes.
         init(callback: @escaping Callback) {
-            self.storage = .invalid
             self.callback = callback
+        }
+
+        mutating func notify() {
+            guard case let .pending(oldSize, pending: newSize) = storage else {
+                return
+            }
+            if newSize != oldSize {
+                callback(oldSize, newSize)
+            }
+            storage = .value(newSize)
         }
 
         /// Returns the size to notify if there is a pending transition.
@@ -174,7 +169,7 @@ package struct ViewGraphGeometryObservers<Measurer> where Measurer: ViewGraphGeo
             return pending
         }
 
-        /// Resets the observer to its initial `.invalid` state.
+        /// Resets the observer to the `.invalid` state.
         ///
         /// - Returns: Always returns `true`.
         mutating func reset() -> Bool {
@@ -216,14 +211,14 @@ package struct ViewGraphGeometryObservers<Measurer> where Measurer: ViewGraphGeo
             mutating func transition(to size: Size) -> Bool {
                 switch self {
                 case let .value(currentSize):
-                    guard currentSize != size else {
+                    guard size != currentSize else {
                         return false
                     }
                     self = .pending(currentSize, pending: size)
                     return true
                 case let .pending(value, _):
                     guard size != value else {
-                        self = .value(size) // ?
+                        self = .value(size)
                         return false
                     }
                     self = .pending(value, pending: size)
