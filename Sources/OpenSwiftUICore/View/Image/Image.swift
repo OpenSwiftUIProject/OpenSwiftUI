@@ -83,7 +83,7 @@ public struct Image: Equatable, Sendable {
     }
 
     public static func == (lhs: Image, rhs: Image) -> Bool {
-        lhs.provider.isEqual(to: rhs.provider)
+        lhs.provider === rhs.provider || lhs.provider.isEqual(to: rhs.provider)
     }
 }
 
