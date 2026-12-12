@@ -31,30 +31,19 @@ struct ButtonStyleAdaptorMenuStyle<Style>: MenuStyle where Style: ButtonStyle {
             configuration: configuration
         )
         #elseif os(iOS) || os(visionOS)
-        // TODO: Use UIKitMenuButton(...).uikitButtonStyle(style) once UIKitButtonStyleModifier is implemented.
-        style.makeBody(
-            configuration: ButtonStyleConfiguration(
-                isPressed: false,
-                role: nil
-            )
-        )
-        .viewAlias(ButtonStyleConfiguration.Label.self) {
+        UIKitMenuButton(
+            action: configuration.primaryAction,
+            isPopUpButton: false,
+            flexibleDimensions: [],
+            menuTitleVisibility: menuTitleVisibility,
+            menuIndicatorVisibility: .hidden,
+            onPresentationChanged: configuration.onPresentationChanged
+        ) {
+            configuration.content
+        } label: {
             configuration.label
         }
-        .overlay {
-            UIKitMenuButton(
-                action: configuration.primaryAction,
-                isPopUpButton: false,
-                isOverlayOnly: true,
-                menuTitleVisibility: menuTitleVisibility,
-                menuIndicatorVisibility: .hidden,
-                onPresentationChanged: configuration.onPresentationChanged
-            ) {
-                configuration.content
-            } label: {
-                configuration.label
-            }
-        }
+        .uikitButtonStyle(style)
         #else
         _openSwiftUIPlatformUnimplementedFailure()
         #endif

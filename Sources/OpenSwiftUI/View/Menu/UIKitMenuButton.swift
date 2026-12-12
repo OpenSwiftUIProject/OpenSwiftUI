@@ -13,6 +13,61 @@ import OpenAttributeGraphShims
 import OpenSwiftUICore
 import UIKit
 
+// MARK: - View + uikitButtonStyle
+
+extension View {
+    func uikitButtonStyle<S>(_ style: S) -> some View where S: ButtonStyle {
+        modifier(UIKitButtonStyleModifier(style: style))
+    }
+}
+
+// MARK: - UIKitButtonConfiguration
+
+struct UIKitButtonConfiguration {
+    struct Label: ViewAlias {
+        typealias Body = Never
+    }
+
+    var role: ButtonRole?
+    var action: (() -> Void)?
+    var isPopUpButton: Bool
+    var flexibleDimensions: Axis.Set
+    var menuAttribute: WeakAttribute<PlatformItemList>?
+    var menuTitleVisibility: Visibility
+    var menuIndicatorVisibility: Visibility
+    var bridgedPopUpProvider: WeakAttribute<WeakBox<UIButton>?>?
+    var isSelected: Bool
+    var onMenuPresentationChanged: ((Bool) -> Void)?
+
+    var label: some View {
+        HStack {
+            Label()
+        }
+    }
+}
+
+// MARK: - UIKitButton
+
+struct UIKitButton<Label>: View where Label: View {
+    var configuration: UIKitButtonConfiguration
+    var label: Label
+
+    var body: some View {
+        ResolvedUIKitButtonBody(configuration: configuration)
+            .viewAlias(UIKitButtonConfiguration.Label.self) {
+                label
+            }
+    }
+}
+
+// MARK: - ResolvedUIKitButtonBody
+
+private struct ResolvedUIKitButtonBody: StyleableView {
+    var configuration: UIKitButtonConfiguration
+
+    static let defaultStyleModifier = UIKitSystemButtonConfigurationModifier(style: nil)
+}
+
 // MARK: - UIKitMenuButton
 
 struct UIKitMenuButton<Label, MenuContent>: PrimitiveView, UnaryView where Label: View, MenuContent: View {
@@ -24,14 +79,11 @@ struct UIKitMenuButton<Label, MenuContent>: PrimitiveView, UnaryView where Label
     var menuTitleVisibility: Visibility
     var menuIndicatorVisibility: Visibility
     var onPresentationChanged: ((Bool) -> Void)?
-    // TODO: Remove once UIKitButton and UIKitButtonStyleModifier are implemented.
-    var isOverlayOnly: Bool
 
     init(
         action: (() -> Void)?,
         isPopUpButton: Bool,
         flexibleDimensions: Axis.Set = [],
-        isOverlayOnly: Bool = false,
         menuTitleVisibility: Visibility,
         menuIndicatorVisibility: Visibility,
         onPresentationChanged: ((Bool) -> Void)? = nil,
@@ -47,12 +99,11 @@ struct UIKitMenuButton<Label, MenuContent>: PrimitiveView, UnaryView where Label
         self.menuTitleVisibility = menuTitleVisibility
         self.menuIndicatorVisibility = menuIndicatorVisibility
         self.onPresentationChanged = onPresentationChanged
-        self.isOverlayOnly = isOverlayOnly
     }
 
     static func _makeView(view: _GraphValue<Self>, inputs: _ViewInputs) -> _ViewOutputs {
-        // TODO: Delegate to UIKitButton, BridgedPopUpButtonProvider/BridgedPopUpButtonPreferenceKey,
-        // and TransformItemList when UIKitButton and toolbar menu bridging are implemented.
+        // TODO: Add BridgedPopUpButtonProvider/BridgedPopUpButtonPreferenceKey
+        // and TransformItemList when toolbar menu bridging is implemented.
         let menuList = Attribute(
             PlatformItemListGenerator(
                 content: view.value[offset: { .of(&$0.menuContent) }],
@@ -60,161 +111,584 @@ struct UIKitMenuButton<Label, MenuContent>: PrimitiveView, UnaryView where Label
                 inputsIncludeGeometry: true
             )
         )
-        let labelList = Attribute(
-            PlatformItemListGenerator<LabelPlatformItemListFlags, Label>(
-                flags: LabelPlatformItemListFlags.self,
-                content: view.value[offset: { .of(&$0.label) }],
-                inputs: inputs,
-                inputsIncludeGeometry: true
-            )
-        )
-        let effectiveButtonStyle = inputs[EffectiveButtonStyleInput.self]
+        let label = view.value[offset: { .of(&$0.label) }]
         let child = _GraphValue(
             Child(
-                view: view.value,
-                labelList: labelList,
-                menuList: menuList,
-                effectiveButtonStyle: effectiveButtonStyle
+                menuButton: view.value,
+                menu: menuList,
+                label: label
             )
         )
-        return Representable._makeView(view: child, inputs: inputs)
+        return UIKitButton<Label>._makeView(view: child, inputs: inputs)
     }
 
     private struct Child: Rule {
-        @Attribute var view: UIKitMenuButton
-        @Attribute var labelList: PlatformItemList
-        @Attribute var menuList: PlatformItemList
-        var effectiveButtonStyle: AnyButtonStyleType
+        @Attribute var menuButton: UIKitMenuButton
+        @Attribute var menu: PlatformItemList
+        @Attribute var label: Label
 
-        var value: Representable {
-            Representable(
-                action: view.action,
-                isPopUpButton: view.isPopUpButton,
-                isOverlayOnly: view.isOverlayOnly,
-                menuTitleVisibility: view.menuTitleVisibility,
-                menuIndicatorVisibility: view.menuIndicatorVisibility,
-                onPresentationChanged: view.onPresentationChanged,
-                effectiveButtonStyle: effectiveButtonStyle,
-                labelItem: labelList.mergedContentItem,
-                menuList: menuList
+        var value: UIKitButton<Label> {
+            UIKitButton(
+                configuration: UIKitButtonConfiguration(
+                    role: nil,
+                    action: menuButton.action,
+                    isPopUpButton: menuButton.isPopUpButton,
+                    flexibleDimensions: menuButton.flexibleDimensions,
+                    menuAttribute: WeakAttribute($menu),
+                    menuTitleVisibility: menuButton.menuTitleVisibility,
+                    menuIndicatorVisibility: menuButton.menuIndicatorVisibility,
+                    bridgedPopUpProvider: nil,
+                    isSelected: false,
+                    onMenuPresentationChanged: menuButton.onPresentationChanged
+                ),
+                label: label
             )
         }
     }
+}
 
-    private struct Representable: UIViewRepresentable {
-        var action: (() -> Void)?
-        var isPopUpButton: Bool
-        var isOverlayOnly: Bool
-        var menuTitleVisibility: Visibility
-        var menuIndicatorVisibility: Visibility
-        var onPresentationChanged: ((Bool) -> Void)?
-        var effectiveButtonStyle: AnyButtonStyleType
-        var labelItem: PlatformItemList.Item
-        var menuList: PlatformItemList
+// MARK: - UIKitButtonStyleModifier
 
-        final class OpenSwiftUIMenuUIButton: UIButton {
-            var onPresentationChanged: ((Bool) -> Void)?
+struct UIKitButtonStyleModifier<Style>: StyleModifier where Style: ButtonStyle {
+    var style: Style
 
-            override func contextMenuInteraction(
-                _ interaction: UIContextMenuInteraction,
-                willDisplayMenuFor configuration: UIContextMenuConfiguration,
-                animator: (any UIContextMenuInteractionAnimating)?
+    init(style: Style) {
+        self.style = style
+    }
+
+    func styleBody(configuration: UIKitButtonConfiguration) -> some View {
+        ResolvedBody(style: style, configuration: configuration)
+    }
+
+    private struct ResolvedBody: View {
+        var style: Style
+        var configuration: UIKitButtonConfiguration
+
+        @Environment(\.isEnabled)
+        private var isEnabled: Bool
+
+        var body: some View {
+            UIKitButtonAdaptor(
+                configuration: configuration,
+                options: []
             ) {
-                super.contextMenuInteraction(interaction, willDisplayMenuFor: configuration, animator: animator)
-                onPresentationChanged?(true)
+                ButtonStyleContent(
+                    style,
+                    role: configuration.role,
+                    label: configuration.label
+                )
             }
-
-            override func contextMenuInteraction(
-                _ interaction: UIContextMenuInteraction,
-                willEndFor configuration: UIContextMenuConfiguration,
-                animator: (any UIContextMenuInteractionAnimating)?
-            ) {
-                super.contextMenuInteraction(interaction, willEndFor: configuration, animator: animator)
-                onPresentationChanged?(false)
+            .viewAlias(ButtonStyleConfiguration.Label.self) {
+                configuration.label
             }
-        }
-
-        final class Coordinator: NSObject {
-            var primaryAction: (() -> Void)?
-
-            @objc func performPrimaryAction() {
-                primaryAction?()
+            .transformPlatformItemList(ActionPlatformItemListFlags.self) { itemList in
+                transform(itemList: &itemList)
             }
         }
 
-        func makeCoordinator() -> Coordinator {
-            Coordinator()
+        private func transform(itemList: inout PlatformItemList) {
+            var item = itemList.mergedContentItem
+            if isEnabled, let action = configuration.action {
+                item.selectionBehavior = PlatformItemList.Item.SelectionBehavior(
+                    isMomentary: true,
+                    onSelect: action
+                )
+            }
+            itemList = PlatformItemList(items: [item])
         }
+    }
+}
 
-        func makeUIView(context: Context) -> OpenSwiftUIMenuUIButton {
-            let button = OpenSwiftUIMenuUIButton(type: .system)
-            button.addTarget(
-                context.coordinator,
-                action: #selector(Coordinator.performPrimaryAction),
-                for: .touchUpInside
+// MARK: - UIKitSystemButtonConfigurationModifier
+
+struct UIKitSystemButtonConfigurationModifier: StyleModifier {
+    var style: UIButton.Configuration?
+
+    func styleBody(configuration: UIKitButtonConfiguration) -> some View {
+        ResolvedPlatformItemContent(
+            configuration: configuration,
+            style: style
+        )
+    }
+
+    private struct ResolvedPlatformItemContent: PrimitiveView, UnaryView {
+        var configuration: UIKitButtonConfiguration
+        var style: UIButton.Configuration?
+
+        static func _makeView(view: _GraphValue<Self>, inputs: _ViewInputs) -> _ViewOutputs {
+            let label = UIKitButtonConfiguration.Label()
+            let labelList = Attribute(
+                PlatformItemListGenerator<LabelPlatformItemListFlags, UIKitButtonConfiguration.Label>(
+                    flags: LabelPlatformItemListFlags.self,
+                    content: Attribute(value: label),
+                    inputs: inputs,
+                    inputsIncludeGeometry: true
+                )
             )
-            configure(button, context: context)
-            return button
+            let effectiveButtonStyle = inputs[EffectiveButtonStyleInput.self]
+            let adaptor = _GraphValue(
+                MakePlatformAdaptor(
+                    platformItems: labelList,
+                    content: view.value,
+                    effectiveButtonStyle: effectiveButtonStyle
+                )
+            )
+            return UIKitButtonAdaptor<PlatformItemContent>._makeView(view: adaptor, inputs: inputs)
+        }
+    }
+
+    private struct MakePlatformAdaptor: Rule {
+        @Attribute var platformItems: PlatformItemList
+        @Attribute var content: ResolvedPlatformItemContent
+        var effectiveButtonStyle: AnyButtonStyleType
+
+        var value: UIKitButtonAdaptor<PlatformItemContent> {
+            let uikitConfiguration: UIButton.Configuration = if let style = content.style {
+                style
+            } else if effectiveButtonStyle.base == BorderedProminentButtonStyle.self {
+                .borderedProminent()
+            } else if effectiveButtonStyle.base == BorderedButtonStyle.self {
+                .bordered()
+            } else {
+                .plain()
+            }
+            return UIKitButtonAdaptor(
+                configuration: content.configuration,
+                options: []
+            ) {
+                PlatformItemContent(
+                    label: platformItems.mergedContentItem,
+                    role: content.configuration.role,
+                    uikitConfiguration: uikitConfiguration
+                )
+            }
+        }
+    }
+}
+
+// MARK: - UIKitButtonDelegate & UIKitButtonBase
+
+@MainActor
+protocol UIKitButtonDelegate: AnyObject {
+    func menuWillShow(interaction: UIContextMenuInteraction)
+    func menuWillDismiss()
+}
+
+class UIKitButtonBase: UIButton {
+    weak var delegate: (any UIKitButtonDelegate)?
+
+    override func contextMenuInteraction(
+        _ interaction: UIContextMenuInteraction,
+        willDisplayMenuFor configuration: UIContextMenuConfiguration,
+        animator: (any UIContextMenuInteractionAnimating)?
+    ) {
+        super.contextMenuInteraction(interaction, willDisplayMenuFor: configuration, animator: animator)
+        delegate?.menuWillShow(interaction: interaction)
+    }
+
+    override func contextMenuInteraction(
+        _ interaction: UIContextMenuInteraction,
+        willEndFor configuration: UIContextMenuConfiguration,
+        animator: (any UIContextMenuInteractionAnimating)?
+    ) {
+        super.contextMenuInteraction(interaction, willEndFor: configuration, animator: animator)
+        delegate?.menuWillDismiss()
+    }
+}
+
+// MARK: - ButtonContentViewGraph & UIKitButtonContentHost
+
+private struct ButtonContentViewGraph: ViewGraphFeature {}
+
+private final class UIKitButtonContentHost<Content>: _UIHostingView<Content> where Content: View {
+    override func appendViewGraphFeatures() {
+        super.appendViewGraphFeatures()
+        viewGraph.append(feature: ButtonContentViewGraph())
+    }
+
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        nil
+    }
+}
+
+// MARK: - ViewBasedUIButton
+
+private final class ViewBasedUIButton<Content>: UIKitButtonBase where Content: View {
+    var contentHost: _UIHostingView<Content>? {
+        didSet {
+            oldValue?.removeFromSuperview()
+            if let contentHost {
+                contentHost.backgroundColor = .clear
+                contentHost.isUserInteractionEnabled = false
+                addSubview(contentHost)
+            }
+        }
+    }
+
+    var isPressed: Binding<Bool>?
+
+    override var isHighlighted: Bool {
+        didSet {
+            guard oldValue != isHighlighted, let isPressed else {
+                return
+            }
+            let highlighted = isHighlighted
+            onNextMainRunLoop {
+                var transaction = Transaction(
+                    animation: .coreAnimationDefault(duration: highlighted ? 0 : 0.47)
+                )
+                transaction.disablesAnimations = false
+                withTransaction(transaction) {
+                    isPressed.wrappedValue = highlighted
+                }
+            }
+        }
+    }
+
+    override var intrinsicContentSize: CGSize {
+        contentHost?.intrinsicContentSize ?? super.intrinsicContentSize
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        contentHost?.frame = bounds
+    }
+}
+
+// MARK: - _UIKitButtonAdaptorContent_Options & UIKitButtonAdaptorContent
+
+private struct _UIKitButtonAdaptorContent_Options: OptionSet {
+    let rawValue: Int
+
+    static let isPopUpButton = Self(rawValue: 1 << 0)
+}
+
+private protocol UIKitButtonAdaptorContent {
+    associatedtype UIButtonType: UIKitButtonBase
+
+    @MainActor
+    func makeUIButton(options: _UIKitButtonAdaptorContent_Options) -> UIButtonType
+
+    @MainActor
+    func updateUIButton(
+        _ button: UIButtonType,
+        transaction: Transaction,
+        options: _UIKitButtonAdaptorContent_Options,
+        menuIndicatorVisibility: Visibility
+    )
+
+    @MainActor
+    func sizeThatFits(_ proposal: _ProposedSize, uiButton: UIButtonType) -> CGSize?
+
+    @MainActor
+    func menuTitle(uiButton: UIButtonType) -> String?
+
+    func isEnabled(in environment: EnvironmentValues) -> Bool
+    func accessibilityLabel() -> String?
+
+    @MainActor
+    func updateMenuPresentationState(isPresented: Bool)
+}
+
+extension UIKitButtonAdaptorContent {
+    func sizeThatFits(_ proposal: _ProposedSize, uiButton: UIButtonType) -> CGSize? {
+        nil
+    }
+
+    func menuTitle(uiButton: UIButtonType) -> String? {
+        nil
+    }
+
+    func isEnabled(in environment: EnvironmentValues) -> Bool {
+        environment.isEnabled
+    }
+
+    func accessibilityLabel() -> String? {
+        nil
+    }
+
+    func updateMenuPresentationState(isPresented: Bool) {}
+}
+
+// MARK: - ViewContent
+
+private struct ViewContent<Content>: UIKitButtonAdaptorContent where Content: View {
+    var content: Content
+    var role: ButtonRole?
+    var hoverEffectEnabled: Bool
+
+    func makeUIButton(options: _UIKitButtonAdaptorContent_Options) -> ViewBasedUIButton<Content> {
+        let button = ViewBasedUIButton<Content>(type: .custom)
+        let host = UIKitButtonContentHost(rootView: content)
+        button.contentHost = host
+        return button
+    }
+
+    func updateUIButton(
+        _ button: ViewBasedUIButton<Content>,
+        transaction: Transaction,
+        options: _UIKitButtonAdaptorContent_Options,
+        menuIndicatorVisibility: Visibility
+    ) {
+        if let host = button.contentHost {
+            host.rootView = content
+        } else {
+            button.contentHost = UIKitButtonContentHost(rootView: content)
+        }
+    }
+
+    func sizeThatFits(_ proposal: _ProposedSize, uiButton: ViewBasedUIButton<Content>) -> CGSize? {
+        uiButton.contentHost?.sizeThatFits(proposal)
+    }
+}
+
+// MARK: - ButtonStyleContent
+
+private struct ButtonStyleContent<Style, Label>: UIKitButtonAdaptorContent where Style: ButtonStyle, Label: View {
+    var style: Style
+    var role: ButtonRole?
+    var label: Label
+
+    @State
+    private var isPressed: Bool = false
+
+    @State
+    private var isMenuPresented: Bool = false
+
+    init(_ style: Style, role: ButtonRole?, label: Label) {
+        self.style = style
+        self.role = role
+        self.label = label
+    }
+
+    var resolvedBody: ResolvedButtonStyleBody<Style> {
+        ResolvedButtonStyleBody(
+            style: style,
+            configuration: ButtonStyleConfiguration(
+                isPressed: isPressed || isMenuPresented,
+                role: role
+            )
+        )
+    }
+
+    private var base: ViewContent<ResolvedButtonStyleBody<Style>> {
+        ViewContent(
+            content: resolvedBody,
+            role: role,
+            hoverEffectEnabled: false
+        )
+    }
+
+    func makeUIButton(options: _UIKitButtonAdaptorContent_Options) -> ViewBasedUIButton<ResolvedButtonStyleBody<Style>> {
+        let button = base.makeUIButton(options: options)
+        button.isPressed = $isPressed
+        return button
+    }
+
+    func updateUIButton(
+        _ button: ViewBasedUIButton<ResolvedButtonStyleBody<Style>>,
+        transaction: Transaction,
+        options: _UIKitButtonAdaptorContent_Options,
+        menuIndicatorVisibility: Visibility
+    ) {
+        button.isPressed = $isPressed
+        base.updateUIButton(
+            button,
+            transaction: transaction,
+            options: options,
+            menuIndicatorVisibility: menuIndicatorVisibility
+        )
+    }
+
+    func sizeThatFits(
+        _ proposal: _ProposedSize,
+        uiButton: ViewBasedUIButton<ResolvedButtonStyleBody<Style>>
+    ) -> CGSize? {
+        base.sizeThatFits(proposal, uiButton: uiButton)
+    }
+
+    func updateMenuPresentationState(isPresented: Bool) {
+        isMenuPresented = isPresented
+    }
+}
+
+// MARK: - PlatformItemContent
+
+private struct PlatformItemContent: UIKitButtonAdaptorContent {
+    var label: PlatformItemList.Item
+    var role: ButtonRole?
+    var uikitConfiguration: UIButton.Configuration
+
+    func makeUIButton(options: _UIKitButtonAdaptorContent_Options) -> UIKitButtonBase {
+        UIKitButtonBase(type: .system)
+    }
+
+    func updateUIButton(
+        _ button: UIKitButtonBase,
+        transaction: Transaction,
+        options: _UIKitButtonAdaptorContent_Options,
+        menuIndicatorVisibility: Visibility
+    ) {
+        var config = uikitConfiguration
+        config.title = label.text?.string
+        config.image = label.resolvedMenuItemImage
+        if menuIndicatorVisibility == .visible {
+            config.indicator = .popup
+        } else if menuIndicatorVisibility == .hidden {
+            config.indicator = .none
+        }
+        button.configuration = config
+    }
+
+    func menuTitle(uiButton: UIKitButtonBase) -> String? {
+        label.text?.string
+    }
+
+    func isEnabled(in environment: EnvironmentValues) -> Bool {
+        environment.isEnabled && label.isEnabled
+    }
+
+    func accessibilityLabel() -> String? {
+        label.label?.string ?? label.text?.string
+    }
+}
+
+// MARK: - UIKitButtonAdaptor
+
+private struct UIKitButtonAdaptor<Content>: UIViewRepresentable where Content: UIKitButtonAdaptorContent {
+    @Environment(\.menuOrder)
+    private var menuOrder: MenuOrder
+
+    var action: (() -> Void)?
+    var flexibleDimensions: Axis.Set
+    var menuAttribute: WeakAttribute<PlatformItemList>?
+    var menuTitleVisibility: Visibility
+    var menuIndicatorVisibility: Visibility
+    var bridgedPopUpProvider: WeakAttribute<WeakBox<UIButton>?>?
+    var content: Content
+    var options: _UIKitButtonAdaptorContent_Options
+    var onMenuPresentationChanged: ((Bool) -> Void)?
+
+    init(
+        configuration: UIKitButtonConfiguration,
+        options: _UIKitButtonAdaptorContent_Options,
+        content: () -> Content
+    ) {
+        self.action = configuration.action
+        self.flexibleDimensions = configuration.flexibleDimensions
+        self.menuAttribute = configuration.menuAttribute
+        self.menuTitleVisibility = configuration.menuTitleVisibility
+        self.menuIndicatorVisibility = configuration.menuIndicatorVisibility
+        self.bridgedPopUpProvider = configuration.bridgedPopUpProvider
+        self.content = content()
+        var resolvedOptions = options
+        if configuration.isPopUpButton {
+            resolvedOptions.insert(.isPopUpButton)
+        }
+        self.options = resolvedOptions
+        self.onMenuPresentationChanged = configuration.onMenuPresentationChanged
+    }
+
+    final class Coordinator: PlatformViewCoordinator, UIKitButtonDelegate {
+        var action: (() -> Void)?
+        var menuAttribute: WeakAttribute<PlatformItemList>?
+        var menuTitle: String?
+        var onMenuPresentationChanged: ((Bool) -> Void)?
+        var updateMenuPresentationState: ((Bool) -> Void)?
+
+        @objc func performPrimaryAction() {
+            action?()
         }
 
-        func updateUIView(_ button: OpenSwiftUIMenuUIButton, context: Context) {
-            configure(button, context: context)
+        func makeMenu() -> UIMenu? {
+            guard let menuList = menuAttribute?.wrappedValue else {
+                return nil
+            }
+            return UIMenu(title: menuTitle ?? "", children: menuList.uiMenuElements)
         }
 
-        private func configure(_ button: OpenSwiftUIMenuUIButton, context: Context) {
-            let env = context.environment
-            context.coordinator.primaryAction = action
-            button.onPresentationChanged = onPresentationChanged
-            button.isEnabled = env.isEnabled && labelItem.isEnabled
-            button.accessibilityLabel = labelItem.label?.string ?? labelItem.text?.string
-            button.changesSelectionAsPrimaryAction = isPopUpButton
-            button.showsMenuAsPrimaryAction = (action == nil)
+        func menuWillShow(interaction: UIContextMenuInteraction) {
+            updateMenuPresentationState?(true)
+            onMenuPresentationChanged?(true)
+        }
 
-            switch env.menuOrder.guts {
-            case .automatic:
-                button.preferredMenuElementOrder = .automatic
-            case .fixed:
-                button.preferredMenuElementOrder = .fixed
-            case .priority:
-                button.preferredMenuElementOrder = .priority
-            }
+        func menuWillDismiss() {
+            updateMenuPresentationState?(false)
+            onMenuPresentationChanged?(false)
+        }
+    }
 
-            if isOverlayOnly {
-                var config = UIButton.Configuration.plain()
-                config.title = nil
-                config.image = nil
-                config.background.backgroundColor = .clear
-                button.configuration = config
-            } else {
-                var config: UIButton.Configuration = if effectiveButtonStyle.base == BorderedProminentButtonStyle.self {
-                    .borderedProminent()
-                } else if effectiveButtonStyle.base == BorderedButtonStyle.self {
-                    .bordered()
-                } else {
-                    .plain()
-                }
-                config.title = labelItem.text?.string
-                config.image = labelItem.resolvedMenuItemImage
-                if menuIndicatorVisibility == .visible {
-                    config.indicator = .popup
-                } else if menuIndicatorVisibility == .hidden {
-                    config.indicator = .none
-                }
-                button.configuration = config
-            }
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
+    }
 
-            let menuTitle: String = if menuTitleVisibility == .visible {
-                labelItem.text?.string ?? ""
-            } else {
-                ""
-            }
-            let elements = menuList.uiMenuElements
-            let menu = UIMenu(title: menuTitle, children: elements)
+    func makeUIView(context: Context) -> Content.UIButtonType {
+        let button = content.makeUIButton(options: options)
+        button.delegate = context.coordinator
+        button.addTarget(
+            context.coordinator,
+            action: #selector(Coordinator.performPrimaryAction),
+            for: .touchUpInside
+        )
+        updateUIView(button, context: context)
+        return button
+    }
+
+    func updateUIView(_ button: Content.UIButtonType, context: Context) {
+        let coordinator = context.coordinator
+        coordinator.action = action
+        coordinator.menuAttribute = menuAttribute
+        coordinator.onMenuPresentationChanged = onMenuPresentationChanged
+        coordinator.updateMenuPresentationState = content.updateMenuPresentationState
+
+        content.updateUIButton(
+            button,
+            transaction: context.transaction,
+            options: options,
+            menuIndicatorVisibility: menuIndicatorVisibility
+        )
+
+        button.isEnabled = content.isEnabled(in: context.environment)
+        if let accessibilityLabel = content.accessibilityLabel() {
+            button.accessibilityLabel = accessibilityLabel
+        }
+        button.changesSelectionAsPrimaryAction = options.contains(.isPopUpButton)
+        button.showsMenuAsPrimaryAction = (action == nil && menuAttribute != nil)
+
+        switch menuOrder.guts {
+        case .automatic:
+            button.preferredMenuElementOrder = .automatic
+        case .fixed:
+            button.preferredMenuElementOrder = .fixed
+        case .priority:
+            button.preferredMenuElementOrder = .priority
+        }
+
+        coordinator.menuTitle = if menuTitleVisibility == .visible {
+            content.menuTitle(uiButton: button) ?? ""
+        } else {
+            ""
+        }
+        if let menu = coordinator.makeMenu() {
+            let elements = menu.children
             button.menu = menu
             button.contextMenuInteraction?.updateVisibleMenu { existingMenu in
                 existingMenu.replacingChildren(elements)
             }
+        } else {
+            button.menu = nil
         }
+    }
+
+    func sizeThatFits(
+        _ proposal: ProposedViewSize,
+        uiView: Content.UIButtonType,
+        context: Context
+    ) -> CGSize? {
+        content.sizeThatFits(
+            _ProposedSize(width: proposal.width, height: proposal.height),
+            uiButton: uiView
+        )
     }
 }
 #endif
