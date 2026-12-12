@@ -3,7 +3,7 @@
 //  OpenSwiftUI
 //
 //  Audited for 6.5.4
-//  Status: Complete (Blocked by Navigation and Menu)
+//  Status: Complete (Blocked by Navigation)
 //  ID: 722D0A4BA446408AC7D14833D23ECE10 (SwiftUI)
 
 public import OpenSwiftUICore
@@ -208,7 +208,7 @@ struct ButtonStyleModifier<Style>: StyleModifier where Style: PrimitiveButtonSty
     }
 }
 
-// MARK: - ButtonStyleContainerModifier [TODO]
+// MARK: - ButtonStyleContainerModifier
 
 struct ButtonStyleContainerModifier<Style>: ViewModifier where Style: ButtonStyle {
     var style: Style
@@ -221,12 +221,11 @@ struct ButtonStyleContainerModifier<Style>: ViewModifier where Style: ButtonStyl
         content
             .modifier(ButtonStyleModifier(style: style))
             .modifier(ButtonStyleWriter<WrappedButtonStyle<Style>>())
-            // TODO: Requires CustomButtonMenuStyleWriter and ButtonStyleAdaptorMenuStyle.
-            // .modifier(CustomButtonMenuStyleWriter(style: style))
+            .modifier(CustomButtonMenuStyleWriter(style: style))
     }
 }
 
-// MARK: - PrimitiveButtonStyleContainerModifier [TODO]
+// MARK: - PrimitiveButtonStyleContainerModifier
 
 struct PrimitiveButtonStyleContainerModifier<Style>: ViewModifier where Style: PrimitiveButtonStyle {
     var style: Style
@@ -235,8 +234,7 @@ struct PrimitiveButtonStyleContainerModifier<Style>: ViewModifier where Style: P
         content
             .modifier(ButtonStyleModifier(style: style))
             .modifier(ButtonStyleWriter<Style>())
-            // TODO: Requires CustomButtonMenuStyleWriter and ButtonMenuStyle.Automatic.
-            // .modifier(CustomButtonMenuStyleWriter(style: ButtonMenuStyle.Automatic()))
+            .modifier(CustomButtonMenuStyleWriter(style: ButtonMenuStyle.Automatic()))
     }
 }
 
