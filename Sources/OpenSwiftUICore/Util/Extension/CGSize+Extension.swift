@@ -118,7 +118,7 @@ extension CGSize {
         CGSize(width: CGFloat.infinity, height: CGFloat.infinity)
     }
     
-    package static let invalidValue: CGSize = CGSize(width: Double.nan, height: Double.nan)
+    package static let invalidValue = CGSize(width: -CGFloat.infinity, height: -CGFloat.infinity)
 }
 
 package struct HashableSize: Equatable, Hashable {

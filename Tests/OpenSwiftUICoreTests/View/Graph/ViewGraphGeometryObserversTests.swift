@@ -32,6 +32,22 @@ struct ViewGraphGeometryObserversTests {
     @Suite(.disabled(if: attributeGraphVendor == .oag))
     struct GraphTests {
         @Test
+        func firstSizeThatFitsNotificationUsesInvalidSize() {
+            Update.perform {
+                let graph = ViewGraph(rootViewType: EmptyView.self, requestedOutputs: .layout)
+                graph.setRootView(EmptyView())
+                var observers = SizeThatFitsObservers()
+                var previous: [CGSize] = []
+                observers.addObserver(for: .unspecified) { old, _ in previous.append(old) }
+
+                #expect(observers.needsUpdate(graph: graph) == true)
+                observers.notify()
+                observers.notify()
+                #expect(previous == [CGSize(width: -CGFloat.infinity, height: -CGFloat.infinity)])
+            }
+        }
+
+        @Test
         func initialMeasurementAndReset() {
             let proposal = CGSize(width: 10, height: 20)
             let graph = ViewGraph(rootViewType: EmptyView.self)
