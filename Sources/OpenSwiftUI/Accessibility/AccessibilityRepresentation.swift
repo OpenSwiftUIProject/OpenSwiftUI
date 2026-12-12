@@ -3,7 +3,7 @@
 //  OpenSwiftUI
 //
 //  Audited for 6.5.4
-//  Status: Blocked by control style protocols and AccessibilityGeometry
+//  Status: Blocked by ListStyle, ControlGroupStyle, DisclosureGroupStyle, and AccessibilityGeometry
 //  ID: AAF5C5EDB558810623EAFD84FD4E7390 (SwiftUI)
 
 import OpenAttributeGraphShims
@@ -121,9 +121,13 @@ private struct AccessibilityRepresentableStyleModifier: ViewModifier {
         content
             .styleContext(.accessibilityRepresentable)
             .progressViewStyle(AccessibilityProgressViewStyle())
+            .pickerStyle(AccessibilityPickerStyle())
+            // TODO: Apply ListStyle (AccessibilityListStyle) when ListStyle is available.
+            .sliderStyle(AccessibilitySliderStyle())
+            .modifier(StepperStyleModifier(style: AccessibilityStepperStyle()))
             .groupBoxStyle(AccessibilityGroupBoxStyle())
-            // TODO: Apply Picker, List, Slider, Stepper, ControlGroup,
-            // and Menu styles when their protocols and configurations are available.
+            // TODO: Apply ControlGroupStyle (AccessibilityControlGroupStyle) when ControlGroupStyle is available.
+            .menuStyle(AccessibilityMenuStyle())
     }
 }
 
@@ -344,8 +348,32 @@ private struct AccessibilityControlStyle<Label>: View where Label: View {
     }
 }
 
-// TODO: AccessibilityMenuStyle and AccessibilityControlGroupStyle require their
-// control style protocols and configurations.
+// MARK: - AccessibilityMenuStyle
+
+struct AccessibilityMenuStyle: MenuStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        ZStack {
+            if let primaryAction = configuration.primaryAction {
+                Button(action: primaryAction) {
+                    configuration.label
+                }
+            } else {
+                configuration.label
+            }
+            Group(subviews: configuration.content) { subviews in
+                ForEach(subviews.indices, id: \.self) { index in
+                    subviews[index].accessibility(
+                        AccessibilityProperties.SortPriorityKey.self,
+                        Double(-index - 1)
+                    )
+                }
+            }
+        }
+        .modifier(AccessibilityContainerModifier(behavior: .automatic))
+    }
+}
+
+// TODO: AccessibilityControlGroupStyle requires ControlGroupStyle and its configuration.
 
 // MARK: - AccessibilityGroupBoxStyle
 
@@ -358,11 +386,131 @@ struct AccessibilityGroupBoxStyle: GroupBoxStyle {
     }
 }
 
-// TODO: AccessibilityStepperStyle and AccessibilitySliderStyle require their
-// current control style configurations.
+// MARK: - AccessibilityStepperStyle
 
-// TODO: AccessibilityListStyle and AccessibilityPickerStyle require _ListValue,
-// _PickerValue, ListStyleContent, PickerStyleConfiguration, and SelectionManager.
+struct AccessibilityStepperStyle: StepperStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        AccessibilityControlStyle(label: configuration.label)
+    }
+}
+
+// MARK: - AccessibilitySliderStyle
+
+struct AccessibilitySliderStyle: SliderStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        AccessibilityControlStyle(label: configuration.label)
+    }
+}
+
+// TODO: AccessibilityListStyle requires _ListValue, ListStyleContent, and SelectionManager.
+
+// MARK: - AccessibilityPickerStyle
+
+struct AccessibilityPickerStyle: PickerStyle {
+    static func _makeView<SelectionValue>(
+        value: _GraphValue<_PickerValue<Self, SelectionValue>>,
+        inputs: _ViewInputs
+    ) -> _ViewOutputs where SelectionValue: Hashable {
+        let body = _GraphValue(Body(
+            idiom: inputs.base.interfaceIdiom,
+            base: value.value
+        ))
+        return Body<SelectionValue>.Value._makeView(view: body, inputs: inputs)
+    }
+
+    static func _makeViewList<SelectionValue>(
+        value: _GraphValue<_PickerValue<Self, SelectionValue>>,
+        inputs: _ViewListInputs
+    ) -> _ViewListOutputs where SelectionValue: Hashable {
+        let body = _GraphValue(Body(
+            idiom: inputs.base.interfaceIdiom,
+            base: value.value
+        ))
+        return Body<SelectionValue>.Value._makeViewList(view: body, inputs: inputs)
+    }
+
+    private struct Body<SelectionValue>: Rule where SelectionValue: Hashable {
+        let idiom: AnyInterfaceIdiom
+        @Attribute var base: _PickerValue<AccessibilityPickerStyle, SelectionValue>
+
+        var value: some View {
+            LabeledContent {
+                HStack {
+                    ForEach(subviews: base.configuration.content) { subview in
+                        AccessibilityPickerButton(
+                            subview,
+                            idiom: idiom,
+                            selection: base.configuration.multiSelection
+                        )
+                    }
+                }
+                ._accessibilityElement(children: .contain)
+                .accessibilityAddTraits(.isRadioGroup)
+            } label: {
+                base.configuration.label
+            }
+        }
+
+        struct AccessibilityPickerButton<Content>: View where Content: View {
+            let idiom: AnyInterfaceIdiom
+            var content: Content
+            var isSelected: ToggleState
+            var onSelect: () -> Void
+            var canSelect: Bool
+
+            init(
+                _ subview: Subview,
+                idiom: AnyInterfaceIdiom,
+                selection: [Binding<SelectionValue>]
+            ) where Content == Subview {
+                self.idiom = idiom
+                self.content = subview
+                if let tag = subview.containerValues.tag(for: SelectionValue.self) {
+                    self.isSelected = ToggleState.stateFor(item: tag, in: selection)
+                    self.canSelect = subview[IsSelectionEnabledTraitKey.self]
+                    self.onSelect = {
+                        for binding in selection {
+                            binding.wrappedValue = tag
+                        }
+                    }
+                } else {
+                    self.isSelected = .off
+                    self.canSelect = false
+                    self.onSelect = {}
+                }
+            }
+
+            private var isRadioButton: Bool {
+                idiom.accepts(MacInterfaceIdiom.mac)
+            }
+
+            private var traits: [AccessibilityTrait] {
+                if isRadioButton {
+                    [.isButton, .isRadioButton]
+                } else {
+                    [.isButton]
+                }
+            }
+
+            var body: some View {
+                content
+                    ._accessibilityElement(children: .combine)
+                    .update(
+                        AccessibilityProperties.ValueKey.self,
+                        combining: AccessibilityValueStorage(AccessibilityToggleValue(isSelected), description: nil),
+                        isEnabled: isRadioButton
+                    )
+                    .accessibilityAddTraits(isSelected == .on ? .isSelected : [])
+                    .accessibilityAddTraits(traits)
+                    .accessibilityAction(kind: .default) {
+                        onSelect()
+                        return .passive
+                    }
+                    ._disabled(!canSelect)
+            }
+        }
+    }
+}
 
 // MARK: - AccessibilityProgressViewStyle
 
