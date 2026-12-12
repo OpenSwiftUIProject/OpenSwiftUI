@@ -1,5 +1,5 @@
 {
-  "originHash" : "700083bc256d07f0c28373f6492281e2ab3e07c71733c8c1ee8a2f9549a03d5d",
+  "originHash" : "d4c23c7d9b4c8da985bbc66c0333cfe04d10c5367d16d336d73f5b6379b49168",
   "pins" : [
     {
       "identity" : "darwinprivateframeworks",
@@ -7,7 +7,7 @@
       "location" : "https://github.com/OpenSwiftUIProject/DarwinPrivateFrameworks.git",
       "state" : {
         "branch" : "main",
-        "revision" : "a1cf73561c847d795275047f36ed169de51dbd31"
+        "revision" : "bf83ece2e0f0c356a3fd6a6054a081c19d203a70"
       }
     },
     {
@@ -43,7 +43,7 @@
       "location" : "https://github.com/OpenSwiftUIProject/OpenRenderBox",
       "state" : {
         "branch" : "main",
-        "revision" : "0e20d06327587ddf054085479f4b3d30babaf857"
+        "revision" : "1fdd73031e2a4dc985742d1117470f6c13b8002f"
       }
     },
     {
