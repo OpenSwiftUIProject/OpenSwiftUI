@@ -231,6 +231,11 @@ struct MenuStyleModifier<Style>: ViewModifier {
 
 #if os(macOS)
 struct AppKitMenuConfiguration {
+    enum Mode {
+        case popUp(selection: [Int])
+        case pullDown
+    }
+
     enum Style {
         case normal
         case borderless

@@ -54,6 +54,17 @@ extension SceneList {
         // TODO
         #endif
 
+        var kind: SceneList.Item.Kind {
+            switch value {
+            case .windowGroup:
+                .windowGroup
+            case .settings:
+                .settings
+            case .singleWindow:
+                .singleWindow
+            }
+        }
+
         var title: Text? {
             switch value {
             case let .windowGroup(configuration):
@@ -127,6 +138,8 @@ extension SceneList {
             init(rawValue: UInt8) {
                 self.rawValue = rawValue
             }
+
+            static let commandsRemoved = Options(rawValue: 1 << 0)
         }
     }
 }

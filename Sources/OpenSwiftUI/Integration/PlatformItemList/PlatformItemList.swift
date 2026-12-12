@@ -7,7 +7,13 @@
 //  ID: CE84B1BFBEAEAB6361605407E54625A3 (SwiftUI)
 
 import Foundation
-#if os(iOS) || os(visionOS)
+#if os(macOS)
+import AppKit
+import COpenSwiftUI
+import OpenSwiftUI_SPI
+#elseif os(iOS) || os(visionOS)
+import COpenSwiftUI
+import OpenSwiftUI_SPI
 import UIKit
 #endif
 import OpenAttributeGraphShims
@@ -381,6 +387,14 @@ package struct PlatformItemList {
         var platformIdentifier: String?
         var isExternal: Bool = false
         var hierarchicalLevel: Int = -1
+        #if os(macOS)
+        var platformTag: Int?
+        var allowsKeyEquivalentWhenHidden: Bool = false
+        var isHidden: Bool = false
+        var isAlternate: Bool = false
+        var isAlternateDespiteNonMatchingKeyEquivalent: Bool = false
+        var indentationLevel: Int = 0
+        #endif
         var imageColorResolver: ImageColorResolver?
         var isEnabled: Bool = true
         var resolvedImage: Image.Resolved?
@@ -499,6 +513,11 @@ package struct PlatformItemList {
             result.accessibility = result.accessibility ?? item.accessibility
             result.tint = result.tint ?? item.tint
             result.isEnabled = result.isEnabled && item.isEnabled
+            #if os(macOS)
+            if result.indentationLevel == 0 {
+                result.indentationLevel = item.indentationLevel
+            }
+            #endif
         }
         return result
     }
@@ -535,6 +554,70 @@ extension PlatformItemList.Item {
         guard let resolvedImage, case let .cgImage(image) = resolvedImage.image.contents else { return nil }
         return NSImage(cgImage: image, size: resolvedImage.size)
     }
+
+    var resolvedMenuItemImage: NSImage? {
+        let shouldTint: Bool
+        if tint != nil {
+            if isLinkedOnOrAfter(.v6_4) {
+                shouldTint = true
+            } else if case .palette = systemItem {
+                shouldTint = true
+            } else {
+                shouldTint = false
+            }
+        } else {
+            shouldTint = false
+        }
+        guard shouldTint, let tint else {
+            return image
+        }
+        return image?._image(byApplyingTintColor: NSColor(tint))
+    }
+
+    func applyAccessibilityProperties(
+        to element: PlatformAccessibilityElement,
+        textAttribute: NSAccessibility.Attribute
+    ) {
+        NSAccessibilitySetOverridesAlwaysTakePrecedence(element, true)
+        if let effectiveText = accessibilityEffectiveText {
+            if textAttribute == .description {
+                _ = element.setAccessibilityLockedOverride(for: .description, source: .openSwiftUI, effectiveText.string)
+                _ = element.setAccessibilityLockedOverride(for: .attributedDescription, source: .openSwiftUI, effectiveText)
+            } else {
+                _ = element.setAccessibilityLockedOverride(for: textAttribute, source: .openSwiftUI, effectiveText.string)
+            }
+        } else {
+            if textAttribute == .description {
+                _ = element.releaseAccessibilityLock(for: .description, source: .openSwiftUI)
+                _ = element.releaseAccessibilityLock(for: .attributedDescription, source: .openSwiftUI)
+            } else {
+                _ = element.releaseAccessibilityLock(for: textAttribute, source: .openSwiftUI)
+            }
+        }
+        guard let accessibility, accessibility.environment.accessibilityEnabled else {
+            return
+        }
+        let traits = accessibility.properties.traits
+        var resolvedTraits: AXOpenSwiftUITraits = .none
+        for trait in AccessibilityTrait.allCases where trait.isInteractionUITrait && traits[trait, default: false] {
+            if let uiTrait = trait.uiTrait {
+                resolvedTraits = AXOpenSwiftUITraits(rawValue: resolvedTraits.rawValue | uiTrait.rawValue)
+            }
+        }
+        _ = element._accessibilitySetOverrideValue(resolvedTraits.rawValue, for: .traits)
+        if let identifierStorage = accessibility.properties.identifierStorage,
+           let value = identifierStorage.value {
+            if element.accessibilityLockSource(for: .identifier) == .none || identifierStorage.placement == .assign {
+                _ = element._accessibilitySetOverrideValue(value, for: .identifier)
+            }
+        }
+        let hints = accessibility.properties.hints
+        if !hints.isEmpty {
+            let help = AccessibilityCore.textsResolvedToPlainText(hints, in: accessibility.environment)
+            _ = element._accessibilitySetOverrideValue(help, for: .help)
+        }
+    }
+
     #elseif os(iOS) || os(visionOS)
     var image: UIImage? {
         if let image = resolvedImage?.basePlatformItemImage as? UIImage { return image }
@@ -550,6 +633,114 @@ extension PlatformItemList.Item {
         }
         guard let resolvedImage, case let .cgImage(image) = resolvedImage.image.contents else { return nil }
         return UIImage(cgImage: image, scale: resolvedImage.image.scale, orientation: .up)
+    }
+
+    var resolvedMenuItemImage: UIImage? {
+        let shouldTint: Bool
+        if tint != nil {
+            if isLinkedOnOrAfter(.v6_4) {
+                shouldTint = true
+            } else if case .palette = systemItem {
+                shouldTint = true
+            } else {
+                shouldTint = false
+            }
+        } else {
+            shouldTint = false
+        }
+        guard shouldTint, let tint else {
+            return image
+        }
+        let configuration = UIImage.SymbolConfiguration(paletteColors: [UIColor(tint)])
+        return image?.withConfiguration(configuration)
+    }
+
+    func applyAccessibilityProperties(to element: PlatformAccessibilityElement) {
+        if let effectiveText = accessibilityEffectiveText {
+            element.accessibilityAttributedLabel = effectiveText
+        }
+        guard let accessibility, accessibility.environment.accessibilityEnabled else {
+            return
+        }
+        if let identifierStorage = accessibility.properties.identifierStorage,
+           let value = identifierStorage.value {
+            (element as? any UIAccessibilityIdentification)?.accessibilityIdentifier = value
+        }
+        let traits = accessibility.properties.traits
+        var resolvedTraits = UIAccessibilityTraits()
+        for trait in AccessibilityTrait.allCases where trait.isInteractionUITrait && traits[trait, default: false] {
+            if let uiTrait = trait.uiTrait {
+                resolvedTraits.insert(UIAccessibilityTraits(rawValue: uiTrait.rawValue))
+            }
+        }
+        element.accessibilityTraits.formUnion(resolvedTraits)
+        let hints = accessibility.properties.hints
+        if !hints.isEmpty {
+            element.accessibilityHint = AccessibilityCore.textsResolvedToPlainText(
+                hints,
+                in: accessibility.environment
+            )
+        }
+        element.accessibilityElementsHidden = accessibility.properties.visibility.resolvesToHidden
+    }
+    #endif
+
+    #if os(macOS) || os(iOS) || os(visionOS)
+    struct ConfigurationIdentifier: Hashable {
+        var hasResolvedImage: Bool
+        var hasSubmenu: Bool
+        var isSeparator: Bool
+        var platformIdentifier: String?
+        var text: NSAttributedString?
+        #if os(macOS)
+        var isAlternate: Bool
+        var platformTag: Int?
+        var scaleDownMenuImage: Bool
+        #elseif os(iOS) || os(visionOS)
+        var secondaryText: NSAttributedString?
+
+        var identifier: String {
+            if let platformIdentifier {
+                return platformIdentifier
+            }
+            var result = ""
+            if let text {
+                result.append(text.string)
+            }
+            if let secondaryText {
+                result.append(secondaryText.string)
+            }
+            if result.isEmpty {
+                return "org.openswiftuiproject.openswiftui.menu.dynamic.\(UUID().uuidString)"
+            }
+            return result
+        }
+        #endif
+    }
+
+    var configurationIdentifier: ConfigurationIdentifier {
+        let isSeparator = if case .divider = systemItem { true } else { false }
+        #if os(macOS)
+        return ConfigurationIdentifier(
+            hasResolvedImage: resolvedImage != nil,
+            hasSubmenu: children != nil,
+            isSeparator: isSeparator,
+            platformIdentifier: platformIdentifier,
+            text: text,
+            isAlternate: isAlternate,
+            platformTag: platformTag,
+            scaleDownMenuImage: scaleDownMenuImage
+        )
+        #elseif os(iOS) || os(visionOS)
+        return ConfigurationIdentifier(
+            hasResolvedImage: resolvedImage != nil,
+            hasSubmenu: children != nil,
+            isSeparator: isSeparator,
+            platformIdentifier: platformIdentifier,
+            text: text,
+            secondaryText: labelGroupChildren?.items.first?.text
+        )
+        #endif
     }
     #endif
 }
@@ -876,3 +1067,15 @@ struct PlatformItemListTextRepresentable: PlatformTextRepresentable {
 struct IsPlatformItemListSourceInput: ViewInput {
     static var defaultValue: Bool { false }
 }
+
+#if os(macOS)
+extension NSMenu {
+    func prepareForReuse() {
+        guard let index = supermenu?.indexOfItem(withSubmenu: self),
+              index != -1 else {
+            return
+        }
+        supermenu?.item(at: index)?.submenu = nil
+    }
+}
+#endif

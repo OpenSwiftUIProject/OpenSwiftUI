@@ -223,4 +223,8 @@ func runApp<Application>(_ app: Application) -> Never where Application: App {
 func runTestingApp<V1, V2>(rootView: V1, comparisonView: V2, didLaunch: @escaping (any TestHost, any TestHost) -> ()) -> Never where V1: View, V2: View {
     _openSwiftUIPlatformUnimplementedFailure()
 }
+
+func currentAppName() -> String {
+    ProcessInfo.processInfo.processName
+}
 #endif

@@ -70,7 +70,7 @@ package final class AppGraph: GraphHost {
     private var didCollectLaunchProfile: Bool = false
 
     @OptionalAttribute
-    private var rootCommandsList: CommandsList?
+    var rootCommandsList: CommandsList?
 
     init<Application>(app: Application) where Application: App {
         /* OpenSwiftUI Addition Begin */
@@ -104,6 +104,10 @@ package final class AppGraph: GraphHost {
 
     // MARK: - Override Methods
 
+    override package var graphDelegate: GraphDelegate? {
+        self
+    }
+
     override package func instantiateOutputs() {
         data.updateSeed.unsafeIncrement()
         let outputs = rootSubgraph.apply {
@@ -123,11 +127,21 @@ package final class AppGraph: GraphHost {
             inputs.preferences.add(CommandsList.Key.self)
             inputs.base.focusedValues = $focusedValues
             inputs.base.focusStore = $focusStore
+            #if os(macOS)
+            inputs.base[PrimarySceneSummariesInputKey.self] = OptionalAttribute($primarySceneSummaries)
+            #endif
             return makeRootScene(inputs)
         }
         $rootSceneList = outputs.preferences.sceneList
+        #if os(macOS)
+        primarySceneSummaries = filteredPrimarySceneSummaries
+        #endif
         $rootCommandsList = outputs.preferences.commandsList
         hostPreferenceValues = WeakAttribute(outputs.preferences.hostPreferenceValues)
+    }
+
+    override package func uninstantiateOutputs() {
+        hostPreferenceValues = WeakAttribute()
     }
 
     // MARK: - Profile related
@@ -179,7 +193,7 @@ extension AppGraph {
     }
 }
 
-// MARK: - AppGreaph + GraphDelegate
+// MARK: - AppGraph + GraphDelegate
 
 extension AppGraph: GraphDelegate {
     package func updateGraph<T>(body: (GraphHost) -> T) -> T {
@@ -191,8 +205,12 @@ extension AppGraph: GraphDelegate {
         runTransaction()
         let phaseChanged = $rootScenePhase.changedValue().changed
         let commandsChanged = $rootCommandsList?.changedValue().changed ?? false
-        // TODO: notifyObservers
-        _openSwiftUIUnimplementedWarning()
+        forEachObserver {
+            $0.scenesDidChange(phaseChanged: phaseChanged)
+            if commandsChanged {
+                $0.commandsDidChange()
+            }
+        }
     }
 
     package func preferencesDidChange() {
@@ -201,27 +219,22 @@ extension AppGraph: GraphDelegate {
 }
 
 extension AppGraph {
-    func addObserver(_ observer: some AppGraphObserver) {
+    func addObserver(_ observer: any AppGraphObserver) {
         observers = observers.filter { $0.base != nil }
         observers.insert(HashableWeakBox(observer))
     }
 
-    func removeObserver(_ observer: some AppGraphObserver) {
-        observers = observers.filter { $0.base != nil }
+    func removeObserver(_ observer: any AppGraphObserver) {
         observers.remove(HashableWeakBox(observer))
     }
 
-//    func notifyObservers(phaseChanged: Bool) {
-//        for box in observers {
-//            (box.base as? AppGraphObserver)?.scenesDidChange(phaseChanged: phaseChanged)
-//        }
-//    }
-//
-//    func notifyCommandsChanged() {
-//        for box in observers {
-//            (box.base as? AppGraphObserver)?.commandsDidChange()
-//        }
-//    }
+    func forEachObserver(_ body: (any AppGraphObserver) -> Void) {
+        for box in observers {
+            if let observer = box.base as? AppGraphObserver {
+                body(observer)
+            }
+        }
+    }
 }
 
 // MARK: - AppGraphObserver

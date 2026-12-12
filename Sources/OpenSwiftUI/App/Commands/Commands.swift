@@ -3,7 +3,7 @@
 //  OpenSwiftUI
 //
 //  Audited for 6.5.4
-//  Status: Complete - Blocked by MainMenuItem
+//  Status: Complete
 //  ID: 0E12E75FDDFA412408873260803B3C8B (SwiftUI)
 
 import OpenAttributeGraphShims
@@ -162,7 +162,7 @@ public struct EmptyCommands: PrimitiveCommands {
 @available(*, unavailable)
 extension EmptyCommands: Sendable {}
 
-// MARK: - _ResolvedCommands [WIP]
+// MARK: - _ResolvedCommands
 
 /// The resolved value of flattening multiple `Commands`s into a single
 /// result.
@@ -171,12 +171,8 @@ extension EmptyCommands: Sendable {}
 @available(watchOS, unavailable)
 public struct _ResolvedCommands {
     var topLevelCommands: [CommandGroupPlacementBox] = []
-    var storage: [CommandGroupPlacementBox: CommandAccumulator]
-    var flags: Set<CommandFlag>
-
-    func mainMenuItems(env: EnvironmentValues) -> [MainMenuItem] {
-        _openSwiftUIUnimplementedFailure()
-    }
+    var storage: [CommandGroupPlacementBox: CommandAccumulator] = [:]
+    var flags: Set<CommandFlag> = []
 }
 
 @available(*, unavailable)
@@ -276,7 +272,7 @@ struct CommandsModifier<Content>: PrimitiveSceneModifier where Content: Commands
         inputs: _SceneInputs,
         body: @escaping (_Graph, _SceneInputs) -> _SceneOutputs
     ) -> _SceneOutputs {
-        guard inputs.preferences.requiresSceneList else {
+        guard inputs.preferences.requiresCommandsList else {
             return body(_Graph(), inputs)
         }
         var commandsInputs = _CommandsInputs(
@@ -284,12 +280,12 @@ struct CommandsModifier<Content>: PrimitiveSceneModifier where Content: Commands
             preferences: .init(hostKeys: inputs.preferences.hostKeys)
         )
         commandsInputs.preferences.add(CommandsList.Key.self)
-        var commandsOutputs = Content._makeCommands(
+        let commandsOutputs = Content._makeCommands(
             content: .init(modifier.value.content),
             inputs: commandsInputs
         )
         var outputs = body(_Graph(), inputs)
-        if let commandsList = outputs.preferences.commandsList {
+        if let commandsList = commandsOutputs.preferences.commandsList {
             outputs.preferences.makePreferenceTransformer(
                 inputs: commandsInputs.preferences,
                 key: CommandsList.Key.self,

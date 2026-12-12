@@ -22,6 +22,7 @@ OPENSWIFTUI_ASSUME_NONNULL_BEGIN
 #if OPENSWIFTUI_TARGET_OS_OSX
 typedef OPENSWIFTUI_ENUM(NSInteger, AXAttributeLockSource) {
     AXAttributeLockSourceNone = 0,
+    AXAttributeLockSourceOpenSwiftUI = 1,
 };
 #endif
 

@@ -52,6 +52,18 @@ NSAccessibilityAttributeName const NSAccessibilityIsAccessibilityElementAttribut
 OPENSWIFTUI_EXPORT
 NSAccessibilityAttributeName const NSAccessibilityAttributedUserInputLabelsAttribute;
 
+OPENSWIFTUI_EXPORT
+NSString * const NSServicesMenuName;
+
+OPENSWIFTUI_EXPORT
+NSString * const NSRecentDocumentsMenuName;
+
+OPENSWIFTUI_EXPORT
+NSString * const NSRevertDocumentMenuName;
+
+OPENSWIFTUI_EXPORT
+NSString * const NSShareDocumentMenuName;
+
 OPENSWIFTUI_EXTERN_C_END
 
 @interface NSObject (OpenSwiftUI_SPI)
@@ -104,8 +116,17 @@ typedef OPENSWIFTUI_ENUM(NSInteger, NSViewVibrantBlendingStyle) {
 @end
 
 @interface NSMenu (OpenSwiftUI_SPI)
+@property (readonly, getter=isMenuWindowVisible) BOOL menuWindowVisible;
 + (void)_setAlwaysCallDelegateBeforeSidebandUpdaters_openswiftui_safe_wrapper:(BOOL)value OPENSWIFTUI_SWIFT_NAME(_setAlwaysCallDelegateBeforeSidebandUpdaters(_:));
 + (void)_setAlwaysInstallWindowTabItems_openswiftui_safe_wrapper:(BOOL)value OPENSWIFTUI_SWIFT_NAME(_setAlwaysInstallWindowTabItems(_:));
++ (nullable NSArray *)_menusWithName:(NSString *)name OPENSWIFTUI_SWIFT_NAME(_menus(withName:));
+- (void)_setMenuName:(NSString *)name;
+@end
+
+@interface NSMenuItem (OpenSwiftUI_SPI)
+- (void)setSectionHeader:(BOOL)value;
+- (void)_setMatchImageToControlSize:(BOOL)value OPENSWIFTUI_SWIFT_NAME(_setMatchImageToControlSize(_:));
+- (void)_setIsAlternateDespiteNonmatchingModifiers:(BOOL)value OPENSWIFTUI_SWIFT_NAME(_setIsAlternateDespiteNonmatchingModifiers(_:));
 @end
 
 @interface NSDocumentController (OpenSwiftUI_SPI)
@@ -114,6 +135,7 @@ typedef OPENSWIFTUI_ENUM(NSInteger, NSViewVibrantBlendingStyle) {
 
 @interface NSImage (OpenSwiftUI_SPI)
 @property (nullable, copy) NSString *_defaultAccessibilityDescription;
+- (NSImage *)_imageByApplyingTintColor:(NSColor *)color OPENSWIFTUI_SWIFT_NAME(_image(byApplyingTintColor:));
 @end
 
 @interface NSWorkspace (OpenSwiftUI_SPI)
