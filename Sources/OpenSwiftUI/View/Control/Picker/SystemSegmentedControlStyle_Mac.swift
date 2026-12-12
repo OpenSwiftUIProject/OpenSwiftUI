@@ -161,7 +161,7 @@ private struct SystemSegmentedControl: NSViewRepresentable {
             }
         }
         control.selectedSegment = selected.count == 1 ? (selected.first ?? -1) : -1
-        // TODO: control.updateFontForControlSize(in: context.environment)
+        control.updateFontForControlSize(in: context.environment)
         control.customAcceptsFirstMouse = acceptsFirstMouse
     }
 

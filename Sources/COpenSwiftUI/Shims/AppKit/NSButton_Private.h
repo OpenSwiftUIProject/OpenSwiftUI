@@ -31,6 +31,27 @@ OPENSWIFTUI_ASSUME_NONNULL_BEGIN
                maxContentInsets:(nullable NSEdgeInsets *)maxContentInsets;
 @end
 
+typedef OPENSWIFTUI_ENUM(NSInteger, NSPopUpButtonSizingBehavior) {
+    NSPopUpButtonSizingBehaviorAutomatic = 0,
+    NSPopUpButtonSizingBehaviorFitToSelectedItem = 1,
+    NSPopUpButtonSizingBehaviorFitToLargestItem = 2,
+};
+
+@protocol NSPopUpButtonCellDelegate <NSObject>
+@optional
+- (void)popUpButtonCell:(nullable NSPopUpButtonCell *)cell willShowMenu:(nullable NSMenu *)menu OPENSWIFTUI_SWIFT_NAME(popUpButtonCell(_:willShow:));
+@end
+
+@interface NSPopUpButton (OpenSwiftUI_SPI)
+@property NSPopUpButtonSizingBehavior sizingBehavior;
+@end
+
+@interface NSPopUpButtonCell (OpenSwiftUI_SPI)
+@property (nullable, weak) id<NSPopUpButtonCellDelegate> delegate;
+@property BOOL matchMenuItemImageSizeToPopUp;
+@property (nullable, copy) BOOL (^accessibilitySwiftUIDefaultActionStoredBlock)(void);
+@end
+
 OPENSWIFTUI_ASSUME_NONNULL_END
 #endif
 
