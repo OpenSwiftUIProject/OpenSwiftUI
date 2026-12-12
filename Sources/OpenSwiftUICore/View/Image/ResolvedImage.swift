@@ -3,11 +3,12 @@
 //  OpenSwiftUICore
 //
 //  Audited for 6.5.4
-//  Status: Empty
+//  Status: Complete
 //  ID: A3C1DB6976F54697C11EFA754256BBD1 (SwiftUICore)
 
 package import OpenAttributeGraphShims
 package import OpenCoreGraphicsShims
+import OpenRenderBoxShims
 #if OPENSWIFTUI_LINK_COREUI
 package import CoreUI
 #endif
@@ -147,6 +148,7 @@ extension Image {
             self.backgroundShape = backgroundShape
             self.backgroundCornerRadius = backgroundCornerRadius.map { Float($0) }
             self.styleResolverMode = image.styleResolverMode
+            self.styleResolverMode.options.setValue(backgroundShape != nil, for: .background)
         }
 
         package var size: CGSize {
@@ -183,7 +185,7 @@ extension Image {
 
         package func foregroundColor(_ color: () -> Color.Resolved) -> Image.Resolved {
             var resolved = self
-            if image.maskColor == nil {
+            if image.isTemplate {
                 resolved.image.maskColor = color()
             }
             return resolved
@@ -207,7 +209,7 @@ extension Image {
     }
 }
 
-// MARK: - Image.Resolved + View [mustUpdate & _makeView WIP]
+// MARK: - Image.Resolved + View
 
 extension Image.Resolved: UnaryView, PrimitiveView, ShapeStyledLeafView, LeafViewLayout {
     package struct UpdateData {
@@ -221,12 +223,30 @@ extension Image.Resolved: UnaryView, PrimitiveView, ShapeStyledLeafView, LeafVie
         data: Image.Resolved.UpdateData,
         position: Attribute<ViewOrigin>
     ) -> Bool {
-        guard case let .vectorGlyph(resolvedVectorGlyph) = image.contents else {
+        guard case var .vectorGlyph(glyph) = image.contents else {
             return false
         }
-        // TODO: ResolvedVectorGlyph
-        _openSwiftUIUnimplementedWarning()
-        return false
+        var bounds = CGRect(origin: data.position, size: data.size.value)
+        bounds.roundCoordinatesToNearestOrUp(toMultipleOf: data.pixelLength)
+        let frame = frame(in: bounds.size)
+        let animator = glyph.animator
+        animator.position = bounds.origin + CGSize(frame.origin)
+        animator.size = frame.size
+        animator.presentationPosition = position.value
+        if animator.isAnimating {
+            let time = data.time
+            animator.currentTime = time.seconds
+            let graph = ViewGraph.current
+            graph.nextUpdate.views.at(time)
+            graph.nextUpdate.views.maxVelocity(animator.maxVelocity)
+        }
+        let version = animator.version
+        guard glyph.animatorVersion != version else {
+            return false
+        }
+        glyph.animatorVersion = version
+        image.contents = .vectorGlyph(glyph)
+        return true
     }
 
     package func frame(in size: CGSize) -> CGRect {
@@ -295,33 +315,42 @@ extension Image.Resolved: UnaryView, PrimitiveView, ShapeStyledLeafView, LeafVie
         }
         var outputs: _ViewOutputs
         if inputs.preferences.requiresDisplayList {
-            let pixelLength = inputs.pixelLength
+            let data = UpdateData(
+                time: inputs.time,
+                position: inputs.position,
+                size: inputs.size,
+                pixelLength: inputs.pixelLength
+            )
+            let styles = inputs.resolvedShapeStyles(
+                role: .stroke,
+                mode: view.value.styleResolverMode
+            )
             if inputs.archivedView.isArchived {
-                // TODO: ContentTransitionEffect
-                _openSwiftUIUnimplementedFailure()
+                let effect = Attribute(
+                    ContentTransitionEffect.Init(
+                        environment: inputs.environment,
+                        defaultTransition: .fadeIfDifferent
+                    )
+                )
+                outputs = ContentTransitionEffect._makeView(
+                    modifier: .init(effect),
+                    inputs: newInputs
+                ) { _, inputs in
+                    makeLeafView(view: view, inputs: inputs, styles: styles, data: data)
+                }
             } else {
                 let group = _ShapeStyle_InterpolatorGroup()
                 newInputs.containerPosition = inputs.animatedPosition()
-                let shapeStyles = inputs.resolvedShapeStyles(
-                    role: .stroke,
-                    mode: view.value.styleResolverMode
-                )
-                let data = UpdateData(
-                    time: inputs.time,
-                    position: inputs.position,
-                    size: inputs.size,
-                    pixelLength: pixelLength
-                )
                 outputs = makeLeafView(
                     view: view,
                     inputs: newInputs,
-                    styles: shapeStyles,
+                    styles: styles,
                     interpolatorGroup: group,
                     data: data
                 )
                 outputs.applyInterpolatorGroup(
                     group,
-                    content:view.value,
+                    content: view.value,
                     inputs: inputs,
                     animatesSize: true,
                     defersRender: false
@@ -343,7 +372,7 @@ extension Image.Resolved: UnaryView, PrimitiveView, ShapeStyledLeafView, LeafVie
                 MakeRepresentableContext(
                     image: view.value,
                     tintColor: inputs.tintColor,
-                    foregroundStlye: inputs.foregroundStyle
+                    foregroundStyle: inputs.foregroundStyle
                 )
             )
             representation.makeRepresentation(
@@ -358,13 +387,13 @@ extension Image.Resolved: UnaryView, PrimitiveView, ShapeStyledLeafView, LeafVie
     private struct MakeRepresentableContext: Rule, AsyncAttribute {
         @Attribute var image: Image.Resolved
         @Attribute var tintColor: Color?
-        @Attribute var foregroundStlye: AnyShapeStyle?
+        @Attribute var foregroundStyle: AnyShapeStyle?
 
         var value: PlatformImageRepresentableContext {
             PlatformImageRepresentableContext(
                 image: image,
                 tintColor: tintColor,
-                foregroundStyle: foregroundStlye
+                foregroundStyle: foregroundStyle
             )
         }
     }
@@ -438,7 +467,7 @@ private struct ResolvedImageLayoutEngine: LayoutEngine {
     }
 }
 
-// MARK: - Image.Resolved + InterpolatableContent [WIP]
+// MARK: - Image.Resolved + InterpolatableContent
 
 extension Image.Resolved: InterpolatableContent {
     package static var defaultTransition: ContentTransition {
@@ -449,7 +478,22 @@ extension Image.Resolved: InterpolatableContent {
         state: inout ContentTransition.State,
         to other: Image.Resolved
     ) {
-        _openSwiftUIUnimplementedWarning()
+        switch (image.contents, other.image.contents) {
+        case let (.cgImage(lhs), .cgImage(rhs)) where lhs === rhs:
+            return
+        case let (.ioSurface(lhs), .ioSurface(rhs)) where lhs === rhs:
+            return
+        case let (.vectorLayer(lhs), .vectorLayer(rhs)) where lhs.contents === rhs.contents:
+            return
+        case let (.vectorGlyph, .vectorGlyph(glyph)) where !glyph.allowsContentTransitions:
+            state.transition.storage = ContentTransition.identity.storage
+            return
+        default:
+            break
+        }
+        if !state.options.contains(.animatesDifferentContent) {
+            state.transition.storage = ContentTransition.opacity.storage
+        }
     }
 }
 

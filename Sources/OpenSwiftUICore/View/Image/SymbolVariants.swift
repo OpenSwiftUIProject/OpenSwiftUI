@@ -327,14 +327,11 @@ public struct SymbolVariants: Hashable, Sendable {
         shape = other.shape ?? shape
     }
 
-    /// Normalizes symbol variants for name lookup by handling background semantics.
-    ///
-    /// When the `.background` variant is set, the fill flag is toggled,
-    /// the background flag is cleared, and the shape is removed.
+    /// A background supplies its own shape, so look up the filled base symbol.
     package func _normalizedForNameLookup() -> SymbolVariants {
         guard flags.contains(.background) else { return self }
         var newFlags = flags
-        newFlags.formSymmetricDifference(.fill)
+        newFlags.insert(.fill)
         newFlags.remove(.background)
         return SymbolVariants(flags: newFlags, shape: nil)
     }

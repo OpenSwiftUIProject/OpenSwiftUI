@@ -61,7 +61,10 @@ extension ProtobufEnum where Self: RawRepresentable, RawValue: BinaryInteger {
     
     /// Creates an instance from a protobuf enum value.
     package init?(protobufValue: UInt) {
-        self.init(rawValue: RawValue(protobufValue))
+        guard let rawValue = RawValue(exactly: protobufValue) else {
+            return nil
+        }
+        self.init(rawValue: rawValue)
     }
 }
 
