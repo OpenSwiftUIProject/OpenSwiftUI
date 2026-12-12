@@ -534,7 +534,7 @@ private struct ViewContent<Content>: UIKitButtonAdaptorContent where Content: Vi
 
 // MARK: - ButtonStyleContent
 
-private struct ButtonStyleContent<Style, Label>: UIKitButtonAdaptorContent where Style: ButtonStyle, Label: View {
+private struct ButtonStyleContent<Style, Label>: UIKitButtonAdaptorContent, DynamicProperty where Style: ButtonStyle, Label: View {
     var style: Style
     var role: ButtonRole?
     var label: Label
