@@ -117,6 +117,8 @@ open class NSHostingView<Content>: NSView, NSUserInterfaceValidations, XcodeView
 
     var focusBridge = FocusBridge()
 
+    let pullDownMenuBridge = PullDownMenuBridge<Content>()
+
     var focusedValues = FocusedValues() {
         didSet {
             invalidateProperties(.focusedValues)
@@ -327,6 +329,8 @@ open class NSHostingView<Content>: NSView, NSUserInterfaceValidations, XcodeView
             eventBindingManager.delegate = self
         }
         focusBridge._host = self
+        pullDownMenuBridge.host = self
+        pullDownMenuBridge.addPreferences(to: viewGraph)
         viewGraph.addPreference(FocusedValueList.Key.self)
         viewGraph.addPreference(FocusStoreList.Key.self)
         viewGraph.addPreference(AccessibilityFocusStoreList.Key.self)
@@ -1377,6 +1381,7 @@ extension NSHostingView: ViewRendererHost {
         let preferences = viewGraph.preferenceValues()
         currentResponderCommands = preferences[ResponderCommandsKey.self].value
         focusBridge.preferencesDidChange(preferences)
+        pullDownMenuBridge.preferencesDidChange(preferences)
         // TODO: Notify the remaining preference bridges.
         delegate?.hostingView(self, didChangePreferences: preferences)
     }

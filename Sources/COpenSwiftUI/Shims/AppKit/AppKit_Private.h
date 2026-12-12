@@ -121,6 +121,12 @@ typedef OPENSWIFTUI_ENUM(NSInteger, NSViewVibrantBlendingStyle) {
 + (void)_setAlwaysInstallWindowTabItems_openswiftui_safe_wrapper:(BOOL)value OPENSWIFTUI_SWIFT_NAME(_setAlwaysInstallWindowTabItems(_:));
 + (nullable NSArray *)_menusWithName:(NSString *)name OPENSWIFTUI_SWIFT_NAME(_menus(withName:));
 - (void)_setMenuName:(NSString *)name;
+- (void)_popUpMenuRelativeToRect:(CGRect)rect
+                          inView:(NSView *)view
+                           width:(CGFloat)width
+                           flags:(NSUInteger)flags
+       selectedItemIndexProvider:(NSInteger (^)(void))selectedItemIndexProvider
+    OPENSWIFTUI_SWIFT_NAME(_popUpMenu(relativeTo:in:width:flags:selectedItemIndexProvider:));
 @end
 
 @interface NSMenuItem (OpenSwiftUI_SPI)
