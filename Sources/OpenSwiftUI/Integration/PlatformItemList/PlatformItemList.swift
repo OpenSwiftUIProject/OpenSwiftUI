@@ -62,6 +62,14 @@ extension View {
         }
     }
 
+    func platformItemIdentifier(_ identifier: String) -> some View {
+        transformPreference(PlatformItemList.Key.self) { list in
+            list.modify { item in
+                item.platformIdentifier = identifier
+            }
+        }
+    }
+
     func platformItemTint(_ tint: Color?) -> some View {
         transformPlatformItemList(LayoutPlatformItemListFlags.self) { list in
             list.modify { item in
