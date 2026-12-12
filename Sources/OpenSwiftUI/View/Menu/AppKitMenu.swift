@@ -17,7 +17,7 @@ import OpenSwiftUICore
 // MARK: - AppKitMenuConfiguration
 
 struct AppKitMenuConfiguration {
-    enum Style: Equatable {
+    enum Style: Hashable {
         case normal
         case borderless
         case textured

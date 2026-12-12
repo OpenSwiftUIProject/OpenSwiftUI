@@ -71,11 +71,15 @@ struct ButtonStyleAdaptorMenuStyle<Style>: MenuStyle where Style: ButtonStyle {
             .viewAlias(ButtonStyleConfiguration.Label.self) {
                 configuration.label
             }
-            // TODO: Apply onLongPressGesture(minimumDuration: configuration.primaryAction == nil ? 0 : 0.25, maximumDistance: 10, perform: showMenu, onPressingChanged: pressingChanged)
-            // and StaticIf(GestureContainerFeature.self) with PrimitiveButtonGesture, then switch GestureMask below to configuration.primaryAction != nil ? .all : .subviews.
+            .onLongPressGesture(
+                minimumDuration: configuration.primaryAction == nil ? 0 : 0.25,
+                maximumDistance: 10,
+                perform: showMenu,
+                onPressingChanged: pressingChanged
+            )
             .simultaneousGesture(
                 _ButtonGesture(action: action, pressing: pressingChanged),
-                including: .all
+                including: configuration.primaryAction != nil ? .all : .subviews
             )
             // TODO: Apply preventsWindowDrag() (_PreventsWindowDragModifier).
             // TODO: Apply ButtonFocusInteractionModifier(action: action, pressing: pressingChanged).
