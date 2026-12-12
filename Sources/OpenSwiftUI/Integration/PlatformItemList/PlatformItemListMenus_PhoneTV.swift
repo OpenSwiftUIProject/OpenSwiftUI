@@ -163,12 +163,13 @@ private struct MenuVisitor {
                     )
                     item.applyAccessibilityProperties(to: submenu)
                     appendMenuItem(submenu)
-                    if options.contains(.commandOperations) {
-                        if let operation = item.commandOperation {
-                            result.operationMap[submenu] = operation
-                        }
-                        result.mergeMaps(from: childVisitor.result)
+                    if options.contains(.commandOperations),
+                       let operation = item.commandOperation {
+                        result.operationMap[submenu] = operation
                     }
+                }
+                if options.contains(.commandOperations) {
+                    result.mergeMaps(from: childVisitor.result)
                 }
             } else {
                 buildUIMenuElement(item, uniqueNames: &uniqueNames)
