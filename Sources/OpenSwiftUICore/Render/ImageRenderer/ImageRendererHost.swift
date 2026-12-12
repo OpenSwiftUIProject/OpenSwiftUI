@@ -329,17 +329,6 @@ final package class ImageRendererHost<Content>: ViewRendererHost where Content: 
 
 private var printTree: Bool?
 
-extension EnvironmentValues {
-    var imageRendererDevice: ORBDevice? {
-        #if os(macOS)
-        if let displayID {
-            return ORBDevice.sharedDevice(forDisplay: displayID)
-        }
-        #endif
-        return ORBDevice.sharedDefault()
-    }
-}
-
 private struct ImageRendererHostViewGraph: ViewGraphFeature {
     func modifyViewInputs(inputs: inout _ViewInputs, graph: ViewGraph) {
         inputs.usingGraphicsRenderer = true
