@@ -664,7 +664,7 @@ extension PlatformItemList.Item {
         }
         if let identifierStorage = accessibility.properties.identifierStorage,
            let value = identifierStorage.value {
-            element.accessibilityIdentifier = value
+            (element as? any UIAccessibilityIdentification)?.accessibilityIdentifier = value
         }
         let traits = accessibility.properties.traits
         var resolvedTraits = UIAccessibilityTraits()
