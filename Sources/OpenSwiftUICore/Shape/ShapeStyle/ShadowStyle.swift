@@ -356,6 +356,21 @@ extension ResolvedShadowStyle {
         )
     }
 }
+
+extension [NSAttributedString.Key: Any] {
+    package mutating func setShadow(shadowStyle: ResolvedShadowStyle) {
+        guard let platformColor = CoreColor.platformColor(resolvedColor: shadowStyle.color),
+              let shadow = CoreMakeNSShadow(
+                  color: platformColor,
+                  offsetX: shadowStyle.offset.width,
+                  offsetY: shadowStyle.offset.height,
+                  blurRadius: shadowStyle.radius
+              ) else {
+            return
+        }
+        self[.kitShadow] = shadow
+    }
+}
 #endif
 
 // MARK: - ResolvedShadowStyle + Animatable

@@ -196,6 +196,25 @@ OPENSWIFTUI_EXPORT API_AVAILABLE(macos(10.0), ios(6.0), tvos(9.0), watchos(2.0),
 
 @end
 
+@interface NSParagraphStyle (OpenSwiftUI_SPI)
+
+@property (nonatomic, readonly) NSCompositionLanguage compositionLanguage_openswiftui_safe_wrapper
+    OPENSWIFTUI_SWIFT_NAME(compositionLanguage);
+
+@property (nonatomic, readonly) BOOL fullyJustified_openswiftui_safe_wrapper
+    OPENSWIFTUI_SWIFT_NAME(fullyJustified);
+
+@property (nonatomic, readonly) NSTextHorizontalAlignment horizontalAlignment_openswiftui_safe_wrapper
+    OPENSWIFTUI_SWIFT_NAME(horizontalAlignment);
+
+@property (nonatomic, readonly) BOOL spansAllLines_openswiftui_safe_wrapper
+    OPENSWIFTUI_SWIFT_NAME(spansAllLines);
+
+@property (nonatomic, readonly) NSLineBreakMode secondaryLineBreakMode_openswiftui_safe_wrapper
+    OPENSWIFTUI_SWIFT_NAME(secondaryLineBreakMode);
+
+@end
+
 @interface NSMutableParagraphStyle (OpenSwiftUI_SPI)
 
 @property (nonatomic) NSCompositionLanguage compositionLanguage_openswiftui_safe_wrapper
