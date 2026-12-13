@@ -7,6 +7,7 @@
 //  ID: C7B3AAD101AF9EA76FC322BD6EF713E6 (SwiftUICore)
 
 package import Foundation
+package import OpenCoreGraphicsShims
 
 /// An object that encodes instances of a data type as protobuf objects.
 package struct ProtobufEncoder {
@@ -35,6 +36,10 @@ package struct ProtobufEncoder {
     
     /// User-defined information.
     package var userInfo: [CodingUserInfoKey: Any] = [:]
+
+    package var archiveWriter: ArchiveWriter? {
+        userInfo[ArchiveWriter.writerKey] as? ArchiveWriter
+    }
 
     package var archiveHost: (any AnyArchivedViewHost)? {
         userInfo[ArchivedViewCore.archivedViewHostKey] as? any AnyArchivedViewHost
@@ -415,8 +420,31 @@ extension ProtobufEncoder {
     ///   - key: A hashable key used for attachment deduplication.
     ///   - data: A closure that produces the data to encode.
     package mutating func encodeAttachedValue<Key: Hashable>(key: Key, data: () throws -> Data) throws {
-        // TODO: ArchiveWriter support for attachment deduplication
-        try dataField(2, data())
+        guard let writer = archiveWriter else {
+            try dataField(2, data())
+            return
+        }
+        let index = try writer.attachmentIndex(for: key) {
+            try writer.addAttachment(data: data())
+        }
+        uintField(1, UInt(index), defaultValue: nil)
+    }
+
+    package mutating func encodeAttachedValue<Key: Hashable>(
+        key: Key,
+        encoder: (CGDataConsumer) throws -> Void
+    ) throws {
+        guard let writer = archiveWriter else {
+            let data = CFDataCreateMutable(nil, 0)!
+            let consumer = CGDataConsumer(data: data)!
+            try encoder(consumer)
+            dataField(2, Data(cfData: data))
+            return
+        }
+        let index = try writer.attachmentIndex(for: key) {
+            try writer.addAttachment { try $0.withDataConsumer(do: encoder) }
+        }
+        uintField(1, UInt(index), defaultValue: nil)
     }
 
     /// Encodes a string field.

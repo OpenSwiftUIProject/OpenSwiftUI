@@ -3,16 +3,12 @@
 //  OpenSwiftUICore
 //
 //  Audited for 6.5.4
-//  Status: Blocked by ArchiveWriter
+//  Status: Complete
 
 public import Foundation
 public import OpenCoreGraphicsShims
 #if canImport(UniformTypeIdentifiers)
 public import UniformTypeIdentifiers
-#endif
-
-#if !canImport(CoreGraphics)
-public typealias CGDataConsumer = OpaquePointer
 #endif
 
 // MARK: - _ArchivedViewHostDelegate
@@ -43,7 +39,7 @@ public protocol ArchivedViewHostStates {
     func auxiliaryData() throws -> Data?
 }
 
-// MARK: - ArchivedViewStateProxy [TODO]
+// MARK: - ArchivedViewStateProxy
 
 @_spi(Private)
 @available(OpenSwiftUI_v4_0, *)
@@ -55,23 +51,17 @@ public struct ArchivedViewStateProxy {
     }
 
     public func addAttachment(data: Data) throws -> Int {
-        // TODO: ArchiveWriter
-        _openSwiftUIUnimplementedFailure()
+        try writer.addAttachment(data: data)
     }
 
     public func addAttachment(encoder: (CGDataConsumer) throws -> Void) throws -> Int {
-        // TODO: ArchiveWriter
-        _openSwiftUIUnimplementedFailure()
+        try writer.addAttachment { try $0.withDataConsumer(do: encoder) }
     }
 }
 
 @_spi(Private)
 @available(*, unavailable)
 extension ArchivedViewStateProxy: Sendable {}
-
-// MARK: - ArchiveWriter [FIXME]
-
-package class ArchiveWriter {}
 
 // MARK: - _ArchivedViewHostDelegate + Default implementation
 
