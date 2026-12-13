@@ -686,7 +686,7 @@ extension Shader.Argument {
             }
         case let .image(image):
             guard let environment else {
-                shader.setArgument(ORBImage(type: 0, data: nil), at: index, type: 7)
+                shader.setArgument(ORBImage(type: .cgImage, data: nil), at: index, type: 7)
                 return
             }
             let resolved = image.resolve(in: ImageResolutionContext(environment: environment)).image
