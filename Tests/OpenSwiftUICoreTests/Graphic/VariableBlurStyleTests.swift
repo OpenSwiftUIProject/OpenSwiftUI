@@ -80,14 +80,13 @@ struct VariableBlurStyleTests {
     // MARK: - ProtobufMessage Tests
     
     @Test(
-        .disabled("GraphicsImage encode/decode is not implemented yet"),
         arguments: [
             (VariableBlurStyle(), "2200"),
             (VariableBlurStyle(radius: 10.0), "0d000020412200"),
             (VariableBlurStyle(radius: 10.0, isOpaque: true), "0d0000204110012200"),
             (VariableBlurStyle(radius: 10.0, isOpaque: true, dither: true), "0d00002041100118012200"),
             (VariableBlurStyle(radius: 10.0, isOpaque: false, dither: true, mask: .none), "0d0000204118012200"),
-            (VariableBlurStyle(radius: 10.0, mask: .image(.empty)), "0d0000204122020a00"),
+            (VariableBlurStyle(radius: 10.0, mask: .image(.empty)), "0d0000204122040a023200"),
         ]
     )
     func pbMessage(style: VariableBlurStyle, hexString: String) throws {
@@ -96,10 +95,9 @@ struct VariableBlurStyleTests {
     }
     
     @Test(
-        .disabled("GraphicsImage encode/decode is not implemented yet"),
         arguments: [
             (VariableBlurStyle.Mask.none, ""),
-            (VariableBlurStyle.Mask.image(.empty), "0a00"),
+            (VariableBlurStyle.Mask.image(.empty), "0a023200"),
         ]
     )
     func maskPBMessage(mask: VariableBlurStyle.Mask, hexString: String) throws {
