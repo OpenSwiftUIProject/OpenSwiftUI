@@ -116,6 +116,8 @@ open class _UIHostingView<Content>: UIView, XcodeViewDebugDataProvider where Con
 
     let focusBridge = FocusBridge()
 
+    var editMenuBridge = EditMenuBridge<Content>()
+
     var colorScheme: ColorScheme? = nil {
         didSet {
             didChangeColorScheme(from: oldValue)
@@ -207,9 +209,11 @@ open class _UIHostingView<Content>: UIView, XcodeViewDebugDataProvider where Con
         feedbackCache.host = self
         #endif
         focusBridge._host = self
+        editMenuBridge.host = self
         viewGraph.addPreference(FocusedValueList.Key.self)
         viewGraph.addPreference(FocusStoreList.Key.self)
         viewGraph.addPreference(AccessibilityFocusStoreList.Key.self)
+        editMenuBridge.addPreferences(to: viewGraph)
         // TODO
         eventBindingManager.host = self
         eventBindingManager.delegate = eventBridge
@@ -274,6 +278,9 @@ open class _UIHostingView<Content>: UIView, XcodeViewDebugDataProvider where Con
         eventBridge.hostingView(self, didMoveToWindow: window)
         if window != nil, let viewController {
             viewController.barAppearanceBridge.didMoveToWindow(updateContext: viewController.barAppearanceContext)
+        }
+        if window == nil {
+            editMenuBridge.hostRemovedFromWindow()
         }
         // TODO
         base.didMoveToWindow()
