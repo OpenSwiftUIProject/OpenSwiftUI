@@ -42,6 +42,10 @@ package struct ProtobufDecoder {
     /// User-defined information.
     package var userInfo: [CodingUserInfoKey : Any] = [:]
     
+    package var archiveReader: ArchiveReader? {
+        userInfo[ArchiveReader.readerKey] as? ArchiveReader
+    }
+
     /// Creates an instance with a data buffer.
     package init(_ data: Data) {
         let nsData = data as NSData
@@ -393,7 +397,7 @@ extension ProtobufDecoder {
         return try decodeMessage(body)
     }
     
-    /// Decodes each inline attachment in the message and returns the last value.
+    /// Decodes inline data and cached archive references and returns the last value.
     ///
     /// - Parameters:
     ///   - type: The type of the attached value.
@@ -408,8 +412,19 @@ extension ProtobufDecoder {
         while let field = try nextField() {
             switch field.tag {
             case 1:
-                // TODO: Resolve the attachment index when ArchiveReader is available.
-                _ = try uintField(field)
+                let index = try uintField(field)
+                guard let reader = archiveReader,
+                      let cache = userInfo[ArchiveReader.cacheKey] as? ArchiveReader.Cache else {
+                    continue
+                }
+                let attachment = Int(index)
+                if let cached = cache.value[attachment] {
+                    value = cached as? T
+                } else {
+                    let decoded = try generator(reader[attachment])
+                    cache.value[attachment] = decoded
+                    value = decoded
+                }
             case 2:
                 value = try generator(dataField(field))
             default:

@@ -3,8 +3,7 @@
 //  OpenSwiftUICore
 //
 //  Audited for 6.5.4
-//  Status: WIP
-//  Note: Data archiveWriter/archiveReader deduplication not yet implemented
+//  Status: Complete
 
 package import Foundation
 
@@ -62,28 +61,38 @@ extension UUID: ProtobufMessage {
     }
 }
 
-// MARK: - Data + ProtobufMessage [WIP]
+// MARK: - Data + ProtobufMessage
 
 extension Data: ProtobufMessage {
     package func encode(to encoder: inout ProtobufEncoder) throws {
-        if /*let archiveWriter*/ false {
-            // TODO
-            _openSwiftUIUnreachableCode()
+        if let archiveWriter = encoder.archiveWriter {
+            let index = try archiveWriter.addAttachment(data: self)
+            encoder.uintField(1, UInt(index), defaultValue: nil)
         } else {
             encoder.dataField(2, self)
         }
     }
 
     package init(from decoder: inout ProtobufDecoder) throws {
-        self = Data()
+        var data: Data?
         while let field = try decoder.nextField() {
             switch field.tag {
+            case 1:
+                guard let index = Int(exactly: try decoder.uintField(field)) else {
+                    throw ProtobufDecoder.DecodingError.failed
+                }
+                if let archiveReader = decoder.archiveReader, index < archiveReader.endIndex {
+                    data = archiveReader[index]
+                } else {
+                    data = nil
+                }
             case 2:
-                self = try decoder.dataField(field)
+                data = try decoder.dataField(field)
             default:
                 try decoder.skipField(field)
             }
         }
+        self = data ?? Data()
     }
 }
 
@@ -95,13 +104,13 @@ extension Locale: ProtobufMessage {
     }
 
     package init(from decoder: inout ProtobufDecoder) throws {
-        var identifier = ""
+        var identifier: String?
         while let field = try decoder.nextField() {
             switch field.tag {
             case 1: identifier = try decoder.stringField(field)
             default: try decoder.skipField(field)
             }
         }
-        self = Locale(identifier: identifier)
+        self = identifier.map(Locale.init(identifier:)) ?? .current
     }
 }
