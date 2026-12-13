@@ -19,9 +19,7 @@ import OpenSwiftUI_SPI
 #endif
 import OpenSwiftUITestsSupport
 import Testing
-#if canImport(Darwin)
 import UIFoundation_Private
-#endif
 
 @Suite(.tags(.aigc))
 struct CodableAttributedStringTests {

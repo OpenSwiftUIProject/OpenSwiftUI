@@ -10,9 +10,9 @@ package import CoreText_Private
 package import Foundation
 package import OpenCoreGraphicsShims
 import OpenRenderBoxShims
+package import UIFoundation_Private
 #if canImport(Darwin)
 package import CoreText
-package import UIFoundation_Private
 #endif
 
 // MARK: - CodableAttributedString
