@@ -101,4 +101,66 @@ struct EnvironmentValuesTests {
         #expect(newEnvironment[StringEnvironmentKey.self] == "property list test")
         #expect(newEnvironment[IntEnvironmentKey.self] == 300)
     }
+
+    @Test
+    func trackingUsesKeyEquality() {
+        struct CaseInsensitiveKey: EnvironmentKey {
+            static let defaultValue = ""
+
+            static func _valuesEqual(_ lhs: String, _ rhs: String) -> Bool {
+                lhs.lowercased() == rhs.lowercased()
+            }
+        }
+
+        var original = EnvironmentValues()
+        original[CaseInsensitiveKey.self] = "Title"
+        let tracker = PropertyList.Tracker()
+        let tracked = EnvironmentValues(original.plist, tracker: tracker)
+        _ = tracked[CaseInsensitiveKey.self]
+
+        var updated = EnvironmentValues()
+        updated[CaseInsensitiveKey.self] = "TITLE"
+        #expect(!tracker.hasDifferentUsedValues(updated.plist))
+        updated[CaseInsensitiveKey.self] = "Subtitle"
+        #expect(tracker.hasDifferentUsedValues(updated.plist))
+    }
+
+    @Test
+    func appendPreservesExistingValuesAndAddsMissingKeys() {
+        var environment = EnvironmentValues()
+        environment.testInt = 1
+        var other = EnvironmentValues()
+        other.testInt = 2
+        other.testString = "fallback"
+
+        environment.append(contentsOf: other)
+
+        #expect(environment.testInt == 1)
+        #expect(environment.testString == "fallback")
+        #expect(other.testInt == 2)
+    }
+
+    @Test
+    func appendPreservesDependenciesFromBothEnvironments() {
+        var source = EnvironmentValues()
+        source.testInt = 42
+        let other = EnvironmentValues(source.plist, tracker: PropertyList.Tracker())
+        _ = other.testInt
+
+        var base = EnvironmentValues()
+        base.testString = "Title"
+        let tracker = PropertyList.Tracker()
+        var environment = EnvironmentValues(base.plist, tracker: tracker)
+        _ = environment.testString
+        environment.append(contentsOf: other)
+
+        var updated = environment.removingTracker()
+        updated.testBool = true
+        #expect(!tracker.hasDifferentUsedValues(updated.plist))
+        updated.testInt = 43
+        #expect(tracker.hasDifferentUsedValues(updated.plist))
+        updated.testInt = 42
+        updated.testString = "Subtitle"
+        #expect(tracker.hasDifferentUsedValues(updated.plist))
+    }
 }

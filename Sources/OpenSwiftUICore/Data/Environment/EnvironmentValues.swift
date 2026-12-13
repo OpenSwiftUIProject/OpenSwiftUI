@@ -2,7 +2,7 @@
 //  EnvironmentValues.swift
 //  OpenSwiftUICore
 //
-//  Audited for 6.0.87
+//  Audited for 6.5.4
 //  Status: Complete
 //  ID: 83E729E7BD00420AB79EFD8DF557072A (SwiftUI)
 //  ID: 0CBA6217BE011883F496E97230B6CF8F (SwiftUICore)
@@ -71,6 +71,7 @@
 /// Clients of your value then access the value in the usual way, reading it
 /// with the ``Environment`` property wrapper, and setting it with the
 /// `myCustomValue` view modifier.
+@available(OpenSwiftUI_v1_0, *)
 public struct EnvironmentValues: CustomStringConvertible {
     private var _plist: PropertyList
     
@@ -239,6 +240,18 @@ public struct EnvironmentValues: CustomStringConvertible {
 @available(*, unavailable)
 extension EnvironmentValues: Sendable {}
 
+extension EnvironmentValues {
+    /// Adds missing values from another environment and keeps existing values.
+    package mutating func append(contentsOf other: EnvironmentValues) {
+        var combined = other.plist
+        combined.override(with: plist)
+        plist = combined
+        if let tracker = other.tracker {
+            addDependencies(from: tracker)
+        }
+    }
+}
+
 /// A property key that provides access to environment values.
 ///
 /// This type bridges between the `EnvironmentKey` protocol and the internal `PropertyKey` system.
@@ -246,6 +259,10 @@ package struct EnvironmentPropertyKey<Key>: PropertyKey where Key: EnvironmentKe
     /// The default value for this property key, obtained from the environment key.
     package static var defaultValue: Key.Value {
         Key.defaultValue
+    }
+
+    package static func valuesEqual(_ lhs: Key.Value, _ rhs: Key.Value) -> Bool {
+        Key._valuesEqual(lhs, rhs)
     }
 }
 
