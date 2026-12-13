@@ -111,6 +111,29 @@ extension CGImage {
     #if canImport(CoreGraphics)
     private static let sRGB: CGColorSpace = CGColorSpace(name: CGColorSpace.sRGB)!
 
+    package func applyingOrientation(_ orientation: Image.Orientation) -> CGImage? {
+        guard orientation != .up else {
+            return self
+        }
+        let size = self.size
+        let newSize = size.apply(orientation)
+        guard let context = CGContext(
+            data: nil,
+            width: Int(newSize.width),
+            height: Int(newSize.height),
+            bitsPerComponent: 8,
+            bytesPerRow: 0,
+            space: Color.Resolved.srgbExtended,
+            bitmapInfo: CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.premultipliedFirst.rawValue
+        ) else {
+            return nil
+        }
+        let transform = CGAffineTransform(orientation: orientation, in: newSize)
+        context.concatenate(transform)
+        context.draw(self, in: CGRect(origin: .zero, size: size))
+        return context.makeImage()
+    }
+
     package static func context(_ pixelWidth: Int, _ pixelHeight: Int, prefersMask: Bool) -> CGContext? {
         if prefersMask {
             _CGBitmapContextCreate(
