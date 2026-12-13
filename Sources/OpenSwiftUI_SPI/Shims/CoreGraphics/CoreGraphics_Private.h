@@ -40,7 +40,22 @@ OPENSWIFTUI_EXPORT
 bool CGImageGetHeadroom(CGImageRef cg_nullable image, float * cg_nullable headroom);
 
 OPENSWIFTUI_EXPORT
+uint32_t CGImageGetIdentifier(CGImageRef cg_nullable image);
+
+OPENSWIFTUI_EXPORT
+CGImageRef cg_nullable CGImageGetMask(CGImageRef cg_nullable image);
+
+OPENSWIFTUI_EXPORT
+CGImageRef cg_nullable CGImageGetMatte(CGImageRef cg_nullable image);
+
+OPENSWIFTUI_EXPORT
+const CGFloat * cg_nullable CGImageGetMaskingColors(CGImageRef cg_nullable image);
+
+OPENSWIFTUI_EXPORT
 void CGImageSetProperty(CGImageRef image, CFStringRef key, const void * cg_nullable value);
+
+OPENSWIFTUI_EXPORT
+size_t CGDataConsumerPutBytes(CGDataConsumerRef cg_nullable consumer, const void * cg_nullable buffer, size_t count);
 
 OPENSWIFTUI_ASSUME_NONNULL_END
 

@@ -23,6 +23,11 @@ module CoreGraphics_Private {
     export *
 }
 
+module ImageIO_Private {
+    umbrella "Shims/ImageIO"
+    export *
+}
+
 module CoreText_Private {
     umbrella "Shims/CoreText"
     export *
