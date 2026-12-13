@@ -1,4 +1,6 @@
 #if os(iOS) || os(visionOS)
+@_spi(ForOpenSwiftUIOnly)
+import OpenSwiftUICore
 
 @available(macOS, unavailable)
 @available(watchOS, unavailable)
@@ -12,6 +14,13 @@ open class UIHostingController<Content>: UIViewController where Content : View {
     #endif
 
     var navigationBridge: NavigationBridge_PhoneTV<Content>?
+
+    let toolbarBridge = UIKitToolbarBridge()
+    let barAppearanceBridge = BarAppearanceBridge()
+
+    var barAppearanceContext: BarAppearanceBridge.UpdateContext {
+        .init(targetController: self, containingController: navigationController)
+    }
 
     override open dynamic var keyCommands: [UIKeyCommand]? {
         // TODO
@@ -38,14 +47,20 @@ open class UIHostingController<Content>: UIViewController where Content : View {
     
     func _commonInit() {
         host.viewController = self
-        // toolbar
-        // toolbar.addPreferences(to: ViewGraph)
+        host.viewGraph.addPreference(ToolbarKey.self)
+        barAppearanceBridge.addPreferences(to: host.viewGraph)
+        barAppearanceBridge.updateAllowedBars(EnvironmentValues().managedBarAppearances, viewGraph: host.viewGraph)
         // ...
         // IsAppleInternalBuild
     }
     
     open override func loadView() {
         view = host
+    }
+
+    open override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        barAppearanceBridge.willAppear(animated: animated, updateContext: barAppearanceContext)
     }
 
     open override func viewDidAppear(_ animated: Bool) {
@@ -56,6 +71,7 @@ open class UIHostingController<Content>: UIViewController where Content : View {
 
     open override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
+        barAppearanceBridge.willDisappear()
         host.viewControllerWillDisappear(transitionCoordinator: transitionCoordinator, animated: animated)
         // TODO: Notify the remaining controller bridges.
     }

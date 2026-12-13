@@ -195,6 +195,7 @@ extension _ConditionalContent {
         }
 
         func eraseInfo(_ info: Info) {
+            provider.detachOutputs()
             let subgraph = info.subgraph
             subgraph.willInvalidate(isInserted: true)
             subgraph.invalidate()

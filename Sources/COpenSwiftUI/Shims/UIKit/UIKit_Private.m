@@ -119,6 +119,47 @@
 }
 @end
 
+@implementation UITabBarController (OpenSwiftUI_SPI)
+- (void)showBarWithTransition_openswiftui_safe_wrapper:(int)transition duration:(NSTimeInterval)duration {
+    OPENSWIFTUI_SAFE_WRAPPER_IMP(void, @"showBarWithTransition:duration:", , int, NSTimeInterval);
+    func(self, selector, transition, duration);
+}
+
+- (void)hideBarWithTransition_openswiftui_safe_wrapper:(int)transition duration:(NSTimeInterval)duration {
+    OPENSWIFTUI_SAFE_WRAPPER_IMP(void, @"hideBarWithTransition:duration:", , int, NSTimeInterval);
+    func(self, selector, transition, duration);
+}
+@end
+
+#if OPENSWIFTUI_TARGET_OS_VISION
+@implementation UINavigationItem (OpenSwiftUI_SPI)
+- (void)_resetBackgroundOpacity_openswiftui_safe_wrapper {
+    OPENSWIFTUI_SAFE_WRAPPER_IMP(void, @"_resetBackgroundOpacity", );
+    func(self, selector);
+}
+
+- (void)_setBackgroundOpacity_openswiftui_safe_wrapper:(double)opacity {
+    OPENSWIFTUI_SAFE_WRAPPER_IMP(void, @"_setBackgroundOpacity:", , double);
+    func(self, selector, opacity);
+}
+
+- (void)_setBackgroundOpacity_openswiftui_safe_wrapper:(double)opacity animationDuration:(NSTimeInterval)duration {
+    OPENSWIFTUI_SAFE_WRAPPER_IMP(void, @"_setBackgroundOpacity:animationDuration:", , double, NSTimeInterval);
+    func(self, selector, opacity, duration);
+}
+
+- (void)_setNavigationBarBackgroundVisibility_openswiftui_safe_wrapper:(NSInteger)visibility {
+    OPENSWIFTUI_SAFE_WRAPPER_IMP(void, @"_setNavigationBarBackgroundVisibility:", , NSInteger);
+    func(self, selector, visibility);
+}
+
+- (void)_setNavigationBarBackgroundVisibilityOnScrollDistance_openswiftui_safe_wrapper:(double)distance {
+    OPENSWIFTUI_SAFE_WRAPPER_IMP(void, @"_setNavigationBarBackgroundVisibilityOnScrollDistance:", , double);
+    func(self, selector, distance);
+}
+@end
+#endif
+
 @implementation UIScreen (OpenSwiftUI_SPI)
 - (CGRect)_referenceBounds_openswiftui_safe_wrapper {
     OPENSWIFTUI_SAFE_WRAPPER_IMP(CGRect, @"_referenceBounds", CGRectZero);

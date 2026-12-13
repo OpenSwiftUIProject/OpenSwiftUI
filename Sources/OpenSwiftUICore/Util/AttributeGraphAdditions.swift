@@ -130,7 +130,7 @@ extension Subgraph.ChildFlags {
 
 extension Subgraph {
     package func addSecondaryChild(_ child: Subgraph) {
-        _openSwiftUIUnimplementedFailure()
+        addChild(child, tag: ChildFlags.secondary.rawValue)
     }
 
     package func willRemove() {

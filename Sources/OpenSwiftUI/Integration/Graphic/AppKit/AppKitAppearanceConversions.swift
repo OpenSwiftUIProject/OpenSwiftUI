@@ -17,8 +17,7 @@ extension NSAppearance {
     }
 
     convenience init?(_ scheme: ColorScheme) {
-        // TODO
-        return nil
+        self.init(named: scheme == .dark ? .darkAqua : .aqua)
     }
 
     var bestColorScheme: ColorScheme? {

@@ -272,8 +272,8 @@ open class _UIHostingView<Content>: UIView, XcodeViewDebugDataProvider where Con
         // TODO:
         // updateKeyboardAvoidance()
         eventBridge.hostingView(self, didMoveToWindow: window)
-        if let viewController {
-            // viewController._didMoveToWindow()
+        if window != nil, let viewController {
+            viewController.barAppearanceBridge.didMoveToWindow(updateContext: viewController.barAppearanceContext)
         }
         // TODO
         base.didMoveToWindow()

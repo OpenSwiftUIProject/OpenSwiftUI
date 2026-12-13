@@ -187,6 +187,13 @@ extension _UIHostingView: ViewRendererHost {
     public func preferencesDidChange() {
         let preferences = viewGraph.preferenceValues()
         focusBridge.preferencesDidChange(preferences)
+        if let viewController {
+            viewController.toolbarBridge.preferencesDidChange(preferences, navigationItem: viewController.navigationItem)
+            viewController.barAppearanceBridge.preferencesDidChange(
+                preferences,
+                updateContext: viewController.barAppearanceContext
+            )
+        }
         delegate?.hostingView(self, didChangePreferences: preferences)
         // TODO: Notify the remaining UIKit bridges.
         _openSwiftUIUnimplementedWarning()
@@ -220,7 +227,8 @@ extension _UIHostingView: ViewRendererHost {
         guard let value = base.as(type) else {
             if FocusHost.self == type {
                 return unsafeBitCast(self as any FocusHost, to: T.self)
-            // TODO: PlatformItemListHost
+            } else if PlatformItemListHost.self == type {
+                return self as? T
             } else if UIViewControllerProvider.self == type {
                 return unsafeBitCast(self as any UIViewControllerProvider, to: T.self)
             // TODO: PointerHost, WindowLayoutHost,
@@ -289,6 +297,10 @@ extension _UIHostingView: ViewRendererHost {
         environment.feedbackCache = feedbackCache
         #endif
         focusBridge.updateEnvironment(&environment)
+        if let bridge = viewController?.barAppearanceBridge {
+            bridge.updateAllowedBars(environment.managedBarAppearances, viewGraph: viewGraph)
+            bridge.update(environment: &environment)
+        }
         delegate?.hostingView(self, didUpdate: environment)
         base.endUpdateEnvironment(environment)
     }

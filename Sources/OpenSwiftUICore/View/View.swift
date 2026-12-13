@@ -143,7 +143,7 @@ extension MultiView {
 /// single view.
 @available(OpenSwiftUI_v1_0, *)
 @frozen
-public struct _UnaryViewAdaptor<Content>: View, UnaryView, PrimitiveView where Content : View {
+nonisolated public struct _UnaryViewAdaptor<Content>: View, UnaryView, PrimitiveView where Content : View {
     public var content: Content
 
     @inlinable

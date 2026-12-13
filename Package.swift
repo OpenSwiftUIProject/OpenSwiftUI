@@ -215,8 +215,7 @@ var sharedSwiftSettings: [SwiftSetting] = [
     .enableUpcomingFeature("InternalImportsByDefault"),
     .enableUpcomingFeature("InferSendableFromCaptures"),
     .enableExperimentalFeature("Extern"),
-    // FIXME: -unavailable-decl-optimization=stub is not working somehow (eg. Color.vibrancy). Dig into this later
-    .unsafeFlags(["-unavailable-decl-optimization=stub"]),
+    .unsafeFlags(["-Xfrontend", "-unavailable-decl-optimization=stub"]),
     .swiftLanguageMode(.v5),
 
     .define("OPENSWIFTUI_RELEASE_\(releaseVersion)"),

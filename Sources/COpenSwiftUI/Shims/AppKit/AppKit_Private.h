@@ -164,6 +164,11 @@ typedef OPENSWIFTUI_ENUM(NSInteger, NSViewVibrantBlendingStyle) {
 - (nullable NSResponder *)_firstResponderForEvent:(NSEvent *)event OPENSWIFTUI_SWIFT_NAME(_firstResponder(for:));
 @end
 
+@interface NSWindow (OpenSwiftUITitlebar)
+- (void)setTitlebarHidden_openswiftui_safe_wrapper:(BOOL)hidden OPENSWIFTUI_SWIFT_NAME(_setTitlebarHidden(_:));
+- (void)setTitlebarAlphaValue_openswiftui_safe_wrapper:(double)value animated:(BOOL)animated OPENSWIFTUI_SWIFT_NAME(_setTitlebarAlphaValue(_:animated:));
+@end
+
 @interface NSWindow (OpenSwiftUI_SPI)
 @property (nonatomic, readonly) BOOL _keyViewRedirectionDisabled;
 + (void)_postActiveFirstResponderChanged;
