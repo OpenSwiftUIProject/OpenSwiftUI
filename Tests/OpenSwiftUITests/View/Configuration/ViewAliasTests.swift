@@ -57,6 +57,37 @@ struct ViewAliasTests {
         }
     }
 
+    @Test(arguments: [false, true])
+    func optionalViewAliasRendersZeroSizedSource(flag: Bool) {
+        struct Alias: ViewAlias {}
+
+        struct Source: View {
+            var body: some View { Color.black }
+        }
+
+        // The flag follows the optional source in memory. It must not affect whether the source is present.
+        struct Passthrough: ViewModifier {
+            var flag: Bool
+
+            func body(content: Content) -> some View {
+                content
+            }
+        }
+
+        struct ContentView: View {
+            var flag: Bool
+
+            var body: some View {
+                Alias()
+                    .optionalViewAlias(Alias.self) { Source() }
+                    .modifier(Passthrough(flag: flag))
+            }
+        }
+
+        let displayList = DisplayListUtil.renderDisplayList(ContentView(flag: flag))
+        #expect(DisplayListUtil.containsColor("#000000FF", in: displayList))
+    }
+
     @Test
     func viewListUsageRendersStaticAndOptionalAliasSources() {
         struct StaticAlias: ViewAlias {}
