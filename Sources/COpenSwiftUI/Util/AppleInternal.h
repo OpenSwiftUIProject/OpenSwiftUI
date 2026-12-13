@@ -13,7 +13,7 @@
 OPENSWIFTUI_EXTERN_C_BEGIN
 
 OPENSWIFTUI_EXPORT
-bool _OpenSwiftUIIsAppleInternalBuild(void);
+bool _OpenSwiftUIIsAppleInternalBuild(void) OPENSWIFTUI_SWIFT_NAME(_IsAppleInternalBuild());
 
 OPENSWIFTUI_EXTERN_C_END
 

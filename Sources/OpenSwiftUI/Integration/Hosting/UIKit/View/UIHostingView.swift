@@ -448,7 +448,7 @@ open class _UIHostingView<Content>: UIView, XcodeViewDebugDataProvider where Con
         guard !isInsertingRenderedSubview else { return }
         foreignSubviews.add(subview)
         if isLinkedOnOrAfter(.v7) {
-            let hostName = if _OpenSwiftUIIsAppleInternalBuild(), viewController == nil {
+            let hostName = if _IsAppleInternalBuild(), viewController == nil {
                 "_UIHostingView"
             } else {
                 "UIHostingController.view"
