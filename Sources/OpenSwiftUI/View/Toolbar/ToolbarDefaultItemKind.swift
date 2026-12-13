@@ -3,7 +3,12 @@
 //  OpenSwiftUI
 //
 //  Audited for 6.5.4
-//  Status: Complete
+//  Status: WIP
+//  ID: E54E8F0036C88C06FCE06176D1A5D36F (SwiftUI)
+
+import OpenAttributeGraphShims
+@_spi(ForOpenSwiftUIOnly)
+public import OpenSwiftUICore
 
 // MARK: - ToolbarDefaultItemKind
 
@@ -37,3 +42,90 @@ public struct ToolbarDefaultItemKind {
 
 @available(*, unavailable)
 extension ToolbarDefaultItemKind: Sendable {}
+
+// MARK: - View + toolbar(removing:)
+
+extension View {
+    /// Remove a toolbar item present by default
+    ///
+    /// Use this modifier to remove toolbar items other `View`s add
+    /// by default. For example, to remove the sidebar toggle toolbar
+    /// item provided by `NavigationSplitView`:
+    ///
+    ///     NavigationSplitView {
+    ///         SidebarView()
+    ///             .toolbar(removing: .sidebarToggle)
+    ///     } detail: {
+    ///         DetailView()
+    ///     }
+    ///
+    /// - Parameters:
+    ///   - defaultItemKind: The kind of default item to remove
+    @available(OpenSwiftUI_v5_0, *)
+    nonisolated public func toolbar(removing defaultItemKind: ToolbarDefaultItemKind?) -> some View {
+        modifier(ToolbarRemovingModifier(kind: defaultItemKind))
+    }
+}
+
+// MARK: - ToolbarRemovingModifier
+
+@available(OpenSwiftUI_v5_0, *)
+private struct ToolbarRemovingModifier: PrimitiveViewModifier, UnaryViewModifier {
+    var kind: ToolbarDefaultItemKind?
+
+    nonisolated static func _makeView(
+        modifier: _GraphValue<Self>,
+        inputs: _ViewInputs,
+        body: @escaping (_Graph, _ViewInputs) -> _ViewOutputs
+    ) -> _ViewOutputs {
+        let kind = modifier[offset: { .of(&$0.kind) }].value
+        var outputs = body(_Graph(), inputs)
+        outputs.preferences.makePreferenceTransformer(
+            inputs: inputs.preferences,
+            key: ToolbarKey.self,
+            transform: Attribute(ToolbarDefaultItemRemover(kind: kind))
+        )
+        outputs.preferences.makePreferenceTransformer(
+            inputs: inputs.preferences,
+            key: NavigationTitleKey.self,
+            transform: Attribute(TitleRemover(kind: kind))
+        )
+        return outputs
+    }
+
+    private struct ToolbarDefaultItemRemover: Rule, AsyncAttribute {
+        @Attribute var kind: ToolbarDefaultItemKind?
+        // TODO: Gate `.sidebarToggle` removal on `NavigationAuthority.StackKeyViewInputKey` once `NavigationState.StackContent.Key` is implemented.
+
+        var value: (inout ToolbarStorage) -> Void {
+            let kind = kind
+            return { storage in
+                guard let kind = kind?.kind else { return }
+                switch kind {
+                case .sidebarToggle:
+                    storage.requestedRemovedDefaultItems.insert(.sidebarToggle)
+                case .navigationBackButton:
+                    storage.requestedRemovedDefaultItems.insert(.navigationBackButton)
+                case .title:
+                    break
+                }
+            }
+        }
+    }
+
+    private struct TitleRemover: Rule, AsyncAttribute {
+        @Attribute var kind: ToolbarDefaultItemKind?
+
+        var value: (inout NavigationTitleStorage?) -> Void {
+            let kind = kind
+            return { storage in
+                guard kind?.kind == .title else { return }
+                if storage == nil {
+                    storage = NavigationTitleStorage(titleVisibility: .hidden)
+                } else {
+                    storage?.titleVisibility = .hidden
+                }
+            }
+        }
+    }
+}
