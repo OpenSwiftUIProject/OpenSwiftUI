@@ -18,6 +18,8 @@ import WASILibc
 package import Foundation
 import OpenCoreGraphicsShims
 
+private let archiveMagic: UInt32 = 0xD1561A71
+
 // MARK: - ArchiveWriter
 
 package class ArchiveWriter {
@@ -41,7 +43,7 @@ package class ArchiveWriter {
     package func finalize() throws {
         guard !isFinal else { return }
         try attachments.withUnsafeBufferPointer { try append($0) }
-        try [UInt32(attachments.count), 0xD1561A71].withUnsafeBufferPointer { try append($0) }
+        try [UInt32(attachments.count), archiveMagic].withUnsafeBufferPointer { try append($0) }
         isFinal = true
     }
 
@@ -226,7 +228,7 @@ package class ArchiveReader: RandomAccessCollection {
         }
         let base = UnsafeRawPointer(buffer.baseAddress!)
         let footer = base + buffer.count - 8
-        guard footer.loadUnaligned(fromByteOffset: 4, as: UInt32.self) == 0xD1561A71 else {
+        guard footer.loadUnaligned(fromByteOffset: 4, as: UInt32.self) == archiveMagic else {
             throw Error.invalidMagic
         }
         let count = Int(footer.loadUnaligned(as: UInt32.self))
