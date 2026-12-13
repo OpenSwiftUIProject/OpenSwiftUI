@@ -247,6 +247,10 @@ package struct EnvironmentPropertyKey<Key>: PropertyKey where Key: EnvironmentKe
     package static var defaultValue: Key.Value {
         Key.defaultValue
     }
+
+    package static func valuesEqual(_ lhs: Key.Value, _ rhs: Key.Value) -> Bool {
+        Key._valuesEqual(lhs, rhs)
+    }
 }
 
 /// A property key that provides access to derived environment values.
