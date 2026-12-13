@@ -203,4 +203,11 @@
 }
 @end
 
+@implementation UIBezierPath (OpenSwiftUI_SPI)
++ (instancetype)_bezierPathWithArcRoundedRect_openswiftui_safe_wrapper:(CGRect)rect cornerRadius:(CGFloat)cornerRadius {
+    OPENSWIFTUI_SAFE_WRAPPER_IMP(UIBezierPath *, @"_bezierPathWithArcRoundedRect:cornerRadius:", [self bezierPathWithRoundedRect:rect cornerRadius:cornerRadius], CGRect, CGFloat);
+    return func(self, selector, rect, cornerRadius);
+}
+@end
+
 #endif /* __has_include(<UIKit/UIKit.h>) */

@@ -176,6 +176,18 @@ extension UIView {
             view.forEachDescendantHost(body: body)
         }
     }
+
+    func firstDescendantWhere(_ predicate: (UIView) -> Bool) -> UIView? {
+        if predicate(self) {
+            return self
+        }
+        for view in subviews {
+            if let match = view.firstDescendantWhere(predicate) {
+                return match
+            }
+        }
+        return nil
+    }
 }
 
 // MARK: - _UIHostingView + ViewRendererHost [WIP]
@@ -195,6 +207,7 @@ extension _UIHostingView: ViewRendererHost {
                 updateContext: viewController.barAppearanceContext
             )
         }
+        contextMenuBridge.preferencesDidChange(preferences)
         delegate?.hostingView(self, didChangePreferences: preferences)
         // TODO: Notify the remaining UIKit bridges.
         _openSwiftUIUnimplementedWarning()
@@ -299,6 +312,7 @@ extension _UIHostingView: ViewRendererHost {
         #endif
         focusBridge.updateEnvironment(&environment)
         editMenuBridge.update(environment: &environment)
+        contextMenuBridge.update(environment: &environment)
         if let bridge = viewController?.barAppearanceBridge {
             bridge.updateAllowedBars(environment.managedBarAppearances, viewGraph: viewGraph)
             bridge.update(environment: &environment)
