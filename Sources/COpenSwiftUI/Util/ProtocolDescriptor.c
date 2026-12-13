@@ -14,6 +14,9 @@ OPENSWIFTUI_EXPORT
 const void *$s11OpenSwiftUI8CommandsMp;
 
 OPENSWIFTUI_EXPORT
+const void *$s11OpenSwiftUI14ToolbarContentMp;
+
+OPENSWIFTUI_EXPORT
 const void *$s11OpenSwiftUI15PreviewProviderMp;
 
 const void *_sceneProtocolDescriptor(void) {
@@ -22,6 +25,10 @@ const void *_sceneProtocolDescriptor(void) {
 
 const void *_commandsProtocolDescriptor(void) {
     return &$s11OpenSwiftUI8CommandsMp;
+}
+
+const void *_toolbarContentProtocolDescriptor(void) {
+    return &$s11OpenSwiftUI14ToolbarContentMp;
 }
 
 const void *_previewProviderProtocolDescriptor(void) {
