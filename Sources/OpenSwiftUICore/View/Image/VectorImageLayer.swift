@@ -332,23 +332,3 @@ package class DisplayListImageContents: CachedVectorImageContents {
         _displayList
     }
 }
-
-// MARK: - CodableRBDisplayListContents [TODO] [Other]
-
-package struct CodableRBDisplayListContents: ProtobufMessage {
-    package var base: any ORBDisplayListContents
-
-    package init(_ base: any ORBDisplayListContents) {
-        self.base = base
-    }
-
-    package func encode(to encoder: inout ProtobufEncoder) throws {
-        // TODO: ArchiveWriter
-        _openSwiftUIUnimplementedFailure()
-    }
-
-    package init(from decoder: inout ProtobufDecoder) throws {
-        // TODO: ArchiveReader
-        _openSwiftUIUnimplementedFailure()
-    }
-}

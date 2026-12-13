@@ -41,6 +41,10 @@ package struct ProtobufDecoder {
     
     /// User-defined information.
     package var userInfo: [CodingUserInfoKey : Any] = [:]
+
+    package var namedImages: NamedImage.Cache {
+        userInfo[ArchiveReader.namedImagesKey] as? NamedImage.Cache ?? NamedImage.sharedCache
+    }
     
     package var archiveReader: ArchiveReader? {
         userInfo[ArchiveReader.readerKey] as? ArchiveReader
@@ -435,6 +439,16 @@ extension ProtobufDecoder {
             throw DecodingError.failed
         }
         return value
+    }
+
+    /// Decodes an attached protobuf message.
+    package mutating func decodeAttachedMessage<Message: ProtobufMessage>() throws -> Message {
+        let userInfo = self.userInfo
+        return try decodeAttachedValue(as: Message.self) { data in
+            var subDecoder = ProtobufDecoder(data)
+            subDecoder.userInfo = userInfo
+            return try Message(from: &subDecoder)
+        }
     }
 
     /// Decodes a string value field from the data.

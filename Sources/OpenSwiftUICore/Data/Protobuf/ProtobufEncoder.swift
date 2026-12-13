@@ -323,9 +323,10 @@ extension ProtobufEncoder {
     @inline(__always)
     package mutating func cgFloatField(_ tag: UInt, _ value: CGFloat, defaultValue: CGFloat? = 0) {
         guard value != defaultValue else { return }
-        let field = Field(tag, wireType: value < 65536.0 ? .fixed32 : .fixed64)
+        let useFloat = abs(value) < 65536.0
+        let field = Field(tag, wireType: useFloat ? .fixed32 : .fixed64)
         encodeVarint(field.rawValue)
-        if value < 65536.0 {
+        if useFloat {
             encodeFloat(Float(value))
         } else {
             encodeDouble(Double(value))
@@ -445,6 +446,27 @@ extension ProtobufEncoder {
             try writer.addAttachment { try $0.withDataConsumer(do: encoder) }
         }
         uintField(1, UInt(index), defaultValue: nil)
+    }
+
+    /// Encodes an attached protobuf message deduplicated by a hashable key.
+    package mutating func encodeAttachedMessage<Key: Hashable, Message: ProtobufMessage>(
+        _ message: Message,
+        for key: Key
+    ) throws {
+        let userInfo = self.userInfo
+        try encodeAttachedValue(key: key) {
+            try ProtobufEncoder.encoding { subEncoder in
+                subEncoder.userInfo = userInfo
+                try message.encode(to: &subEncoder)
+            }
+        }
+    }
+
+    /// Encodes an attached hashable protobuf message deduplicated by itself.
+    package mutating func encodeAttachedMessage<Message: Hashable & ProtobufMessage>(
+        _ message: Message
+    ) throws {
+        try encodeAttachedMessage(message, for: message)
     }
 
     /// Encodes a string field.

@@ -130,15 +130,84 @@ package struct GraphicsImage: Equatable, Sendable {
     }
 }
 
-// MARK: - GraphicsImage + ProtobufMessage [WIP]
+// MARK: - GraphicsImage + ProtobufMessage
 
 extension GraphicsImage: ProtobufMessage {
     package func encode(to encoder: inout ProtobufEncoder) throws {
-        _openSwiftUIUnimplementedFailure()
+        var orientation = self.orientation
+        switch contents {
+        case let .color(color):
+            try encoder.messageField(1, color)
+        case let .vectorLayer(layer):
+            try encoder.messageField(3, layer)
+        case let .named(key):
+            try encoder.messageField(4, key)
+        default:
+            if let cgImage = render(at: size, prefersMask: false) {
+                orientation = bitmapOrientation
+                try encoder.messageField(2, CodableCGImage(cgImage))
+            }
+        }
+        encoder.cgFloatField(5, scale, defaultValue: 1)
+        try encoder.messageField(6, unrotatedPixelSize)
+        encoder.enumField(7, orientation, defaultValue: .up)
+        if let maskColor {
+            try encoder.messageField(8, maskColor)
+        }
+        if let resizingInfo {
+            try encoder.messageField(9, resizingInfo)
+        }
+        encoder.boolField(10, isAntialiased, defaultValue: true)
+        encoder.enumField(11, interpolation, defaultValue: .low)
+        if let allowedDynamicRange {
+            encoder.enumField(12, allowedDynamicRange)
+        }
     }
 
     package init(from decoder: inout ProtobufDecoder) throws {
-        _openSwiftUIUnimplementedFailure()
+        var image = GraphicsImage(
+            contents: nil,
+            scale: 1,
+            unrotatedPixelSize: .zero,
+            orientation: .up,
+            isTemplate: false
+        )
+        while let field = try decoder.nextField() {
+            switch field.tag {
+            case 1:
+                image.contents = try .color(decoder.messageField(field))
+            case 2:
+                image.contents = try .cgImage((decoder.messageField(field) as CodableCGImage).base)
+            case 3:
+                image.contents = try .vectorLayer(decoder.messageField(field))
+            case 4:
+                let key: NamedImage.Key = try decoder.messageField(field)
+                let info = try decoder.namedImages.decode(key)
+                image.contents = info.contents
+                image.scale = info.scale
+                image.unrotatedPixelSize = info.unrotatedPixelSize
+                image.orientation = info.orientation
+            case 5:
+                image.scale = try decoder.cgFloatField(field)
+            case 6:
+                image.unrotatedPixelSize = try decoder.messageField(field)
+            case 7:
+                image.orientation = try decoder.enumField(field) ?? .up
+            case 8:
+                image.maskColor = try decoder.messageField(field)
+            case 9:
+                image.resizingInfo = try decoder.messageField(field)
+            case 10:
+                image.isAntialiased = try decoder.boolField(field)
+            case 11:
+                image.interpolation = try decoder.enumField(field) ?? .low
+            case 12:
+                image.allowedDynamicRange = try decoder.enumField(field)
+            default:
+                try decoder.skipField(field)
+            }
+        }
+        self = image
     }
 }
 

@@ -53,6 +53,10 @@ struct ProtobufEncoderTests {
         #expect((try FloatPointMessage(float: 65536.0 + 1).pbHexString) == "0d80008047")
         #expect((try FloatPointMessage(double: 65536.0 + 1).pbHexString) == "11000000001000f040")
         #expect((try FloatPointMessage(cgFloat: 65536.0 + 1).pbHexString) == "19000000001000f040")
+
+        #expect((try FloatPointMessage(cgFloat: -(65536.0 - 1)).pbHexString) == "1d00ff7fc7")
+        #expect((try FloatPointMessage(cgFloat: -65536.0).pbHexString) == "19000000000000f0c0")
+        #expect((try FloatPointMessage(cgFloat: -(65536.0 + 1)).pbHexString) == "19000000001000f0c0")
     }
     
     @Test
