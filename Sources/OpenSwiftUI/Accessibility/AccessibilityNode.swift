@@ -484,6 +484,18 @@ class AccessibilityNode: AccessibilityNodeBase {
         _openSwiftUIUnimplementedFailure()
     }
 
+    @objc dynamic func accessibilityFrame() -> CGRect {
+        // TODO: Convert the node's content frame to screen coordinates.
+        _openSwiftUIUnimplementedWarning()
+        return .zero
+    }
+
+    @objc dynamic func accessibilityActivationPoint() -> CGPoint {
+        // TODO: Resolve the node's activation point in screen coordinates.
+        _openSwiftUIUnimplementedWarning()
+        return .zero
+    }
+
     @objc func accessibilityFrameForRange(_ range: NSRange) -> CGRect {
         // TODO: Resolve text bounds and convert them to screen coordinates.
         _openSwiftUIUnimplementedFailure()
