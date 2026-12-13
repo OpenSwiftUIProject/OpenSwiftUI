@@ -441,6 +441,16 @@ extension ProtobufDecoder {
         return value
     }
 
+    /// Decodes an attached protobuf message.
+    package mutating func decodeAttachedMessage<Message: ProtobufMessage>() throws -> Message {
+        let userInfo = self.userInfo
+        return try decodeAttachedValue(as: Message.self) { data in
+            var subDecoder = ProtobufDecoder(data)
+            subDecoder.userInfo = userInfo
+            return try Message(from: &subDecoder)
+        }
+    }
+
     /// Decodes a string value field from the data.
     ///
     /// - Parameter field: The field to decode.

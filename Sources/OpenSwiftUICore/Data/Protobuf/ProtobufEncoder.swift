@@ -448,6 +448,27 @@ extension ProtobufEncoder {
         uintField(1, UInt(index), defaultValue: nil)
     }
 
+    /// Encodes an attached protobuf message deduplicated by a hashable key.
+    package mutating func encodeAttachedMessage<Key: Hashable, Message: ProtobufMessage>(
+        _ message: Message,
+        for key: Key
+    ) throws {
+        let userInfo = self.userInfo
+        try encodeAttachedValue(key: key) {
+            try ProtobufEncoder.encoding { subEncoder in
+                subEncoder.userInfo = userInfo
+                try message.encode(to: &subEncoder)
+            }
+        }
+    }
+
+    /// Encodes an attached hashable protobuf message deduplicated by itself.
+    package mutating func encodeAttachedMessage<Message: Hashable & ProtobufMessage>(
+        _ message: Message
+    ) throws {
+        try encodeAttachedMessage(message, for: message)
+    }
+
     /// Encodes a string field.
     ///
     /// - Parameters:

@@ -22,7 +22,21 @@ typedef CF_OPTIONS(uint32_t, CTFontDescriptorOptions) {
     kCTFontDescriptorOptionPreferAppleSystemFont = kCTFontOptionsPreferSystemFont
 };
 
-CTFontDescriptorRef CTFontDescriptorCreateWithAttributesAndOptions(CFDictionaryRef attributes, CTFontDescriptorOptions);
+extern const CFStringRef kCTFontSizeCategoryAttribute;
+extern const CFStringRef kCTFontTextStylePlatformAttribute;
+extern const CFStringRef kCTFontTextStyleTraitsAttribute;
+extern const CFStringRef kCTFontReferenceURLAttribute;
+extern const CFStringRef kCTFontCodableVariationAttribute;
+extern const CFStringRef kCTFontUnscaledTrackingAttribute;
+extern const CFStringRef kCTFontFallbackOptionAttribute;
+extern const CFStringRef kCTFontLineSpacingOverrideAttribute;
+
+CTFontDescriptorRef CTFontDescriptorCreateWithAttributesAndOptions(CFDictionaryRef attributes, CTFontDescriptorOptions options);
+CFStringRef _Nullable CTFontGetTextStyle(CTFontRef font);
+bool CTFontDescriptorIsAppleFont(CTFontDescriptorRef descriptor);
+CTFontDescriptorOptions CTFontDescriptorGetOptions(CTFontDescriptorRef descriptor);
+uint32_t CTFontDescriptorGetDefaultTextStylePlatform(void);
+CFStringRef CTFontDescriptorGetContentSizeCategoryFromIndex(CFIndex index);
 
 CF_IMPLICIT_BRIDGING_DISABLED
 
