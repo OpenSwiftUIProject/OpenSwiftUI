@@ -11,8 +11,12 @@ import OpenAttributeGraphShims
 @_spi(ForOpenSwiftUIOnly)
 import OpenSwiftUICore
 
+final class AppKitWindow: NSWindow {
+    var barConfigurations: [ToolbarPlacement.Role: ToolbarAppearanceConfiguration] = [:]
+}
+
 // FIXME
-final class WindowController<Content>: NSWindowController where Content: View {
+final class WindowController<Content>: NSWindowController, NSWindowDelegate where Content: View {
     init(_ hostingVC: NSHostingController<Content>, item: SceneList.Item) {
         self.hostingVC = hostingVC
         self.item = item
@@ -36,7 +40,23 @@ final class WindowController<Content>: NSWindowController where Content: View {
     let barAppearanceBridge = BarAppearanceBridge()
 
     override func loadWindow() {
-        window = NSWindow(contentViewController: hostingVC)
+        let window = AppKitWindow(contentViewController: hostingVC)
+        window.delegate = self
+        self.window = window
+    }
+
+    func window(
+        _ window: NSWindow,
+        willUseFullScreenPresentationOptions options: NSApplication.PresentationOptions
+    ) -> NSApplication.PresentationOptions {
+        guard let window = window as? AppKitWindow,
+              let configuration = window.barConfigurations[.windowToolbar] else {
+            return options
+        }
+        if configuration.fullScreenVisibility.role == .onHover {
+            return options.union(.autoHideToolbar)
+        }
+        return options.subtracting(.autoHideToolbar)
     }
 
     override func windowDidLoad() {
@@ -80,13 +100,14 @@ extension WindowController: NSHostingViewDelegate {
             barAppearanceBridge.addPreferences(to: hostingView.viewGraph)
             barAppearanceBridge.platformStorage.defaultWindowTitleVisibility = window.titleVisibility == .hidden ? .hidden : .visible
             barAppearanceBridge.platformStorage.windowTitleBarIsTransparentByDefault = window.titlebarAppearsTransparent
+            barAppearanceBridge.updateAllowedBars([.windowToolbar, .windowToolbarItems], viewGraph: hostingView.viewGraph)
+            barAppearanceBridge.didMoveToWindow(updateContext: .init(target: hostingView))
         }
         // TODO: Configure the remaining window bridges.
     }
 
     func hostingView<V>(_ hostingView: NSHostingView<V>, willUpdate environment: inout EnvironmentValues) where V: View {
         barAppearanceBridge.update(environment: &environment)
-        // TODO: Apply bar configurations with the current window context.
     }
 
     func hostingView<V>(_ hostingView: NSHostingView<V>, didUpdate environment: EnvironmentValues) where V: View {
@@ -99,9 +120,10 @@ extension WindowController: NSHostingViewDelegate {
     }
 
     private func updateBarAppearanceBridge<V>(preferences: PreferenceValues, host: NSHostingView<V>) where V: View {
+        barAppearanceBridge.updateAllowedBars([.windowToolbar, .windowToolbarItems], viewGraph: host.viewGraph)
         let updates = barAppearanceBridge.preferencesDidChange(
             preferences,
-            updateContext: .init(target: hostingVC.view)
+            updateContext: .init(target: host)
         )
         if updates.rawValue & 0x1 != 0 {
             host.invalidateProperties(.environment)

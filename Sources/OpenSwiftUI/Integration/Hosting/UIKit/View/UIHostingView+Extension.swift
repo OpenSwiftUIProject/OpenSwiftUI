@@ -189,6 +189,10 @@ extension _UIHostingView: ViewRendererHost {
         focusBridge.preferencesDidChange(preferences)
         if let viewController {
             viewController.toolbarBridge.preferencesDidChange(preferences, navigationItem: viewController.navigationItem)
+            viewController.barAppearanceBridge.preferencesDidChange(
+                preferences,
+                updateContext: viewController.barAppearanceContext
+            )
         }
         delegate?.hostingView(self, didChangePreferences: preferences)
         // TODO: Notify the remaining UIKit bridges.
@@ -293,6 +297,10 @@ extension _UIHostingView: ViewRendererHost {
         environment.feedbackCache = feedbackCache
         #endif
         focusBridge.updateEnvironment(&environment)
+        if let bridge = viewController?.barAppearanceBridge {
+            bridge.updateAllowedBars(environment.managedBarAppearances, viewGraph: viewGraph)
+            bridge.update(environment: &environment)
+        }
         delegate?.hostingView(self, didUpdate: environment)
         base.endUpdateEnvironment(environment)
     }
