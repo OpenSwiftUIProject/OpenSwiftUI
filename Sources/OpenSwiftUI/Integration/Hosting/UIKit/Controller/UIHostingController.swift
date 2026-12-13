@@ -1,4 +1,6 @@
 #if os(iOS) || os(visionOS)
+@_spi(ForOpenSwiftUIOnly)
+import OpenSwiftUICore
 
 @available(macOS, unavailable)
 @available(watchOS, unavailable)
@@ -12,6 +14,8 @@ open class UIHostingController<Content>: UIViewController where Content : View {
     #endif
 
     var navigationBridge: NavigationBridge_PhoneTV<Content>?
+
+    let toolbarBridge = UIKitToolbarBridge()
 
     override open dynamic var keyCommands: [UIKeyCommand]? {
         // TODO
@@ -38,8 +42,7 @@ open class UIHostingController<Content>: UIViewController where Content : View {
     
     func _commonInit() {
         host.viewController = self
-        // toolbar
-        // toolbar.addPreferences(to: ViewGraph)
+        host.viewGraph.addPreference(ToolbarKey.self)
         // ...
         // IsAppleInternalBuild
     }
