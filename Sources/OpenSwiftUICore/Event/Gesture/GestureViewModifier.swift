@@ -183,11 +183,11 @@ extension AnyGestureResponder {
         let currentSubgraph = Subgraph.current!
         let needGestureGraph = inputs.options.contains(.gestureGraph)
         childSubgraph = Subgraph(graph: (needGestureGraph ? currentSubgraph : viewSubgraph).graph)
-        viewSubgraph.addChild(childSubgraph!, tag: 1)
+        viewSubgraph.addSecondaryChild(childSubgraph!)
         currentSubgraph.addChild(childSubgraph!)
         if needGestureGraph {
             childViewSubgraph = Subgraph(graph: viewSubgraph.graph)
-            childSubgraph!.addChild(childViewSubgraph!, tag: 1)
+            childSubgraph!.addSecondaryChild(childViewSubgraph!)
         }
         childSubgraph!.apply {
             let subgraph = (childViewSubgraph ?? childSubgraph)!

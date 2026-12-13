@@ -231,7 +231,7 @@ private struct PlaceholderInfo: StatefulRule, ObservedAttribute, AsyncAttribute 
         parentSubgraph.addChild(child)
         let shouldParentToPlaceholder = inputs.base[ViewListShouldParentToPlaceholderSubgraph.self]
         if parentSubgraph !== contentSubgraph, shouldParentToPlaceholder {
-            contentSubgraph.addChild(child, tag: 1)
+            contentSubgraph.addSecondaryChild(child)
         }
         child.apply {
             // TODO: GraphReuseOptions on v7
