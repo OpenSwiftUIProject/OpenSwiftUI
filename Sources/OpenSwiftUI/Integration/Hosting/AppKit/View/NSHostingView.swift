@@ -128,6 +128,8 @@ open class NSHostingView<Content>: NSView, NSUserInterfaceValidations, XcodeView
     // TODO: Forward changes to AccessibilityViewGraph when that feature is available.
     var currentAccessibilityFocusStore = AccessibilityFocusStore()
 
+    private var isPresentingMenuFromKeyboard = false
+
     private var interpretingKeyEvent = false
 
     private var handledKeyEvent = false
@@ -674,6 +676,45 @@ open class NSHostingView<Content>: NSView, NSUserInterfaceValidations, XcodeView
             return _forwardingTarget
         }
         return super.forwardingTarget(for: selector)
+    }
+
+    open override func showContextMenuForSelection(_ sender: Any?) {
+        isPresentingMenuFromKeyboard = true
+        defer { isPresentingMenuFromKeyboard = false }
+        super.showContextMenuForSelection(sender)
+    }
+
+    open override func menu(for event: NSEvent) -> NSMenu? {
+        guard let responderNode else {
+            return nil
+        }
+        var globalLocation = event.locationInWindow
+        if _SemanticFeature_v3.isEnabled {
+            globalLocation.y = (window?.frame.height ?? 0) - globalLocation.y
+        }
+        let contextMenuEvent = ContextMenuEvent(
+            timestamp: Time(seconds: event.timestamp),
+            binding: nil,
+            location: .zero,
+            globalLocation: globalLocation
+        )
+        guard let bound = responderNode.bindEvent(contextMenuEvent) else {
+            return nil
+        }
+        for node in bound.sequence {
+            guard let responder = node as? ContextMenuResponder else {
+                continue
+            }
+            if isPresentingMenuFromKeyboard, responder.keyboardPresentationDisabled {
+                return nil
+            }
+            if let menu = responder.makePlatformContextMenu() {
+                responder.delegate.menuResponder = responder
+                menu.delegate = responder.delegate
+                return menu
+            }
+        }
+        return nil
     }
 
     private func sendKeyEvent(_ event: NSEvent, phase: EventPhase) -> Bool {

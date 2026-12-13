@@ -130,6 +130,8 @@ open class _UIHostingView<Content>: UIView, XcodeViewDebugDataProvider where Con
     let feedbackCache: UIKitSensoryFeedbackCache<Content> = .init()
     #endif
 
+    var contextMenuBridge: ContextMenuBridge<Content> = .init()
+
     // TODO
 
     weak var delegate: UIHostingViewDelegate?
@@ -210,10 +212,12 @@ open class _UIHostingView<Content>: UIView, XcodeViewDebugDataProvider where Con
         #endif
         focusBridge._host = self
         editMenuBridge.host = self
+        contextMenuBridge.host = self
         viewGraph.addPreference(FocusedValueList.Key.self)
         viewGraph.addPreference(FocusStoreList.Key.self)
         viewGraph.addPreference(AccessibilityFocusStoreList.Key.self)
         editMenuBridge.addPreferences(to: viewGraph)
+        contextMenuBridge.addPreferences(to: viewGraph)
         // TODO
         eventBindingManager.host = self
         eventBindingManager.delegate = eventBridge
@@ -281,6 +285,7 @@ open class _UIHostingView<Content>: UIView, XcodeViewDebugDataProvider where Con
         }
         if window == nil {
             editMenuBridge.hostRemovedFromWindow()
+            contextMenuBridge.hostRemovedFromWindow()
         }
         // TODO
         base.didMoveToWindow()

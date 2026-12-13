@@ -129,6 +129,39 @@ open class UIHostingController<Content>: UIViewController where Content : View {
         _openSwiftUIUnimplementedWarning()
     }
 
+    func idealSizeDidChange(from oldSize: CGSize, to newSize: CGSize) {
+        let layoutDirection: LayoutDirection = view.effectiveUserInterfaceLayoutDirection == .leftToRight
+            ? .leftToRight
+            : .rightToLeft
+        let pixelLength = host.viewGraph.environment.pixelLength
+        let safeAreaInsets = view.safeAreaInsets
+        let edgeInsets = EdgeInsets(
+            top: safeAreaInsets.top,
+            leading: layoutDirection == .rightToLeft ? safeAreaInsets.right : safeAreaInsets.left,
+            bottom: safeAreaInsets.bottom,
+            trailing: layoutDirection == .rightToLeft ? safeAreaInsets.left : safeAreaInsets.right
+        )
+        var size = newSize.inset(by: edgeInsets)
+        size.width.round(.up, toMultipleOf: pixelLength)
+        size.height.round(.up, toMultipleOf: pixelLength)
+        precondition(!sizingOptions.isEmpty, "Must have set sizing options to observe ideal size.")
+        guard size != oldSize else {
+            return
+        }
+        if sizingOptions.contains(.preferredContentSize) {
+            if host.renderingPhase == .rendering {
+                onNextMainRunLoop {
+                    self.preferredContentSize = size
+                }
+            } else {
+                preferredContentSize = size
+            }
+        }
+        if sizingOptions.contains(.intrinsicContentSize) {
+            host.invalidateIntrinsicContentSize()
+        }
+    }
+
     func _viewSafeAreaDidChange() {
         _openSwiftUIUnimplementedWarning()
     }
