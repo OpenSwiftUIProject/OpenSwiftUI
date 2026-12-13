@@ -7,7 +7,7 @@
       "location" : "https://github.com/OpenSwiftUIProject/DarwinPrivateFrameworks.git",
       "state" : {
         "branch" : "main",
-        "revision" : "bf83ece2e0f0c356a3fd6a6054a081c19d203a70"
+        "revision" : "4a3b571626a0e937e14df868cd029ada3b70bb1e"
       }
     },
     {
@@ -43,7 +43,7 @@
       "location" : "https://github.com/OpenSwiftUIProject/OpenRenderBox",
       "state" : {
         "branch" : "main",
-        "revision" : "1fdd73031e2a4dc985742d1117470f6c13b8002f"
+        "revision" : "905042eddc7c86d8f0a4c7a1a14c53e8e9e495f2"
       }
     },
     {
@@ -67,7 +67,7 @@
     {
       "identity" : "symbollocator",
       "kind" : "remoteSourceControl",
-      "location" : "https://github.com/OpenSwiftUIProject/SymbolLocator",
+      "location" : "https://github.com/OpenSwiftUIProject/SymbolLocator.git",
       "state" : {
         "revision" : "546053c03f282df1a8270853da6692e1b078be09",
         "version" : "0.2.1"
