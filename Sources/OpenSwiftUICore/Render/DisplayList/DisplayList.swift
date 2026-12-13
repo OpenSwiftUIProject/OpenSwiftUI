@@ -36,7 +36,7 @@ package struct _DisplayList_Identity: Hashable, Codable, CustomStringConvertible
     package var description: String { "#\(value)" }
 }
 
-// MARK: - DisplayList [6.4.41] [WIP]
+// MARK: - DisplayList [6.4.41]
 
 package struct DisplayList: Equatable {
     package private(set) var items: [Item]
@@ -238,6 +238,199 @@ package struct DisplayList: Equatable {
 
 @available(*, unavailable)
 extension DisplayList: Sendable {}
+
+// MARK: - DisplayList + ProtobufEncodableMessage
+
+extension DisplayList: ProtobufEncodableMessage {
+    package func encode(to encoder: inout ProtobufEncoder) throws {
+        for item in items {
+            try encoder.messageField(1, item)
+        }
+    }
+}
+
+// MARK: - DisplayList.Item + ProtobufEncodableMessage
+
+extension DisplayList.Item: ProtobufEncodableMessage {
+    package func encode(to encoder: inout ProtobufEncoder) throws {
+        switch value {
+        case .empty:
+            break
+        case let .content(content):
+            try encoder.messageField(1) { encoder in
+                try encoder.messageField(1, content.value)
+                encoder.uintField(2, UInt(content.seed.value))
+            }
+        case let .effect(effect, list):
+            try encoder.messageField(2) { encoder in
+                if case .identity = effect {} else {
+                    try encoder.messageField(1, effect)
+                }
+                try encoder.messageField(2, list)
+            }
+        case let .states(states):
+            try encoder.messageField(5) { encoder in
+                for (hash, list) in states {
+                    try encoder.messageField(1) { encoder in
+                        try encoder.messageField(1, hash)
+                        try encoder.messageField(2, list)
+                    }
+                }
+            }
+        }
+        try encoder.messageField(3, frame)
+        encoder.uintField(4, UInt(identity.value))
+    }
+}
+
+// MARK: - DisplayList.Content.Value + ProtobufEncodableMessage
+
+extension DisplayList.Content.Value: ProtobufEncodableMessage {
+    package func encode(to encoder: inout ProtobufEncoder) throws {
+        switch self {
+        case let .backdrop(effect):
+            try encoder.messageField(11, effect)
+        case let .color(color):
+            try encoder.messageField(1, color)
+        case let .chameleonColor(fallback, filters):
+            try encoder.messageField(12) { encoder in
+                try encoder.messageField(1, fallback, defaultValue: .black)
+                for filter in filters {
+                    try encoder.messageField(2, filter)
+                }
+            }
+        case let .image(image):
+            try encoder.messageField(2, image)
+        case let .shape(path, paint, style):
+            try encoder.messageField(3) { encoder in
+                try encoder.messageField(1, path)
+                try encoder.messageField(2, CodableResolvedPaint(paint))
+                try encoder.messageField(3, style, defaultValue: .init())
+            }
+        case let .shadow(path, style):
+            try encoder.messageField(5) { encoder in
+                try encoder.messageField(1, path)
+                try encoder.messageField(2, style)
+            }
+        case let .platformView(factory):
+            try encoder.messageField(9, CodableViewFactory(factory: factory))
+        case let .platformLayer(factory):
+            try encoder.messageField(10, CodableViewFactory(factory: factory))
+        case let .text(view, size):
+            try encoder.messageField(4) { encoder in
+                try encoder.messageField(1, CodableResolvedStyledText(base: view.text))
+                try encoder.messageField(2, size)
+            }
+        case let .flattened(list, origin, options):
+            try encoder.messageField(6) { encoder in
+                try encoder.messageField(1, list)
+                try encoder.messageField(2, origin, defaultValue: .zero)
+                try encoder.messageField(3, options, defaultValue: .init())
+            }
+        case let .drawing(contents, origin, options):
+            try encoder.messageField(13) { encoder in
+                try encoder.messageField(1, CodableRBDisplayListContents(contents))
+                try encoder.messageField(2, origin, defaultValue: .zero)
+                try encoder.messageField(3, options, defaultValue: .init())
+            }
+        case let .view(factory):
+            try encoder.messageField(7, CodableViewFactory(factory: factory))
+        case let .placeholder(identity):
+            encoder.messageField(8) { encoder in
+                encoder.uintField(1, UInt(identity.value))
+            }
+        }
+    }
+}
+
+// MARK: - DisplayList.Effect + ProtobufEncodableMessage
+
+extension DisplayList.Effect: ProtobufEncodableMessage {
+    package func encode(to encoder: inout ProtobufEncoder) throws {
+        switch self {
+        case .identity, .interpolatorRoot, .interpolatorLayer:
+            break
+        case .geometryGroup:
+            encoder.emptyField(1)
+        case .compositingGroup:
+            encoder.emptyField(2)
+        case let .opacity(opacity):
+            encoder.floatField(3, opacity, defaultValue: nil)
+        case let .blendMode(blendMode):
+            try encoder.messageField(4) { encoder in
+                guard case let .blendMode(mode) = blendMode else {
+                    throw ProtobufEncoder.EncodingError.failed
+                }
+                encoder.uintField(1, UInt(mode.rawValue), defaultValue: nil)
+            }
+        case let .clip(path, style, options):
+            try encoder.messageField(5) { encoder in
+                try encoder.messageField(1, path)
+                try encoder.messageField(2, style, defaultValue: FillStyle())
+                encoder.uintField(3, UInt(options.rawValue))
+            }
+        case let .mask(list, options):
+            try encoder.messageField(6) { encoder in
+                try encoder.messageField(1, list)
+                encoder.uintField(2, UInt(options.rawValue))
+            }
+        case let .transform(transform):
+            switch transform {
+            case let .affine(transform):
+                try encoder.messageField(7, transform)
+            case let .projection(transform):
+                try encoder.messageField(8, transform)
+            case let .rotation(rotation):
+                try encoder.messageField(21, rotation)
+            case let .rotation3D(rotation):
+                try encoder.messageField(22, rotation)
+            }
+        case let .filter(filter):
+            try encoder.messageField(9, filter)
+        case let .properties(properties):
+            encoder.uintField(10, UInt(properties.rawValue), defaultValue: nil)
+        case let .animation(animation):
+            try encoder.messageField(11) { encoder in
+                try animation.encodeAnimation(to: &encoder)
+            }
+        case let .view(factory):
+            try encoder.messageField(12, CodableViewFactory(factory: factory))
+        case let .platformGroup(factory):
+            try encoder.messageField(13, CodableViewFactory(factory: factory))
+        case let .accessibility(attachments):
+            try encoder.messageField(14) { encoder in
+                for attachment in attachments {
+                    try encoder.messageField(1, attachment)
+                }
+            }
+        case let .backdropGroup(isEnabled):
+            encoder.boolField(15, isEnabled, defaultValue: nil)
+        case let .contentTransition(state):
+            try encoder.messageField(16, state)
+        case let .platform(effect):
+            try encoder.messageField(17, effect)
+        case .archive:
+            throw ProtobufEncoder.EncodingError.failed
+        case let .state(hash):
+            try encoder.messageField(19, hash)
+        case let .interpolatorAnimation(animation):
+            try encoder.messageField(20, animation)
+        }
+    }
+}
+
+// MARK: - DisplayList.InterpolatorAnimation + ProtobufEncodableMessage
+
+extension DisplayList.InterpolatorAnimation: ProtobufEncodableMessage {
+    package func encode(to encoder: inout ProtobufEncoder) throws {
+        if let animation {
+            try encoder.messageField(1, CodableAnimation(base: animation))
+        }
+        if let value {
+            try encoder.messageField(2, value)
+        }
+    }
+}
 
 @available(*, unavailable)
 extension DisplayList.Version: Sendable {}

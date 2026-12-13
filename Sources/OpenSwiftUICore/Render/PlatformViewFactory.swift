@@ -335,6 +335,10 @@ extension EmptyViewFactory: DisplayList.ViewFactory {
 struct CodableViewFactory: ProtobufMessage {
     var factory: any AnyViewFactory
 
+    init(factory: any AnyViewFactory) {
+        self.factory = factory
+    }
+
     private enum Error: Swift.Error {
         case missingView(String)
         case invalidView

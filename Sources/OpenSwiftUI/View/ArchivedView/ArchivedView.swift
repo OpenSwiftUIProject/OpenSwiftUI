@@ -173,9 +173,7 @@ public struct _ArchivedViewStates: RandomAccessCollection {
 
         func encode(to encoder: inout ProtobufEncoder) throws {
             try encoder.messageField(Tag.size.rawValue, size)
-            // TODO: DisplayList protobuf coding
-            // SwiftUI encodes `list` under `Tag.list`.
-            _openSwiftUIUnimplementedWarning()
+            try encoder.messageField(Tag.list.rawValue, list)
         }
     }
 
