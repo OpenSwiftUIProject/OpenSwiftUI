@@ -3,7 +3,7 @@
 //  OpenSwiftUICore
 //
 //  Audited for 6.5.4
-//  Status: Blocked by ArchiveWriter and ArchiveReader
+//  Status: Complete
 //  ID: A22400328CE0BC6A2F3B629E2D1C2A0E (SwiftUICore)
 
 package import Foundation
@@ -217,13 +217,45 @@ package struct CodableRBDisplayListContents: ProtobufMessage {
     }
 
     package func encode(to encoder: inout ProtobufEncoder) throws {
-        // TODO: ArchiveWriter
-        _openSwiftUIUnimplementedFailure()
+        #if canImport(Darwin)
+        guard let writer = encoder.archiveWriter else {
+            throw ProtobufEncoder.EncodingError.failed
+        }
+        let delegate = RBDisplayListEncoderDelegate(encoder)
+        let data = try base.encodedData(for: delegate)
+        let index = try writer.addAttachment(data: data)
+        encoder.uintField(1, UInt(index))
+        #else
+        _openSwiftUIPlatformUnimplementedFailure()
+        #endif
     }
 
     package init(from decoder: inout ProtobufDecoder) throws {
-        // TODO: ArchiveReader
-        _openSwiftUIUnimplementedFailure()
+        #if canImport(Darwin)
+        var index = 0
+        while let field = try decoder.nextField() {
+            switch field.tag {
+            case 1:
+                index = Int(try decoder.uintField(field))
+            default:
+                try decoder.skipField(field)
+            }
+        }
+        guard let reader = decoder.archiveReader, index < reader.count else {
+            throw ProtobufDecoder.DecodingError.failed
+        }
+        let data = reader[index]
+        let delegate = RBDisplayListDecoderDelegate(decoder)
+        guard let contents = try ORBDisplayList.decodedObject(
+            with: data,
+            delegate: delegate
+        ) as? any ORBDisplayListContents else {
+            throw ProtobufDecoder.DecodingError.failed
+        }
+        base = contents
+        #else
+        _openSwiftUIPlatformUnimplementedFailure()
+        #endif
     }
 }
 

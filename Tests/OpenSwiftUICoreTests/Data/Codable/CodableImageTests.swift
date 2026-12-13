@@ -260,5 +260,124 @@ struct CodableImageTests {
             _ = try CodableCGFont(from: &emptyDecoder)
         }
     }
+
+    // MARK: - CodableRBDisplayListContents
+
+    @Test
+    func codableRBDisplayListContentsRequiresArchiveWriterAndReader() {
+        let list = ORBDisplayList()
+        #expect(throws: ProtobufEncoder.EncodingError.self) {
+            _ = try ProtobufEncoder.encoding(CodableRBDisplayListContents(list))
+        }
+
+        var decoderWithoutReader = ProtobufDecoder(Data())
+        #expect(throws: ProtobufDecoder.DecodingError.self) {
+            _ = try CodableRBDisplayListContents(from: &decoderWithoutReader)
+        }
+    }
+
+    @Test
+    func codableRBDisplayListContentsDeduplicationAndOutOfBounds() throws {
+        func makeSolidContents(color: ORBColor, width: CGFloat) -> any ORBDisplayListContents {
+            let list = ORBDisplayList()
+            list.contentRect = CGRect(x: 0, y: 0, width: width, height: 2)
+            let fill = ORBFill()
+            fill.setColor(color)
+            let shape = ORBShape()
+            shape.setRect(CGRect(x: 0, y: 0, width: width, height: 2))
+            list.drawShape(shape, fill: fill, alpha: 1, blendMode: 0)
+            return list.moveContents()
+        }
+
+        let firstContents = makeSolidContents(color: .white, width: 4)
+        let secondContents = makeSolidContents(color: .black, width: 6)
+        let writer = DataArchiveWriter()
+
+        // First attachment index is 0, omitted as default value.
+        let encodedFirst = try ProtobufEncoder.encoding { encoder in
+            encoder.userInfo[ArchiveWriter.writerKey] = writer
+            try CodableRBDisplayListContents(firstContents).encode(to: &encoder)
+        }
+        #expect(encodedFirst.isEmpty)
+
+        // Encoding the same contents again deduplicates to index 0.
+        let encodedFirstAgain = try ProtobufEncoder.encoding { encoder in
+            encoder.userInfo[ArchiveWriter.writerKey] = writer
+            try CodableRBDisplayListContents(firstContents).encode(to: &encoder)
+        }
+        #expect(encodedFirstAgain.isEmpty)
+
+        // Distinct contents gets attachment index 1.
+        let encodedSecond = try ProtobufEncoder.encoding { encoder in
+            encoder.userInfo[ArchiveWriter.writerKey] = writer
+            try CodableRBDisplayListContents(secondContents).encode(to: &encoder)
+        }
+        #expect(!encodedSecond.isEmpty)
+
+        let archiveData = try writer.finalizeData()
+        let reader = try DataArchiveReader(data: archiveData)
+        let cache = ArchiveReader.Cache([:])
+
+        var firstDecoder = ProtobufDecoder(encodedFirst)
+        firstDecoder.userInfo[ArchiveReader.readerKey] = reader
+        firstDecoder.userInfo[ArchiveReader.cacheKey] = cache
+        let decodedFirst = try CodableRBDisplayListContents(from: &firstDecoder)
+        #expect(decodedFirst.base.isEmpty() == false)
+        #expect(decodedFirst.base.boundingRect == CGRect(x: 0, y: 0, width: 4, height: 2))
+
+        var secondDecoder = ProtobufDecoder(encodedSecond)
+        secondDecoder.userInfo[ArchiveReader.readerKey] = reader
+        secondDecoder.userInfo[ArchiveReader.cacheKey] = cache
+        let decodedSecond = try CodableRBDisplayListContents(from: &secondDecoder)
+        #expect(decodedSecond.base.isEmpty() == false)
+        #expect(decodedSecond.base.boundingRect == CGRect(x: 0, y: 0, width: 6, height: 2))
+
+        // Out-of-bounds attachment index throws DecodingError.failed.
+        let outOfBoundsPayload = ProtobufEncoder.encoding { encoder in
+            encoder.uintField(1, 99)
+        }
+        var oobDecoder = ProtobufDecoder(outOfBoundsPayload)
+        oobDecoder.userInfo[ArchiveReader.readerKey] = reader
+        #expect(throws: ProtobufDecoder.DecodingError.self) {
+            _ = try CodableRBDisplayListContents(from: &oobDecoder)
+        }
+    }
+
+    @Test
+    func codableRBDisplayListContentsImageRoundTripWithArchive() throws {
+        let cgImage = try Self.makeTestCGImage(width: 4, height: 2)
+        let list = ORBDisplayList()
+        list.contentRect = CGRect(x: 0, y: 0, width: 4, height: 2)
+        let fill = ORBFill()
+        fill.setImage(
+            ORBImage(cgImage),
+            transform: .identity,
+            interpolation: .linear,
+            tint: .white,
+            flags: 0
+        )
+        let shape = ORBShape()
+        shape.setRect(CGRect(x: 0, y: 0, width: 4, height: 2))
+        list.drawShape(shape, fill: fill, alpha: 1, blendMode: 0)
+        let contents = list.moveContents()
+
+        let writer = DataArchiveWriter()
+        let encodedWithImage = try ProtobufEncoder.encoding { encoder in
+            encoder.userInfo[ArchiveWriter.writerKey] = writer
+            try CodableRBDisplayListContents(contents).encode(to: &encoder)
+        }
+        #expect(!encodedWithImage.isEmpty)
+
+        let archiveData = try writer.finalizeData()
+        let reader = try DataArchiveReader(data: archiveData)
+        let cache = ArchiveReader.Cache([:])
+
+        var imageDecoder = ProtobufDecoder(encodedWithImage)
+        imageDecoder.userInfo[ArchiveReader.readerKey] = reader
+        imageDecoder.userInfo[ArchiveReader.cacheKey] = cache
+        let decodedWithImage = try CodableRBDisplayListContents(from: &imageDecoder)
+        #expect(decodedWithImage.base.isEmpty() == false)
+        #expect(decodedWithImage.base.boundingRect == CGRect(x: 0, y: 0, width: 4, height: 2))
+    }
 }
 #endif
