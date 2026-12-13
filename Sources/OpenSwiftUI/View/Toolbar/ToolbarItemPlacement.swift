@@ -449,3 +449,172 @@ extension _GraphInputs {
 }
 #endif
 
+// MARK: - View + navigationBarItems
+
+extension View {
+    /// Sets the navigation bar items for this view.
+    ///
+    /// Use `navigationBarItems(leading:trailing:)` to add navigation bar items
+    /// to the leading and trailing edges of the navigation bar for this view.
+    ///
+    /// This modifier only takes effect when this view is inside of and visible
+    /// within a ``NavigationView``.
+    ///
+    /// On iOS 14 and later, the leading item supplements a visible back button,
+    /// instead of replacing it, by default. To hide the back button, use
+    /// ``View/navigationBarBackButtonHidden(_:)``.
+    ///
+    /// The example below adds buttons to the leading and trailing edges of
+    /// the button area of the navigation view:
+    ///
+    ///     struct FlavorView: View {
+    ///         var body: some View {
+    ///             NavigationView {
+    ///                 List {
+    ///                     Text("Chocolate")
+    ///                     Text("Vanilla")
+    ///                     Text("Strawberry")
+    ///                 }
+    ///                 .navigationBarTitle(Text("Today‘s Flavors"))
+    ///                 .navigationBarItems(leading:
+    ///                     HStack {
+    ///                         Button("Hours") {
+    ///                             print("Hours tapped!")
+    ///                         }
+    ///                     }, trailing:
+    ///                     HStack {
+    ///                         Button("Favorites") {
+    ///                             print("Favorites tapped!")
+    ///                         }
+    ///
+    ///                         Button("Specials") {
+    ///                             print("Specials tapped!")
+    ///                         }
+    ///                     }
+    ///                 )
+    ///             }
+    ///         }
+    ///     }
+    ///
+    /// - Parameters:
+    ///   - leading: A view that appears on the leading edge of the title.
+    ///   - trailing: A view that appears on the trailing edge of the title.
+    @available(OpenSwiftUI_v1_0, *)
+    @available(iOS, deprecated: 100000.0, message: "Use toolbar(_:) with navigationBarLeading or navigationBarTrailing placement")
+    @available(tvOS, deprecated: 100000.0, message: "Use toolbar(_:) with navigationBarLeading or navigationBarTrailing placement")
+    @available(macOS, unavailable)
+    @available(watchOS, unavailable)
+    @available(visionOS, deprecated: 100000.0, message: "Use toolbar(_:) with navigationBarLeading or navigationBarTrailing placement")
+    nonisolated public func navigationBarItems<L, T>(leading: L, trailing: T) -> some View where L: View, T: View {
+        _UnaryViewAdaptor(
+            toolbar {
+                ToolbarItem(placement: ._navigationBarLeading, content: leading)
+                ToolbarItem(placement: ._navigationBarTrailing, content: trailing)
+            }
+        )
+    }
+
+    /// Sets the navigation bar items for this view.
+    ///
+    /// Use `navigationBarItems(leading:)` to add navigation bar items to the
+    /// leading edge of the navigation bar for this view.
+    ///
+    /// This modifier only takes effect when this view is inside of and visible
+    /// within a ``NavigationView``.
+    ///
+    /// On iOS 14 and later, the leading item supplements a visible back button,
+    /// instead of replacing it, by default. To hide the back button, use
+    /// ``View/navigationBarBackButtonHidden(_:)``.
+    ///
+    /// The example below adds buttons to the leading edge of the button area
+    /// of the navigation view:
+    ///
+    ///     struct FlavorView: View {
+    ///         var body: some View {
+    ///             NavigationView {
+    ///                 List {
+    ///                     Text("Chocolate")
+    ///                     Text("Vanilla")
+    ///                     Text("Strawberry")
+    ///                 }
+    ///                 .navigationBarTitle(Text("Today's Flavors"))
+    ///                 .navigationBarItems(leading:
+    ///                     HStack {
+    ///                         Button("Hours") {
+    ///                             print("Hours tapped!")
+    ///                         }
+    ///
+    ///                         Button("Help") {
+    ///                             print("Help tapped!")
+    ///                         }
+    ///                     }
+    ///                 )
+    ///             }
+    ///         }
+    ///     }
+    ///
+    /// - Parameter leading: A view that appears on the leading edge of the
+    ///   title.
+    @available(OpenSwiftUI_v1_0, *)
+    @available(iOS, deprecated: 100000.0, message: "Use toolbar(_:) with navigationBarLeading or navigationBarTrailing placement")
+    @available(tvOS, deprecated: 100000.0, message: "Use toolbar(_:) with navigationBarLeading or navigationBarTrailing placement")
+    @available(macOS, unavailable)
+    @available(watchOS, unavailable)
+    @available(visionOS, deprecated: 100000.0, message: "Use toolbar(_:) with navigationBarLeading or navigationBarTrailing placement")
+    nonisolated public func navigationBarItems<L>(leading: L) -> some View where L: View {
+        _UnaryViewAdaptor(
+            toolbar {
+                ToolbarItem(placement: ._navigationBarLeading, content: leading)
+            }
+        )
+    }
+
+    /// Configures the navigation bar items for this view.
+    ///
+    /// Use `navigationBarItems(trailing:)` to add navigation bar items to the
+    /// trailing edge of the navigation bar for this view. This modifier only
+    /// takes effect when this view is inside of and visible within a
+    /// ``NavigationView``.
+    ///
+    /// The example below adds buttons to the trailing edge of the button area
+    /// of the navigation view:
+    ///
+    ///     struct FlavorView: View {
+    ///         var body: some View {
+    ///             NavigationView {
+    ///                 List {
+    ///                     Text("Chocolate")
+    ///                     Text("Vanilla")
+    ///                     Text("Strawberry")
+    ///                 }
+    ///                 .navigationBarTitle(Text("Today‘s Flavors"))
+    ///                 .navigationBarItems(trailing:
+    ///                     HStack {
+    ///                         Button("Hours") {
+    ///                             print("Hours tapped!")
+    ///                         }
+    ///
+    ///                         Button("Help") {
+    ///                             print("Help tapped!")
+    ///                         }
+    ///                     }
+    ///                 )
+    ///             }
+    ///         }
+    ///     }
+    ///
+    /// - Parameter trailing: A view shown on the trailing edge of the title.
+    @available(OpenSwiftUI_v1_0, *)
+    @available(iOS, deprecated: 100000.0, message: "Use toolbar(_:) with navigationBarLeading or navigationBarTrailing placement")
+    @available(tvOS, deprecated: 100000.0, message: "Use toolbar(_:) with navigationBarLeading or navigationBarTrailing placement")
+    @available(macOS, unavailable)
+    @available(watchOS, unavailable)
+    @available(visionOS, deprecated: 100000.0, message: "Use toolbar(_:) with navigationBarLeading or navigationBarTrailing placement")
+    nonisolated public func navigationBarItems<T>(trailing: T) -> some View where T: View {
+        _UnaryViewAdaptor(
+            toolbar {
+                ToolbarItem(placement: ._navigationBarTrailing, content: trailing)
+            }
+        )
+    }
+}
