@@ -41,6 +41,10 @@ package struct ProtobufDecoder {
     
     /// User-defined information.
     package var userInfo: [CodingUserInfoKey : Any] = [:]
+
+    package var namedImages: NamedImage.Cache {
+        userInfo[ArchiveReader.namedImagesKey] as? NamedImage.Cache ?? NamedImage.sharedCache
+    }
     
     package var archiveReader: ArchiveReader? {
         userInfo[ArchiveReader.readerKey] as? ArchiveReader
