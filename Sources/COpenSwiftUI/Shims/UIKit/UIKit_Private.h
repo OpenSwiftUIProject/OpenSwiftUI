@@ -149,6 +149,10 @@ OPENSWIFTUI_ASSUME_NONNULL_BEGIN
 + (nullable UIImage *)_systemImageNamed:(NSString *)name variableValue:(double)value withConfiguration:(nullable UIImageConfiguration *)configuration OPENSWIFTUI_SWIFT_NAME(init(_systemName:variableValue:configuration:));
 @end
 
+@interface UIBezierPath (OpenSwiftUI_SPI)
++ (instancetype)_bezierPathWithArcRoundedRect_openswiftui_safe_wrapper:(CGRect)rect cornerRadius:(CGFloat)cornerRadius OPENSWIFTUI_SWIFT_NAME(init(_arcRoundedRect:cornerRadius:));
+@end
+
 @interface UITraitCollection (OpenSwiftUI_SPI)
 @property (nonatomic, readonly, nullable) NSObject *_environmentWrapper_openswiftui_safe_wrapper OPENSWIFTUI_SWIFT_NAME(_environmentWrapper);
 @end

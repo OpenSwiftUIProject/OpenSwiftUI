@@ -180,6 +180,22 @@ extension UIColor: ColorProvider {
     }
 }
 
+// MARK: - UIBezierPath Conversions
+
+extension UIBezierPath {
+    convenience init(_ path: Path) {
+        if let roundedRect = path.roundedRect(), roundedRect.isUniform {
+            if roundedRect.needsContinuousCorners {
+                self.init(roundedRect: roundedRect.rect, cornerRadius: roundedRect.cornerSize.width)
+            } else {
+                self.init(_arcRoundedRect: roundedRect.rect, cornerRadius: roundedRect.cornerSize.width)
+            }
+        } else {
+            self.init(cgPath: path.cgPath)
+        }
+    }
+}
+
 // MARK: - UIUserInterfaceStyle Conversions
 
 extension ColorScheme {
