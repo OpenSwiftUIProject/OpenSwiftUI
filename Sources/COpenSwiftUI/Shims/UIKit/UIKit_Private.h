@@ -108,6 +108,21 @@ OPENSWIFTUI_ASSUME_NONNULL_BEGIN
 #endif
 @end
 
+@interface UITabBarController (OpenSwiftUI_SPI)
+- (void)showBarWithTransition_openswiftui_safe_wrapper:(int)transition duration:(NSTimeInterval)duration OPENSWIFTUI_SWIFT_NAME(showBar(withTransition:duration:));
+- (void)hideBarWithTransition_openswiftui_safe_wrapper:(int)transition duration:(NSTimeInterval)duration OPENSWIFTUI_SWIFT_NAME(hideBar(withTransition:duration:));
+@end
+
+#if OPENSWIFTUI_TARGET_OS_VISION
+@interface UINavigationItem (OpenSwiftUI_SPI)
+- (void)_resetBackgroundOpacity_openswiftui_safe_wrapper OPENSWIFTUI_SWIFT_NAME(_resetBackgroundOpacity());
+- (void)_setBackgroundOpacity_openswiftui_safe_wrapper:(double)opacity OPENSWIFTUI_SWIFT_NAME(_setBackgroundOpacity(_:));
+- (void)_setBackgroundOpacity_openswiftui_safe_wrapper:(double)opacity animationDuration:(NSTimeInterval)duration OPENSWIFTUI_SWIFT_NAME(_setBackgroundOpacity(_:animationDuration:));
+- (void)_setNavigationBarBackgroundVisibility_openswiftui_safe_wrapper:(NSInteger)visibility OPENSWIFTUI_SWIFT_NAME(_setNavigationBarBackgroundVisibility(_:));
+- (void)_setNavigationBarBackgroundVisibilityOnScrollDistance_openswiftui_safe_wrapper:(double)distance OPENSWIFTUI_SWIFT_NAME(_setNavigationBarBackgroundVisibilityOnScrollDistance(_:));
+@end
+#endif
+
 @interface UIScreen (OpenSwiftUI_SPI)
 @property (nonatomic, readonly) CGRect _referenceBounds_openswiftui_safe_wrapper OPENSWIFTUI_SWIFT_NAME(_referenceBounds);
 @property (nonatomic, readonly) CGFloat _pointsPerInch_openswiftui_safe_wrapper OPENSWIFTUI_SWIFT_NAME(_pointsPerInch);
