@@ -176,6 +176,18 @@ extension UIView {
             view.forEachDescendantHost(body: body)
         }
     }
+
+    func firstDescendantWhere(_ predicate: (UIView) -> Bool) -> UIView? {
+        if predicate(self) {
+            return self
+        }
+        for view in subviews {
+            if let match = view.firstDescendantWhere(predicate) {
+                return match
+            }
+        }
+        return nil
+    }
 }
 
 // MARK: - _UIHostingView + ViewRendererHost [WIP]
