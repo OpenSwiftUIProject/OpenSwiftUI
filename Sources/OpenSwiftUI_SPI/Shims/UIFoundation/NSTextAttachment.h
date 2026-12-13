@@ -94,6 +94,32 @@ OPENSWIFTUI_EXPORT API_AVAILABLE(macos(10.0), ios(7.0), tvos(9.0), watchos(2.0),
 
 @end
 
+OPENSWIFTUI_EXTERN_C_BEGIN
+
+OPENSWIFTUI_EXPORT
+NSObject * _Nullable _OpenSwiftUINSTextAttachmentGetImage(NSTextAttachment *attachment)
+    OPENSWIFTUI_SWIFT_NAME(_NSTextAttachmentGetImage(_:));
+
+OPENSWIFTUI_EXPORT
+void _OpenSwiftUINSTextAttachmentSetImage(NSTextAttachment *attachment, NSObject * _Nullable image)
+    OPENSWIFTUI_SWIFT_NAME(_NSTextAttachmentSetImage(_:_:));
+
+OPENSWIFTUI_EXPORT
+NSData * _Nullable _OpenSwiftUINSTextAttachmentGetContents(NSTextAttachment *attachment)
+    OPENSWIFTUI_SWIFT_NAME(_NSTextAttachmentGetContents(_:));
+
+#if OPENSWIFTUI_TARGET_OS_OSX
+OPENSWIFTUI_EXPORT
+id _Nullable _OpenSwiftUINSTextAttachmentGetAttachmentCell(NSTextAttachment *attachment)
+    OPENSWIFTUI_SWIFT_NAME(_NSTextAttachmentGetAttachmentCell(_:));
+
+OPENSWIFTUI_EXPORT
+void _OpenSwiftUINSTextAttachmentSetAttachmentCell(NSTextAttachment *attachment, id _Nullable attachmentCell)
+    OPENSWIFTUI_SWIFT_NAME(_NSTextAttachmentSetAttachmentCell(_:_:));
+#endif
+
+OPENSWIFTUI_EXTERN_C_END
+
 NS_HEADER_AUDIT_END(nullability, sendability)
 
 #endif
