@@ -235,7 +235,14 @@ enum ToolbarGraphUtilities {
         @Attribute var keys: PreferenceKeys
 
         var value: PreferenceKeys {
-            keys
+            var result = keys
+            result.remove(NavigationBarAppearanceKey.self)
+            result.remove(TabBarAppearanceKey.self)
+            result.remove(BottomBarAppearanceKey.self)
+            result.remove(WindowToolbarAppearanceKey.self)
+            result.remove(AccessoryBarAppearanceKey.self)
+            result.remove(BottomOrnamentAppearanceKey.self)
+            return result
         }
     }
 
