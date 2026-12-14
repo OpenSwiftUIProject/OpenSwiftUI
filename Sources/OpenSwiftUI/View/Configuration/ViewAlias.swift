@@ -282,7 +282,9 @@ private struct AnySource: GraphReusable {
     }
 
     init<V>(_ view: Attribute<V?>) where V: View {
-        formula = SourceFormula<V?>.self
+        // SourceFormula already wraps the source in Optional. Passing V? here makes it read V? as V??.
+        // Fixed in SwiftUI 8. See #1324.
+        formula = SourceFormula<V>.self
         value = AnyWeakAttribute(view.identifier)
         valueIsNil = Attribute(isNil(input: view))
     }
