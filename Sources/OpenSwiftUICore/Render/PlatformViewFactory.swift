@@ -377,4 +377,17 @@ struct CodableViewFactory: ProtobufMessage {
         try encoder.messageField(2, data)
     }
 
+    func unwrap<T>() throws -> T {
+        guard let factory = factory as? T else {
+            throw Error.invalidView
+        }
+        return factory
+    }
+}
+
+extension ProtobufDecoder {
+    mutating func viewFactory<T>(_ field: Field) throws -> T {
+        let box: CodableViewFactory = try messageField(field)
+        return try box.unwrap()
+    }
 }

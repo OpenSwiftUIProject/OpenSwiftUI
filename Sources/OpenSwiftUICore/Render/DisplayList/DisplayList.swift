@@ -239,19 +239,30 @@ package struct DisplayList: Equatable {
 @available(*, unavailable)
 extension DisplayList: Sendable {}
 
-// MARK: - DisplayList + ProtobufEncodableMessage
+// MARK: - DisplayList + ProtobufMessage
 
-extension DisplayList: ProtobufEncodableMessage {
+extension DisplayList: ProtobufMessage {
     package func encode(to encoder: inout ProtobufEncoder) throws {
         for item in items {
             try encoder.messageField(1, item)
         }
     }
+
+    package init(from decoder: inout ProtobufDecoder) throws {
+        var items: [Item] = []
+        while let field = try decoder.nextField() {
+            switch field.tag {
+            case 1: items.append(try decoder.messageField(field))
+            default: try decoder.skipField(field)
+            }
+        }
+        self.init(items)
+    }
 }
 
-// MARK: - DisplayList.Item + ProtobufEncodableMessage
+// MARK: - DisplayList.Item + ProtobufMessage
 
-extension DisplayList.Item: ProtobufEncodableMessage {
+extension DisplayList.Item: ProtobufMessage {
     package func encode(to encoder: inout ProtobufEncoder) throws {
         switch value {
         case .empty:
@@ -281,11 +292,79 @@ extension DisplayList.Item: ProtobufEncodableMessage {
         try encoder.messageField(3, frame)
         encoder.uintField(4, UInt(identity.value))
     }
+
+    package init(from decoder: inout ProtobufDecoder) throws {
+        let version = DisplayList.Version(forUpdate: ())
+        var value: Value = .empty
+        var frame = CGRect.zero
+        var identity: DisplayList.Identity = .none
+        while let field = try decoder.nextField() {
+            switch field.tag {
+            case 1:
+                value = try decoder.messageField(field) { decoder in
+                    var content: DisplayList.Content.Value = .color(.clear)
+                    var seed = DisplayList.Seed()
+                    while let field = try decoder.nextField() {
+                        switch field.tag {
+                        case 1: content = try decoder.messageField(field)
+                        case 2: seed = .init(decodedValue: try decoder.uint16Field(field))
+                        default: try decoder.skipField(field)
+                        }
+                    }
+                    return .content(.init(content, seed: seed))
+                }
+            case 2:
+                value = try decoder.messageField(field) { decoder in
+                    var effect = DisplayList.Effect.identity
+                    var list = DisplayList()
+                    while let field = try decoder.nextField() {
+                        switch field.tag {
+                        case 1: effect = try decoder.messageField(field)
+                        case 2: list = try decoder.messageField(field)
+                        default: try decoder.skipField(field)
+                        }
+                    }
+                    return .effect(effect, list)
+                }
+            case 3:
+                frame = try decoder.messageField(field)
+            case 4:
+                identity = .init(decodedValue: try decoder.uint32Field(field))
+            case 5:
+                value = try decoder.messageField(field) { decoder in
+                    var states: [(StrongHash, DisplayList)] = []
+                    while let field = try decoder.nextField() {
+                        switch field.tag {
+                        case 1: states.append(try decoder.messageField(field, Self.decodeState))
+                        default: try decoder.skipField(field)
+                        }
+                    }
+                    return .states(states)
+                }
+            default:
+                try decoder.skipField(field)
+            }
+        }
+        self.init(value, frame: frame, identity: identity, version: version)
+    }
+
+    private static func decodeState(from decoder: inout ProtobufDecoder) throws -> (StrongHash, DisplayList) {
+        var hash = StrongHash()
+        var list = DisplayList()
+        while let field = try decoder.nextField() {
+            switch field.tag {
+            case 1: hash = try decoder.messageField(field)
+            case 2: list = try decoder.messageField(field)
+            default: try decoder.skipField(field)
+            }
+        }
+        return (hash, list)
+    }
 }
 
-// MARK: - DisplayList.Content.Value + ProtobufEncodableMessage
+// MARK: - DisplayList.Content.Value + ProtobufMessage
 
-extension DisplayList.Content.Value: ProtobufEncodableMessage {
+extension DisplayList.Content.Value: ProtobufMessage {
     package func encode(to encoder: inout ProtobufEncoder) throws {
         switch self {
         case let .backdrop(effect):
@@ -341,11 +420,134 @@ extension DisplayList.Content.Value: ProtobufEncodableMessage {
             }
         }
     }
+
+    package init(from decoder: inout ProtobufDecoder) throws {
+        self = .color(.clear)
+        while let field = try decoder.nextField() {
+            switch field.tag {
+            case 1:
+                self = .color(try decoder.messageField(field))
+            case 2:
+                self = .image(try decoder.messageField(field))
+            case 3:
+                self = try decoder.messageField(field) { decoder in
+                    var path = Path()
+                    var paint: CodableResolvedPaint?
+                    var style = FillStyle()
+                    while let field = try decoder.nextField() {
+                        switch field.tag {
+                        case 1: path = try decoder.messageField(field)
+                        case 2: paint = try decoder.messageField(field)
+                        case 3: style = try decoder.messageField(field)
+                        default: try decoder.skipField(field)
+                        }
+                    }
+                    guard let paint else { throw ProtobufDecoder.DecodingError.failed }
+                    return .shape(path, paint.base, style)
+                }
+            case 4:
+                self = try decoder.messageField(field) { decoder in
+                    var text: CodableResolvedStyledText?
+                    var size = CGSize.zero
+                    while let field = try decoder.nextField() {
+                        switch field.tag {
+                        case 1: text = try decoder.messageField(field)
+                        case 2: size = try decoder.messageField(field)
+                        default: try decoder.skipField(field)
+                        }
+                    }
+                    guard let text else { throw ProtobufDecoder.DecodingError.failed }
+                    if text.base.isDynamic {
+                        return .view(DynamicTextViewFactory(text: text.base, size: size, identity: .init()))
+                    }
+                    return .text(StyledTextContentView(text: text.base), size)
+                }
+            case 5:
+                self = try decoder.messageField(field) { decoder in
+                    var path = Path()
+                    var style = ResolvedShadowStyle(color: .black, radius: 0, offset: .zero)
+                    while let field = try decoder.nextField() {
+                        switch field.tag {
+                        case 1: path = try decoder.messageField(field)
+                        case 2: style = try decoder.messageField(field)
+                        default: try decoder.skipField(field)
+                        }
+                    }
+                    return .shadow(path, style)
+                }
+            case 6:
+                self = try decoder.messageField(field) { decoder in
+                    var list = DisplayList()
+                    var origin = CGPoint.zero
+                    var options = RasterizationOptions()
+                    while let field = try decoder.nextField() {
+                        switch field.tag {
+                        case 1: list = try decoder.messageField(field)
+                        case 2: origin = try decoder.messageField(field)
+                        case 3: options = try decoder.messageField(field)
+                        default: try decoder.skipField(field)
+                        }
+                    }
+                    return .flattened(list, origin, options)
+                }
+            case 7:
+                self = .view(try decoder.viewFactory(field))
+            case 8:
+                self = try decoder.messageField(field) { decoder in
+                    var identity: DisplayList.Identity = .none
+                    while let field = try decoder.nextField() {
+                        switch field.tag {
+                        case 1: identity = .init(decodedValue: try decoder.uint32Field(field))
+                        default: try decoder.skipField(field)
+                        }
+                    }
+                    return .placeholder(id: identity)
+                }
+            case 9:
+                self = .platformView(try decoder.viewFactory(field))
+            case 10:
+                self = .platformLayer(try decoder.viewFactory(field))
+            case 11:
+                self = .backdrop(try decoder.messageField(field))
+            case 12:
+                self = try decoder.messageField(field) { decoder in
+                    var fallback = Color.Resolved.black
+                    var filters: [GraphicsFilter] = []
+                    while let field = try decoder.nextField() {
+                        switch field.tag {
+                        case 1: fallback = try decoder.messageField(field)
+                        case 2: filters.append(try decoder.messageField(field))
+                        default: try decoder.skipField(field)
+                        }
+                    }
+                    return .chameleonColor(fallback: fallback, filters: filters)
+                }
+            case 13:
+                self = try decoder.messageField(field) { decoder in
+                    var contents: CodableRBDisplayListContents?
+                    var origin = CGPoint.zero
+                    var options = RasterizationOptions()
+                    while let field = try decoder.nextField() {
+                        switch field.tag {
+                        case 1: contents = try decoder.messageField(field)
+                        case 2: origin = try decoder.messageField(field)
+                        case 3: options = try decoder.messageField(field)
+                        default: try decoder.skipField(field)
+                        }
+                    }
+                    guard let contents else { throw ProtobufDecoder.DecodingError.failed }
+                    return .drawing(contents.base, origin, options)
+                }
+            default:
+                try decoder.skipField(field)
+            }
+        }
+    }
 }
 
-// MARK: - DisplayList.Effect + ProtobufEncodableMessage
+// MARK: - DisplayList.Effect + ProtobufMessage
 
-extension DisplayList.Effect: ProtobufEncodableMessage {
+extension DisplayList.Effect: ProtobufMessage {
     package func encode(to encoder: inout ProtobufEncoder) throws {
         switch self {
         case .identity, .interpolatorRoot, .interpolatorLayer:
@@ -417,17 +619,129 @@ extension DisplayList.Effect: ProtobufEncodableMessage {
             try encoder.messageField(20, animation)
         }
     }
+
+    package init(from decoder: inout ProtobufDecoder) throws {
+        self = .identity
+        while let field = try decoder.nextField() {
+            switch field.tag {
+            case 1:
+                try decoder.skipField(field)
+                self = .geometryGroup
+            case 2:
+                try decoder.skipField(field)
+                self = .compositingGroup
+            case 3:
+                self = .opacity(try decoder.floatField(field))
+            case 4:
+                self = try decoder.messageField(field) { decoder in
+                    var mode = GraphicsContext.BlendMode.normal
+                    while let field = try decoder.nextField() {
+                        switch field.tag {
+                        case 1: mode = .init(rawValue: Int32(exactly: try decoder.uintField(field)) ?? 0)
+                        default: try decoder.skipField(field)
+                        }
+                    }
+                    return .blendMode(.blendMode(mode))
+                }
+            case 5:
+                self = try decoder.messageField(field) { decoder in
+                    var path = Path()
+                    var style = FillStyle()
+                    var options = GraphicsContext.ClipOptions()
+                    while let field = try decoder.nextField() {
+                        switch field.tag {
+                        case 1: path = try decoder.messageField(field)
+                        case 2: style = try decoder.messageField(field)
+                        case 3: options = .init(rawValue: try decoder.uint32Field(field))
+                        default: try decoder.skipField(field)
+                        }
+                    }
+                    return .clip(path, style, options)
+                }
+            case 6:
+                self = try decoder.messageField(field) { decoder in
+                    var list = DisplayList()
+                    var options = GraphicsContext.ClipOptions()
+                    while let field = try decoder.nextField() {
+                        switch field.tag {
+                        case 1: list = try decoder.messageField(field)
+                        case 2: options = .init(rawValue: try decoder.uint32Field(field))
+                        default: try decoder.skipField(field)
+                        }
+                    }
+                    return .mask(list, options)
+                }
+            case 7:
+                self = .transform(.affine(try decoder.messageField(field)))
+            case 8:
+                self = .transform(.projection(try decoder.messageField(field)))
+            case 9:
+                self = .filter(try decoder.messageField(field))
+            case 10:
+                self = .properties(.init(rawValue: try decoder.uint8Field(field)))
+            case 11:
+                let animation: CodableEffectAnimation = try decoder.messageField(field)
+                self = .animation(animation.base)
+            case 12:
+                self = .view(try decoder.viewFactory(field))
+            case 13:
+                self = .platformGroup(try decoder.viewFactory(field))
+            case 14:
+                self = try decoder.messageField(field) { decoder in
+                    var attachments: [AccessibilityNodeAttachment] = []
+                    while let field = try decoder.nextField() {
+                        switch field.tag {
+                        case 1: attachments.append(try decoder.messageField(field))
+                        default: try decoder.skipField(field)
+                        }
+                    }
+                    return .accessibility(attachments)
+                }
+            case 15:
+                self = .backdropGroup(try decoder.boolField(field))
+            case 16:
+                self = .contentTransition(try decoder.messageField(field))
+            case 17:
+                self = .platform(try decoder.messageField(field))
+            case 19:
+                self = .state(try decoder.messageField(field))
+            case 20:
+                self = .interpolatorAnimation(try decoder.messageField(field))
+            case 21:
+                self = .transform(.rotation(try decoder.messageField(field)))
+            case 22:
+                self = .transform(.rotation3D(try decoder.messageField(field)))
+            default:
+                try decoder.skipField(field)
+            }
+        }
+    }
 }
 
-// MARK: - DisplayList.InterpolatorAnimation + ProtobufEncodableMessage
+// MARK: - DisplayList.InterpolatorAnimation + ProtobufMessage
 
-extension DisplayList.InterpolatorAnimation: ProtobufEncodableMessage {
+extension DisplayList.InterpolatorAnimation: ProtobufMessage {
     package func encode(to encoder: inout ProtobufEncoder) throws {
         if let animation {
             try encoder.messageField(1, CodableAnimation(base: animation))
         }
         if let value {
             try encoder.messageField(2, value)
+        }
+    }
+
+    package init(from decoder: inout ProtobufDecoder) throws {
+        self.init(value: nil, animation: nil)
+        while let field = try decoder.nextField() {
+            switch field.tag {
+            case 1:
+                let animation: CodableAnimation = try decoder.messageField(field)
+                self.animation = animation.base
+            case 2:
+                value = try decoder.messageField(field)
+            default:
+                try decoder.skipField(field)
+            }
         }
     }
 }
