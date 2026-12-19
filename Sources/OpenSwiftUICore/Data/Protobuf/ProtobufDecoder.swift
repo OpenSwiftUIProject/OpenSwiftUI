@@ -118,13 +118,7 @@ extension ProtobufDecoder {
         case .varint:
             break
         case .lengthDelimited:
-            let offset = try decodeVarint()
-            let offsetPtr = ptr.advanced(by: Int(offset))
-            guard offsetPtr <= end else {
-                throw DecodingError.failed
-            }
-            packedField = Field(field.tag, wireType: .varint)
-            packedEnd = offsetPtr
+            try beginPackedField(field, wireType: .varint)
         default:
             throw DecodingError.failed
         }
@@ -180,13 +174,7 @@ extension ProtobufDecoder {
         case .varint:
             break
         case .lengthDelimited:
-            let offset = try decodeVarint()
-            let offsetPtr = ptr.advanced(by: Int(offset))
-            guard offsetPtr <= end else {
-                throw DecodingError.failed
-            }
-            packedField = Field(field.tag, wireType: .varint)
-            packedEnd = offsetPtr
+            try beginPackedField(field, wireType: .varint)
         default:
             throw DecodingError.failed
         }
@@ -202,13 +190,7 @@ extension ProtobufDecoder {
         case .varint:
             break
         case .lengthDelimited:
-            let offset = try decodeVarint()
-            let offsetPtr = ptr.advanced(by: Int(offset))
-            guard offsetPtr <= end else {
-                throw DecodingError.failed
-            }
-            packedField = Field(field.tag, wireType: .varint)
-            packedEnd = offsetPtr
+            try beginPackedField(field, wireType: .varint)
         default:
             throw DecodingError.failed
         }
@@ -223,13 +205,7 @@ extension ProtobufDecoder {
     package mutating func fixed32Field(_ field: ProtobufDecoder.Field) throws -> UInt32 {
         switch field.wireType {
         case .lengthDelimited:
-            let offset = try decodeVarint()
-            let offsetPtr = ptr.advanced(by: Int(offset))
-            guard offsetPtr <= end else {
-                throw DecodingError.failed
-            }
-            packedField = Field(field.tag, wireType: .fixed32)
-            packedEnd = offsetPtr
+            try beginPackedField(field, wireType: .fixed32)
         case .fixed32:
             break
         default:
@@ -251,13 +227,7 @@ extension ProtobufDecoder {
     package mutating func fixed64Field(_ field: ProtobufDecoder.Field) throws -> UInt64 {
         switch field.wireType {
         case .lengthDelimited:
-            let offset = try decodeVarint()
-            let offsetPtr = ptr.advanced(by: Int(offset))
-            guard offsetPtr <= end else {
-                throw DecodingError.failed
-            }
-            packedField = Field(field.tag, wireType: .fixed64)
-            packedEnd = offsetPtr
+            try beginPackedField(field, wireType: .fixed64)
         case .fixed64:
             break
         default:
@@ -279,13 +249,7 @@ extension ProtobufDecoder {
     package mutating func floatField(_ field: ProtobufDecoder.Field) throws -> Float {
         switch field.wireType {
         case .lengthDelimited:
-            let offset = try decodeVarint()
-            let offsetPtr = ptr.advanced(by: Int(offset))
-            guard offsetPtr <= end else {
-                throw DecodingError.failed
-            }
-            packedField = Field(field.tag, wireType: .fixed32)
-            packedEnd = offsetPtr
+            try beginPackedField(field, wireType: .fixed32)
         case .fixed32:
             break
         default:
@@ -309,13 +273,7 @@ extension ProtobufDecoder {
         case .fixed64:
             break
         case .lengthDelimited:
-            let offset = try decodeVarint()
-            let offsetPtr = ptr.advanced(by: Int(offset))
-            guard offsetPtr <= end else {
-                throw DecodingError.failed
-            }
-            packedField = Field(field.tag, wireType: .fixed64)
-            packedEnd = offsetPtr
+            try beginPackedField(field, wireType: .fixed64)
         case .fixed32:
             let newPtr = ptr.advanced(by: 4)
             guard newPtr <= end else {
@@ -421,7 +379,9 @@ extension ProtobufDecoder {
                       let cache = userInfo[ArchiveReader.cacheKey] as? ArchiveReader.Cache else {
                     continue
                 }
-                let attachment = Int(index)
+                guard let attachment = Int(exactly: index), reader.indices.contains(attachment) else {
+                    throw DecodingError.failed
+                }
                 if let cached = cache.value[attachment] {
                     value = cached as? T
                 } else {
@@ -485,7 +445,11 @@ extension ProtobufDecoder {
             }
             let byte = ptr.loadUnaligned(as: UInt8.self)
             ptr = nextPtr
-            value |= UInt(byte & 0x7f) << shift
+            let bits = UInt(byte & 0x7f)
+            guard shift < UInt.bitWidth, bits <= UInt.max >> shift else {
+                throw DecodingError.failed
+            }
+            value |= bits << shift
             if byte < 0x80 {
                 return value
             }
@@ -493,27 +457,36 @@ extension ProtobufDecoder {
         }
     }
     
-    /// Decodes a data buffer from the data.
-    private mutating func decodeDataBuffer() throws -> UnsafeRawBufferPointer {
-        let count = try Int(decodeVarint())
-        let oldPtr = ptr
-        let newPtr = ptr.advanced(by: count)
-        guard newPtr <= end else {
+    private mutating func decodeLength() throws -> Int {
+        let length = try decodeVarint()
+        guard length <= UInt(end - ptr) else {
             throw DecodingError.failed
         }
-        ptr = newPtr
+        return Int(length)
+    }
+
+    private mutating func beginPackedField(_ field: Field, wireType: WireType) throws {
+        let length = try decodeLength()
+        guard length > 0 else {
+            throw DecodingError.failed
+        }
+        packedField = Field(field.tag, wireType: wireType)
+        packedEnd = ptr + length
+    }
+
+    /// Decodes a data buffer from the data.
+    private mutating func decodeDataBuffer() throws -> UnsafeRawBufferPointer {
+        let count = try decodeLength()
+        let oldPtr = ptr
+        ptr += count
         return UnsafeRawBufferPointer(start: oldPtr, count: count)
     }
     
     /// Begins decoding a message.
     private mutating func beginMessage() throws {
+        let count = try decodeLength()
         stack.append(end)
-        let count = try Int(decodeVarint())
-        let newPtr = ptr.advanced(by: count)
-        guard newPtr <= end else {
-            throw DecodingError.failed
-        }
-        end = newPtr
+        end = ptr + count
     }
     
     /// Decodes a message from the data.
