@@ -109,14 +109,7 @@ class AccessibilityGeometryStorage: CustomStringConvertible {
             if contentPath.isEmpty {
                 responder.addContentPath(to: &contentPath, kind: .interaction, in: .global, observer: observer!)
             }
-            guard !contentPath.isEmpty, !contentPath.boundingRect.standardized.isEmpty else {
-                continue
-            }
-            if contentPath.boundingRect.contains(path.boundingRect) {
-                path = contentPath
-            } else if !path.boundingRect.contains(contentPath.boundingRect) {
-                path.formTrivialUnion(contentPath)
-            }
+            path.accessibilityUnion(contentPath)
         }
         guard !path.isEmpty else { return }
         var previousElement: Path.Element?
@@ -145,6 +138,21 @@ class AccessibilityGeometryStorage: CustomStringConvertible {
             guard let delegate else { return }
             delegate.needsUpdatePath = true
             delegate.cachedPath = nil
+        }
+    }
+}
+
+// MARK: - Path + Accessibility
+
+extension Path {
+    mutating func accessibilityUnion(_ path: Path) {
+        guard !path.isEmpty, !path.boundingRect.standardized.isEmpty else {
+            return
+        }
+        if path.boundingRect.contains(boundingRect) {
+            self = path
+        } else if !boundingRect.contains(path.boundingRect) {
+            formTrivialUnion(path)
         }
     }
 }

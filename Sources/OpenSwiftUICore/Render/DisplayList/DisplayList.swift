@@ -1074,7 +1074,7 @@ extension DisplayList {
         }
         
         package mutating func leave(index saved: Index) {
-            if restored.contains(._4) || saved.restored.contains(._8) {
+            if restored.contains(._4) || restored.contains(._8) {
                 let oldIdentity = identity
                 let oldSerial = serial
                 if restored.contains(._4) {
