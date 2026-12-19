@@ -524,16 +524,60 @@ public struct TextLayoutProperties: Equatable {
 @available(*, unavailable)
 extension TextLayoutProperties: Sendable {}
 
-// MARK: - TextLayoutProperties + ProtobufMessage [TODO]
+// MARK: - TextLayoutProperties + ProtobufMessage
 
 @_spi(Private)
 extension TextLayoutProperties: ProtobufMessage {
     package func encode(to encoder: inout ProtobufEncoder) throws {
-        _openSwiftUIUnimplementedFailure()
+        encoder.enumField(1, truncationMode, defaultValue: .tail)
+        encoder.intField(2, lineLimit ?? .max, defaultValue: .max)
+        encoder.intField(3, lowerLineLimit ?? .max, defaultValue: .max)
+        encoder.cgFloatField(4, minScaleFactor, defaultValue: 1)
+        encoder.cgFloatField(5, lineSpacing)
+        encoder.cgFloatField(6, lineHeightMultiple)
+        encoder.cgFloatField(7, maximumLineHeight, defaultValue: MaximumLineHeightKey.defaultValue)
+        encoder.cgFloatField(8, minimumLineHeight, defaultValue: MinimumLineHeightKey.defaultValue)
+        encoder.cgFloatField(9, hyphenationFactor)
+        encoder.cgFloatField(10, bodyHeadOutdent)
+        encoder.cgFloatField(11, pixelLength, defaultValue: 1)
+        encoder.enumField(12, multilineTextAlignment, defaultValue: .leading)
+        encoder.boolField(13, layoutDirection == .rightToLeft)
+        try encoder.messageField(14, transitionStyle, defaultValue: .default)
+        encoder.enumField(16, writingMode, defaultValue: .horizontalTopToBottom)
+        encoder.boolField(17, widthIsFlexible)
+        encoder.uintField(18, UInt(textSizing.storage.rawValue))
+        encoder.boolField(19, sizeFitting)
+        encoder.boolField(20, hyphenationDisabled)
     }
 
     package init(from decoder: inout ProtobufDecoder) throws {
-        _openSwiftUIUnimplementedFailure()
+        self.init()
+        while let field = try decoder.nextField() {
+            switch field.tag {
+            case 1: truncationMode = try decoder.enumField(field) ?? .tail
+            case 2: lineLimit = try decoder.intField(field)
+            case 3: lowerLineLimit = try decoder.intField(field)
+            case 4: minScaleFactor = try decoder.cgFloatField(field)
+            case 5: lineSpacing = try decoder.cgFloatField(field)
+            // NOTE: Field 6 (lineHeightMultiple) is encoded but skipped on decode.
+            case 7: maximumLineHeight = try decoder.cgFloatField(field)
+            case 8: minimumLineHeight = try decoder.cgFloatField(field)
+            case 9: hyphenationFactor = try decoder.cgFloatField(field)
+            case 10: bodyHeadOutdent = try decoder.cgFloatField(field)
+            case 11: pixelLength = try decoder.cgFloatField(field)
+            case 12: multilineTextAlignment = try decoder.enumField(field) ?? .leading
+            case 13: layoutDirection = try decoder.boolField(field) ? .rightToLeft : .leftToRight
+            case 14: transitionStyle = try decoder.messageField(field)
+            case 16: writingMode = try decoder.enumField(field) ?? .horizontalTopToBottom
+            case 17: widthIsFlexible = try decoder.boolField(field)
+            case 18:
+                let rawValue = try decoder.uint8Field(field)
+                textSizing = .init(Text.Sizing.Storage(rawValue: rawValue) ?? .standard)
+            case 19: sizeFitting = try decoder.boolField(field)
+            case 20: hyphenationDisabled = try decoder.boolField(field)
+            default: try decoder.skipField(field)
+            }
+        }
     }
 }
 
