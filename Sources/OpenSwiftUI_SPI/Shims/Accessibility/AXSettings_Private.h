@@ -23,6 +23,9 @@ OPENSWIFTUI_EXPORT
 Boolean _AXSAccessibilityEnabled(void);
 
 OPENSWIFTUI_EXPORT
+Boolean _AXSFullKeyboardAccessEnabled(void);
+
+OPENSWIFTUI_EXPORT
 NSNotificationName _Nullable const kAXSIncreaseButtonLegibilityNotification;
 
 OPENSWIFTUI_EXPORT

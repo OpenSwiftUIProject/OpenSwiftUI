@@ -15,7 +15,6 @@ public import OpenSwiftUICore
 import OpenSwiftUISymbolDualTestsSupport
 #endif
 @_spiOnly public import COpenSwiftUI
-import libAccessibilityPrivate
 
 /// A UIView which hosts an OpenSwiftUI View hierarchy.
 @available(macOS, unavailable)
@@ -157,16 +156,14 @@ open class _UIHostingView<Content>: UIView, XcodeViewDebugDataProvider where Con
 
     package var accessibilityEnabled: Bool {
         get {
-            viewGraph.accessibilityEnabled
+            _base.accessibilityEnabled
         }
         set {
-            let oldValue = viewGraph.accessibilityEnabled
-            viewGraph.accessibilityEnabled = newValue
-            guard oldValue != newValue else {
-                return
+            let oldValue = _base.accessibilityEnabled
+            _base.accessibilityEnabled = newValue
+            if oldValue != newValue {
+                AccessibilityFocus.changed(from: nil, to: nil, within: self)
             }
-            invalidateProperties(.environment)
-            AccessibilityFocus.changed(from: nil, to: nil, within: self)
         }
     }
 
@@ -722,8 +719,7 @@ open class _UIHostingView<Content>: UIView, XcodeViewDebugDataProvider where Con
     func uiKitAccessibilityElements(
         options: AccessibilityCore.TraversalOptions
     ) -> [PlatformAccessibilityElement] {
-        if !viewGraph.accessibilityEnabled,
-           _AXSAccessibilityEnabled() || NSClassFromString("AXUIKitGlue") != nil {
+        if !_base.accessibilityEnabled, UIHostingViewBase.isSystemAccessibilityEnabled {
             accessibilityEnabled = true
         }
         var nodes = accessibilityNodes

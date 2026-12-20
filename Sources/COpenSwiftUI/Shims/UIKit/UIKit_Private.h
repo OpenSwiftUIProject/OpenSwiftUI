@@ -174,6 +174,9 @@ bool UIViewIgnoresTouchEvents(UIView *view);
 OPENSWIFTUI_EXPORT
 float UIAnimationDragCoefficient(void);
 
+OPENSWIFTUI_EXPORT
+BOOL _UIAccessibilityFullKeyboardAccessEnabled(void);
+
 // MARK: - UIUpdate related private API from UIKitCore
 
 OPENSWIFTUI_EXPORT

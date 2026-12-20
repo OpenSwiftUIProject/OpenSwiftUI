@@ -99,9 +99,6 @@ private func _AXSPhotosensitiveMitigationEnabled() -> Bool
 @_silgen_name("_AXSIncreaseButtonLegibility")
 private func _AXSIncreaseButtonLegibility() -> Bool
 
-@_silgen_name("_AXSFullKeyboardAccessEnabled")
-private func _AXSFullKeyboardAccessEnabled() -> Bool
-
 @_silgen_name("_AXSCommandAndControlEnabled")
 private func _AXSCommandAndControlEnabled() -> Bool
 

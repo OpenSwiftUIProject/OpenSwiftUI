@@ -10,7 +10,6 @@
 @_spi(Private)
 public import OpenSwiftUICore
 import COpenSwiftUI
-import libAccessibilityPrivate
 
 // MARK: - _UIHostingView + UIViewControllerProvider
 
@@ -375,8 +374,7 @@ extension _UIHostingView: ViewRendererHost {
     }
 
     package func updateAccessibilityEnvironment() {
-        if !accessibilityEnabled,
-           _AXSAccessibilityEnabled() || NSClassFromString("AXUIKitGlue") != nil {
+        if !accessibilityEnabled, UIHostingViewBase.isSystemAccessibilityEnabled {
             accessibilityEnabled = true
         }
         _ = accessibilityNodes

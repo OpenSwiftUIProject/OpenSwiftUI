@@ -10,6 +10,7 @@
 package import QuartzCore
 
 import COpenSwiftUI
+import libAccessibilityPrivate
 import OpenAttributeGraphShims
 import OpenSwiftUI_SPI
 @_spi(ForOpenSwiftUIOnly)
@@ -135,6 +136,34 @@ package class UIHostingViewBase {
         didSet {
             updateSceneActivationState()
         }
+    }
+
+    package var accessibilityEnabled: Bool {
+        @inline(__always)
+        get {
+            viewGraph.accessibilityEnabled
+        }
+        @inline(__always)
+        set {
+            let oldValue = viewGraph.accessibilityEnabled
+            viewGraph.accessibilityEnabled = newValue
+            guard oldValue != newValue, let host else {
+                return
+            }
+            host.invalidateProperties(.environment)
+        }
+    }
+
+    @inline(__always)
+    static var isSystemAccessibilityEnabled: Bool {
+        #if targetEnvironment(macCatalyst)
+        if _UIAccessibilityFullKeyboardAccessEnabled(),
+           !_AXSFullKeyboardAccessEnabled(),
+           !_AXSAccessibilityEnabled() {
+            return false
+        }
+        #endif
+        return _AXSAccessibilityEnabled() || NSClassFromString("AXUIKitGlue") != nil
     }
 
     package init<V>(rootViewType: V.Type, options: Options) where V: View {
