@@ -65,6 +65,7 @@ extension AccessibilityCore {
         includeResolvableAttributes: Bool = false,
         includeDefaultAttributes: Bool = true,
         updateResolvableAttributes: Bool = true,
+        resolveSuffix: Bool = false,
         idiom: AnyInterfaceIdiom? = nil
     ) -> NSAttributedString? {
         _openSwiftUIUnimplementedWarning()
@@ -114,7 +115,32 @@ extension AccessibilityCore {
         idiom: AnyInterfaceIdiom? = nil,
         separator: String = ", "
     ) -> NSAttributedString? {
-        _openSwiftUIUnimplementedFailure()
+        var resolvedTexts = texts.compactMap {
+            textResolvedToAttributedText(
+                $0,
+                in: environment,
+                includeResolvableAttributes: includeResolvableAttributes,
+                includeDefaultAttributes: includeDefaultAttributes,
+                updateResolvableAttributes: updateResolvableAttributes,
+                resolveSuffix: resolveSuffix,
+                idiom: idiom
+            )
+        }
+        guard !resolvedTexts.isEmpty else {
+            return nil
+        }
+        let result = NSMutableAttributedString()
+        while !resolvedTexts.isEmpty {
+            let text = resolvedTexts.removeFirst()
+            guard text.length > 0 else {
+                continue
+            }
+            if result.length > 0 {
+                result.append(NSAttributedString(string: separator))
+            }
+            result.append(text)
+        }
+        return result
     }
 }
 

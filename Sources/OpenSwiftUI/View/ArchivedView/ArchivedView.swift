@@ -246,12 +246,12 @@ extension ViewDecoders {
             TimelineProgressView<CircularPercentageGaugeRing>.ArchivableTimelineProgressView.registerDecoder()
             HandGestureShortcutInteractiveControl.HandGestureShortcutPreferenceWriter.registerDecoder()
             TimelineProgressView<ResolvedCircularPlaybackProgressView.Base>.ArchivableTimelineProgressView.registerDecoder()
-            // TODO: ArchivableButtonAppIntentModifier.registerDecoder()
+            ArchivableButtonAppIntentModifier.registerDecoder()
             ArchivableToggleAppIntentModifier.registerDecoder()
             // TODO: ArchivablePlaybackButtonViewModifier.registerDecoder()
             ArchivableAccessibilityActionModifier.registerDecoder()
             ArchivableAccessibilityViewModifier.registerDecoder()
-            // TODO: InvalidatableContentModifier.registerDecoder()
+            InvalidatableContentModifier.registerDecoder()
         }
     }
 }

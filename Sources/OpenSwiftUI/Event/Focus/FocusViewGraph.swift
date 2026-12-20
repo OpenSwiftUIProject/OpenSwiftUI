@@ -55,6 +55,24 @@ extension ViewGraph {
             delegate?.graphDidChange()
         }
     }
+
+    func setAccessibilityFocus(_ focus: AccessibilityFocus) {
+        guard let attribute = self[FocusViewGraph.self]?.pointee.$accessibilityFocus else {
+            return
+        }
+        if attribute.setValue(focus) {
+            delegate?.graphDidChange()
+        }
+    }
+
+    func setAccessibilityFocusStore(_ store: AccessibilityFocusStore) {
+        guard let attribute = self[FocusViewGraph.self]?.pointee.$accessibilityFocusStore else {
+            return
+        }
+        if attribute.setValue(store) {
+            delegate?.graphDidChange()
+        }
+    }
 }
 
 // MARK: - FocusViewGraph
