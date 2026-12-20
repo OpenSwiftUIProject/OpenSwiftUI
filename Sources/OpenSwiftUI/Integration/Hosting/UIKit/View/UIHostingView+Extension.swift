@@ -199,6 +199,7 @@ extension _UIHostingView: ViewRendererHost {
     public func preferencesDidChange() {
         let preferences = viewGraph.preferenceValues()
         focusBridge.preferencesDidChange(preferences)
+        tooltipBridge.preferencesDidChange(preferences)
         editMenuBridge.preferencesDidChange(preferences)
         if let viewController {
             viewController.toolbarBridge.preferencesDidChange(preferences, navigationItem: viewController.navigationItem)

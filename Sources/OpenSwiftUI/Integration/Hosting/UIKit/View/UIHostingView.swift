@@ -116,6 +116,8 @@ open class _UIHostingView<Content>: UIView, XcodeViewDebugDataProvider where Con
 
     let focusBridge = FocusBridge()
 
+    var tooltipBridge = TooltipBridge<Content>()
+
     var editMenuBridge = EditMenuBridge<Content>()
 
     var colorScheme: ColorScheme? = nil {
@@ -214,11 +216,13 @@ open class _UIHostingView<Content>: UIView, XcodeViewDebugDataProvider where Con
         feedbackCache.host = self
         #endif
         focusBridge._host = self
+        tooltipBridge.host = self
         editMenuBridge.host = self
         contextMenuBridge.host = self
         viewGraph.addPreference(FocusedValueList.Key.self)
         viewGraph.addPreference(FocusStoreList.Key.self)
         viewGraph.addPreference(AccessibilityFocusStoreList.Key.self)
+        tooltipBridge.addPreferences(to: viewGraph)
         editMenuBridge.addPreferences(to: viewGraph)
         contextMenuBridge.addPreferences(to: viewGraph)
         // TODO
