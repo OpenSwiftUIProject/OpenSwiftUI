@@ -12,7 +12,16 @@ import OpenSwiftUICore
 
 struct ResponderBasedHitTesting: Feature {
     static var isEnabled: Bool {
-        userDefaultsValue ?? bundleValue ?? featureFlagValue
+        #if OPENSWIFTUI_SUPPORT_2025_API
+        return true
+        #else
+        /* OpenSwiftUI Addition Begin */
+        if #available(macOS 26.0, *) {
+            return true
+        }
+        /* OpenSwiftUI Addition End */
+        return userDefaultsValue ?? bundleValue ?? featureFlagValue
+        #endif
     }
 
     private static let userDefaultsValue: Bool? = {
