@@ -208,7 +208,7 @@ extension DisplayList {
             case .empty:
                 break
             @unknown default:
-                fatalError("Unreachable err")
+                _openSwiftUIUnreachableError()
             }
         }
 
@@ -255,7 +255,7 @@ extension DisplayList {
                     state.attachmentIndex = 0
                 }
             @unknown default:
-                fatalError("Unreachable err")
+                _openSwiftUIUnreachableError()
             }
         }
 
@@ -296,7 +296,7 @@ extension DisplayList {
                                 )
                             )
                         @unknown default:
-                            fatalError("Unreachable err")
+                            _openSwiftUIUnreachableError()
                         }
                     }
                     _ = node.updateAttachment(

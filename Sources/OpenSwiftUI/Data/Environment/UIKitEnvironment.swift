@@ -299,7 +299,7 @@ extension EnvironmentValues.MaxAllowedDynamicRangeKey: UITraitBridgedEnvironment
         case .constrainedHigh, .high, nil:
             mutableTraits._headroomUsage = .enabled
         @unknown default:
-            _openSwiftUIUnreachableCode()
+            _openSwiftUIUnreachableError()
         }
     }
 }

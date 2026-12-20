@@ -122,7 +122,7 @@ public struct WidgetAuxiliaryViewMetadata {
                 case let .template(template):
                     dateFormat = template
                     isTemplate = true
-                @unknown default: _openSwiftUIUnreachableCode()
+                @unknown default: _openSwiftUIUnreachableError()
                 }
                 return .dateCurrent(dateFormat, isTemplate, dateCurrent.timeZone)
             }
