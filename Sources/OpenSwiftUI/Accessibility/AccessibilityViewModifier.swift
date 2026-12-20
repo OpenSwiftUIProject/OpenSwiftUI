@@ -283,6 +283,10 @@ struct ArchivableAccessibilityViewModifier: _ArchivableViewModifier {
         content.modifier(ArchivedAttachmentModifier(attachment: .init(properties: attachment.properties)))
     }
 
+    static func registerDecoder() {
+        ViewDecoders.registerDecodableFactoryType(Factory.self, forType: Self.self)
+    }
+
     fileprivate struct Factory: Codable, _DisplayList_ViewFactory {
         var attachment: AccessibilityArchivableViewAttachment
         var identity: DisplayList.Identity

@@ -82,10 +82,7 @@ extension DisplayList {
             isValid = true
             lastList = list
             lastTime = time
-            if printTree == nil {
-                printTree = ProcessEnvironment.bool(forKey: "OPENSWIFTUI_PRINT_TREE")
-            }
-            if let printTree, printTree {
+            if readEnvironment(&printTree, "OPENSWIFTUI_PRINT_TREE") {
                 print("View \(address(of: rootView)) at \(time):\n\(list.description)")
             }
             let globals = Model.State.Globals(
@@ -140,10 +137,7 @@ extension DisplayList {
             if isValid, DisplayList.Seed(version) == asyncSeed, nextUpdate >= time {
                 return nextUpdate
             }
-            if printTree == nil {
-                printTree = ProcessEnvironment.bool(forKey: "OPENSWIFTUI_PRINT_TREE")
-            }
-            if let printTree, printTree {
+            if readEnvironment(&printTree, "OPENSWIFTUI_PRINT_TREE") {
                 print("Async view at \(time):\n\(list.description)")
             }
             let newGlobals = Model.State.Globals(

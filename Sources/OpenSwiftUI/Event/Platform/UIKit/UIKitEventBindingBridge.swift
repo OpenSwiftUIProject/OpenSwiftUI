@@ -65,7 +65,7 @@ class UIKitEventBindingBridge: EventBindingBridge {
         case .hoverGestureRecognizer:
             hoverGestureRecognizer
         default:
-            preconditionFailure("Unreachable err")
+            _openSwiftUIUnreachableError()
         }
     }
 }

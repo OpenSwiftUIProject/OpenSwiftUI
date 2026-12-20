@@ -258,7 +258,7 @@ extension UIAccessibilityContrast {
             case .standard: self = .normal
             case .increased: self = .high
             case nil: self = .unspecified
-            @unknown default: _openSwiftUIUnreachableCode()
+            @unknown default: _openSwiftUIUnreachableError()
         }
     }
 }
@@ -340,7 +340,7 @@ extension UIContentSizeCategory {
         case .accessibilityExtraExtraLarge: self = .accessibilityExtraExtraLarge
         case .accessibilityExtraExtraExtraLarge: self = .accessibilityExtraExtraExtraLarge
         case nil: self = .unspecified
-        @unknown default: _openSwiftUIUnreachableCode()
+        @unknown default: _openSwiftUIUnreachableError()
         }
     }
 
@@ -366,7 +366,7 @@ extension UIContentSizeCategory {
         case .accessibility4: self = .accessibilityExtraExtraLarge
         case .accessibility5: self = .accessibilityExtraExtraExtraLarge
         case nil: self = .unspecified
-        @unknown default: _openSwiftUIUnreachableCode()
+        @unknown default: _openSwiftUIUnreachableError()
         }
     }
 }
@@ -436,7 +436,7 @@ extension UILegibilityWeight {
         case .regular: self = .regular
         case .bold: self = .bold
         case nil: self = .unspecified
-        @unknown default: _openSwiftUIUnreachableCode()
+        @unknown default: _openSwiftUIUnreachableError()
         }
     }
 }
@@ -472,7 +472,7 @@ extension UIUserInterfaceSizeClass {
         case .compact: self = .compact
         case .regular: self = .regular
         case nil: self = .unspecified
-        @unknown default: _openSwiftUIUnreachableCode()
+        @unknown default: _openSwiftUIUnreachableError()
         }
     }
 }

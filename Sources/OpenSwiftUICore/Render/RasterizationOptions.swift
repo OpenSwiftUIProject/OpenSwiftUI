@@ -171,9 +171,10 @@ extension RasterizationOptions: ProtobufMessage {
     package func encode(to encoder: inout ProtobufEncoder) {
         encoder.enumField(1, colorMode, defaultValue: .nonLinear)
         if let rbColorMode {
-            encoder.intField(2, Int(rbColorMode))
+            // NOTE: Encoded as unsigned varint and decoded with intField here.
+            encoder.uintField(2, UInt(rbColorMode))
         }
-        encoder.intField(3, Int(flags.rawValue))
+        encoder.uintField(3, UInt(flags.rawValue))
         encoder.intField(4, Int(maxDrawableCount))
     }
 
@@ -181,11 +182,20 @@ extension RasterizationOptions: ProtobufMessage {
         var options = RasterizationOptions()
         while let field = try decoder.nextField() {
             switch field.tag {
-            case 1: options.colorMode = try decoder.enumField(field) ?? .nonLinear
-            case 2: options.rbColorMode = Int32(try decoder.intField(field))
-            case 3: options.flags = Flags(rawValue: UInt32(try decoder.intField(field)))
-            case 4: options.maxDrawableCount = Int8(try decoder.intField(field))
-            default: try decoder.skipField(field)
+            case 1:
+                options.colorMode = try decoder.enumField(field) ?? .nonLinear
+            case 2:
+                if let mode = Int32(exactly: try decoder.intField(field)) {
+                    options.rbColorMode = mode
+                }
+            case 3:
+                options.flags = Flags(rawValue: try decoder.uint32Field(field))
+            case 4:
+                if let count = Int8(exactly: try decoder.intField(field)) {
+                    options.maxDrawableCount = count
+                }
+            default:
+                try decoder.skipField(field)
             }
         }
         self = options

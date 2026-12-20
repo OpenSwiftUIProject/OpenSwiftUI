@@ -25,7 +25,7 @@ extension TypesettingConfigurationKey: UITraitBridgedEnvironmentKey {
         case .automatic, .contentAware:
             mutableTraits.typesettingLanguage = nil
         @unknown default:
-            _openSwiftUIUnreachableCode()
+            _openSwiftUIUnreachableError()
         }
     }
 }

@@ -130,7 +130,7 @@ extension GraphicsImage {
             case .privateSystem:
                 return UIImage(_systemName: name)
             @unknown default:
-                _openSwiftUIUnreachableCode()
+                _openSwiftUIUnreachableError()
             }
         }
     }

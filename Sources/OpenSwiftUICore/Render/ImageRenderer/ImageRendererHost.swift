@@ -266,10 +266,7 @@ final package class ImageRendererHost<Content>: ViewRendererHost where Content: 
             if let version, current.value <= version {
                 return
             }
-            if printTree == nil {
-                printTree = ProcessEnvironment.bool(forKey: "OPENSWIFTUI_PRINT_TREE")
-            }
-            if let printTree, printTree {
+            if readEnvironment(&printTree, "OPENSWIFTUI_PRINT_TREE") {
                 print("Rendering image \(address(of: self)):\n\(list.description)")
             }
             renderer(current.value, viewGraph.size.value) { context in

@@ -605,10 +605,12 @@ package func readEnvironment(_ value: inout Bool?, _ key: UnsafePointer<CChar>) 
     if let existing = value {
         return existing
     }
-    guard let env = getenv(key) else {
-        return false
+    let result: Bool
+    if let env = getenv(key) {
+        result = atoi(env) != 0
+    } else {
+        result = false
     }
-    let result = atoi(env) != 0
     value = result
     return result
 }
