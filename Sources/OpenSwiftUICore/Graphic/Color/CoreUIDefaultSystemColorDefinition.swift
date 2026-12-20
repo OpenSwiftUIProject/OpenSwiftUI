@@ -114,6 +114,33 @@ package struct CUIDesignLibraryCacheKey: Hashable {
     }
 }
 
+// MARK: - CoreUIDesignLibraryStyle
+
+#if os(macOS)
+package struct CoreUIDesignLibraryStyle: ShapeStyle, PrimitiveShapeStyle {
+    package var name: CUIColorName
+
+    package init(name: CUIColorName) {
+        self.name = name
+    }
+
+    package func _apply(to shape: inout _ShapeStyle_Shape) {
+        var key = CUIDesignLibraryCacheKey(name: name, in: shape.environment)
+        var entry = key.fetch()
+        switch shape.operation {
+        case .fallbackColor:
+            if entry.blendMode != .normal, key.props.styling == .vibrant {
+                key.props.styling = .fauxVibrant
+                entry = key.fetch()
+            }
+            shape.result = .color(Color(entry.color))
+        default:
+            _BlendModeShapeStyle(style: entry.color, blendMode: entry.blendMode)._apply(to: &shape)
+        }
+    }
+}
+#endif
+
 // MARK: - CoreUIDefaultSystemColorDefinition
 
 struct CoreUIDefaultSystemColorDefinition: SystemColorDefinition {
