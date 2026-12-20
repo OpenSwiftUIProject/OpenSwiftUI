@@ -740,7 +740,7 @@ extension ProtobufEncoder {
     ///   - tag: The tag of the field.
     ///   - value: The value to encode.
     @inline(__always)
-    package mutating func messageField<T>(_ tag: T, _ value: ProtobufEncodableMessage) throws where T: ProtobufTag {
+    package mutating func messageField<T, U>(_ tag: T, _ value: U) throws where T: ProtobufTag, U: ProtobufEncodableMessage {
         try messageField(tag.rawValue, value)
     }
     
