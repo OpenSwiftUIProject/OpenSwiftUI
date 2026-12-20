@@ -17,6 +17,30 @@ struct ArchiveWriterTests {
     }
 
     @Test
+    func finalizationIsIdempotent() throws {
+        let writer = DataArchiveWriter()
+        _ = try writer.addAttachment(data: Data([0xAB]))
+        let expected =
+            "00000000000000000000000000000000" +
+            "ab000000000000000000000000000000" +
+            "10000000000000000100000000000000" +
+            "01000000711a56d1"
+        try writer.finalize()
+        #expect(try writer.finalizeData().hexString == expected)
+        try writer.finalize()
+        #expect(try writer.finalizeData().hexString == expected)
+    }
+
+    @Test
+    func typedBufferAppendsAllBytes() throws {
+        let writer = DataArchiveWriter()
+        let buffer = [UInt16(0x2211).littleEndian, UInt16(0x4433).littleEndian]
+        try buffer.withUnsafeBufferPointer { try writer.append($0) }
+        try writer.append(UnsafeBufferPointer<UInt16>(start: nil, count: 0))
+        #expect(try writer.finalizeData().hexString == "1122334400000000711a56d1")
+    }
+
+    @Test
     func attachmentLayoutAndDeduplication() throws {
         let writer = DataArchiveWriter()
         #expect(try writer.addAttachment(data: Data([0xAB])) == 0)
@@ -128,6 +152,33 @@ struct ArchiveWriterTests {
             "ab000000000000000000000000000000" +
             "10000000000000000100000000000000" +
             "01000000711a56d1")
+    }
+
+    @Test
+    func fileArchiveMatchesDataAfterDuplicateRewind() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: url) }
+        try Data(repeating: 0xFF, count: 512).write(to: url)
+        let fileWriter = try FileArchiveWriter(url: url)
+        let dataWriter = DataArchiveWriter()
+        for writer in [fileWriter, dataWriter] as [ArchiveWriter] {
+            #expect(try writer.addAttachment(data: Data([1, 2])) == 0)
+            #expect(try writer.addAttachment { writer in
+                try writer.append(Data([1]))
+                try writer.append(Data([2]))
+            } == 0)
+            #expect(try writer.addAttachment(data: Data([3])) == 1)
+            try writer.finalize()
+        }
+        let result = try Data(contentsOf: url)
+        #expect(result.hexString ==
+            "00000000000000000000000000000000" +
+            "01020000000000000000000000000000" +
+            "03000000000000000000000000000000" +
+            "10000000000000000200000000000000" +
+            "20000000000000000100000000000000" +
+            "02000000711a56d1")
+        #expect(try dataWriter.finalizeData() == result)
     }
 
     @Test
