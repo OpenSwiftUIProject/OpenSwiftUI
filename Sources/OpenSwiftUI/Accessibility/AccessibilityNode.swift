@@ -6,6 +6,7 @@
 //  Status: WIP
 //  ID: 2F6327E72581B7F866C81F7546545BE8 (SwiftUI)
 
+import Dispatch
 import Foundation
 import OpenAttributeGraphShims
 @_spi(ForOpenSwiftUIOnly)
@@ -575,11 +576,28 @@ class AccessibilityNode: AccessibilityNodeBase {
               impliedVisibility(consideringParent: true, with: nil) != .hidden else {
             return
         }
-        #if canImport(UIKit)
+        #if os(iOS) || os(visionOS)
         guard viewRendererHost is UIView else { return }
+        let notification = AccessibilityCore.Notification.ScreenChanged(
+            nextElement: nil,
+            updateImmediately: false
+        )
+        DispatchQueue.main.async {
+            notification.post()
+        }
+        #elseif os(macOS)
+        guard let host = viewRendererHost as? NSView else { return }
+        let notification = AccessibilityCore.Notification.ScreenChanged(
+            sourceElement: host,
+            nextElement: nil,
+            updateImmediately: false
+        )
+        DispatchQueue.main.async {
+            notification.post()
+        }
+        #else
+        _openSwiftUIPlatformUnimplementedWarning()
         #endif
-        // TODO: Schedule AccessibilityCore.ScreenChanged on the main queue.
-        _openSwiftUIUnimplementedFailure()
     }
 
     private func scheduleNotifyForAttachmentChange(

@@ -232,11 +232,72 @@ extension AccessibilityProperties {
     }
 }
 
-// MARK: - AccessibilityFocus.FocusNotification
+// MARK: - AccessibilityTechnologies + enabledTechnologies
+
+extension AccessibilityTechnologies {
+    package static var enabledTechnologies: AccessibilityTechnologies {
+        let enabled = AccessibilityTechnology.allCases.filter { technology in
+            switch technology {
+            case .voiceOver:
+                NSWorkspace.shared.isVoiceOverEnabled
+            case .switchControl:
+                NSWorkspace.shared.isSwitchControlEnabled
+            case .fullKeyboardAccess:
+                NSWorkspace.shared.isAccessibilityFullKeyboardAccessEnabled
+            case .voiceControl:
+                // TODO: Check SpeechObjects SODictationPreferences.sharedDictationPreferences.useCommandAndControl
+                false
+            case .hoverText:
+                UserDefaults.standard.persistentDomain(forName: "com.apple.universalaccess")?["hoverTextEnabled"] as? Bool ?? false
+            case .assistiveAccess:
+                false
+            }
+        }
+        return AccessibilityTechnologies(list: enabled)
+    }
+}
+
+// MARK: - AccessibilityFocus + AppKit
 
 extension AccessibilityFocus {
     private struct FocusNotification {
         var element: PlatformAccessibilityElement?
+    }
+
+    private static var focusNotificationsByTechnology: [AccessibilityTechnology?: FocusNotification] = [:]
+
+    static var currentFocus = AccessibilityFocus()
+
+    static func updateCurrentFocusIfNeeded() {
+        guard !focusNotificationsByTechnology.isEmpty else {
+            return
+        }
+        var updatedFocus = currentFocus
+        func update(_ notification: FocusNotification, for technology: AccessibilityTechnology?) {
+            let technologies: [AccessibilityTechnology]
+            if let technology {
+                technologies = [technology]
+            } else {
+                technologies = AccessibilityTechnologies.enabledTechnologies.list
+            }
+            let target = notification.element.map { Target(platformAccessibilityElement: $0) }
+            for technology in technologies {
+                updatedFocus.byTechnology[technology] = target
+            }
+        }
+        if let notification = focusNotificationsByTechnology.removeValue(forKey: nil) {
+            update(notification, for: nil)
+        }
+        let enabledTechnologies = AccessibilityTechnologies.enabledTechnologies.list.filter {
+            AccessibilityTechnology.focusSupportingTechnologies.contains($0)
+        }
+        for technology in enabledTechnologies {
+            if let notification = focusNotificationsByTechnology[technology] {
+                update(notification, for: technology)
+            }
+        }
+        currentFocus = updatedFocus
+        focusNotificationsByTechnology = [:]
     }
 }
 
@@ -495,6 +556,22 @@ extension AccessibilityCore {
                 if let nextElement {
                     userInfo[.init(rawValue: "AXElementToFocusForLayoutChange")] = nextElement
                 }
+                return Info(element: sourceElement, userInfo: userInfo)
+            }
+        }
+
+        struct ScreenChanged: AccessibilityCoreNotification {
+            var sourceElement: PlatformAccessibilityElement
+            var nextElement: PlatformAccessibilityElement?
+            var updateImmediately: Bool
+
+            static var name: NSAccessibility.Notification { .layoutChanged }
+
+            var info: Info {
+                let userInfo: [NSAccessibility.NotificationUserInfoKey: Any] = [
+                    .init(rawValue: "AXScreenChanged"): true,
+                    .uiElements: [sourceElement],
+                ]
                 return Info(element: sourceElement, userInfo: userInfo)
             }
         }

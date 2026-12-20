@@ -37,6 +37,10 @@ public struct AccessibilityTechnologies: SetAlgebra, Sendable {
 
     private var technologySet: AccessibilityTechnologySet
 
+    var list: [AccessibilityTechnology] {
+        technologySet.list
+    }
+
     @inline(__always)
     func assertAllSupportFocus() {
         technologySet.assertAllSupportFocus()

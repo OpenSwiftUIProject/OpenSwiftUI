@@ -344,6 +344,40 @@ struct UIKitAccessibilityPropertyApplicator: AccessibilityPlatformPropertyApplic
     }
 }
 
+// MARK: - AccessibilityFocus + UIKit
+
+extension AccessibilityFocus {
+    private static var accessibilityFocusNeedsUpdate = false
+    private static var lastFocus = AccessibilityFocus()
+
+    static var currentFocus: AccessibilityFocus {
+        if accessibilityFocusNeedsUpdate {
+            lastFocus = resolvePlatformFocus()
+            accessibilityFocusNeedsUpdate = false
+        }
+        return lastFocus
+    }
+
+    private static func resolvePlatformFocus() -> AccessibilityFocus {
+        var focus = AccessibilityFocus()
+        for technology in AccessibilityTechnology.focusSupportingTechnologies {
+            let identifier: UIAccessibility.AssistiveTechnologyIdentifier
+            switch technology {
+            case .voiceOver:
+                identifier = .notificationVoiceOver
+            case .switchControl:
+                identifier = .notificationSwitchControl
+            default:
+                continue
+            }
+            if let element = UIAccessibility.focusedElement(using: identifier) as? PlatformAccessibilityElement {
+                focus.byTechnology[technology] = Target(platformAccessibilityElement: element)
+            }
+        }
+        return focus
+    }
+}
+
 // MARK: - AccessibilityCoreNotification
 
 protocol AccessibilityCoreNotification {

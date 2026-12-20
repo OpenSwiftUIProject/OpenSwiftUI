@@ -114,6 +114,21 @@ struct AccessibilityFocus {
         }
     }
 
+    func filtered(for host: any ViewRendererHost) -> AccessibilityFocus {
+        AccessibilityFocus(
+            byTechnology: byTechnology.filter { _, target in
+                guard let element = target.platformAccessibilityElement else {
+                    return false
+                }
+                return host.containsAccessibilityElement(element)
+            }
+        )
+    }
+
+    #if !os(iOS) && !os(visionOS) && !os(macOS)
+    static var currentFocus: AccessibilityFocus { AccessibilityFocus() }
+    #endif
+
     static func move(to element: PlatformAccessibilityElement, for technologies: AccessibilityTechnologies) {
         guard technologies.contains(.voiceOver) else {
             return
@@ -180,5 +195,30 @@ extension _GraphInputs {
     var accessibilityFocus: Attribute<AccessibilityFocus>? {
         get { self[AccessibilityFocusInputKey.self].attribute }
         set { self[AccessibilityFocusInputKey.self] = .init(newValue) }
+    }
+}
+
+// MARK: - ViewRendererHost + containsAccessibilityElement
+
+extension ViewRendererHost {
+    func containsAccessibilityElement(_ element: PlatformAccessibilityElement) -> Bool {
+        if let node = (element as? AccessibilityNode) ?? element.accessibilityNodeForPlatformElement,
+           let host = node.viewRendererHost,
+           host === self {
+            return true
+        }
+        #if canImport(Darwin)
+        var contains = false
+        element.traverseAncestors { ancestor in
+            if ancestor === self {
+                contains = true
+                return false
+            }
+            return true
+        }
+        return contains
+        #else
+        return false
+        #endif
     }
 }
