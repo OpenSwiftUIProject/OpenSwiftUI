@@ -24,6 +24,7 @@ OPENSWIFTUI_ASSUME_NONNULL_BEGIN
 - (NSRange)_nsrangeForTextRange:(UITextRange *)range OPENSWIFTUI_SWIFT_NAME(_nsrange(for:));
 - (nullable id)_textInputForReveal;
 - (NSComparisonResult)accessibilityCompareGeometry:(NSObject *)element;
+- (nullable id)accessibilityContainer;
 @end
 
 @interface NSObject (OpenSwiftUIFocus)
