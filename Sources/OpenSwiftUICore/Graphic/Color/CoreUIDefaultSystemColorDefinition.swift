@@ -37,8 +37,8 @@ package struct CUIDesignLibraryCacheKey: Hashable {
                 contrast: env.colorSchemeContrast,
                 gamut: env.displayGamut,
                 styling: env.backgroundMaterial == nil
-                    ? ._0
-                    : (env.allowsVibrantBlending ? ._1 : ._2 )
+                    ? .default
+                    : (env.allowsVibrantBlending ? .vibrant : .fauxVibrant)
             )
         }
     }
@@ -50,8 +50,8 @@ package struct CUIDesignLibraryCacheKey: Hashable {
     package init(name: CUIColorName, in env: EnvironmentValues, allowsBlendMode: Bool = true) {
         self.name = name
         var props = env[Props.self]
-        if !allowsBlendMode, props.styling == ._1 {
-            props.styling = ._2
+        if !allowsBlendMode, props.styling == .vibrant {
+            props.styling = .fauxVibrant
         }
         self.props = props
     }
