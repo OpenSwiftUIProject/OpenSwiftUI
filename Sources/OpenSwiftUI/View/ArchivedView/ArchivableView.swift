@@ -39,26 +39,27 @@ extension _ArchivableView {
         view: _GraphValue<Self>,
         inputs: _ViewInputs
     ) -> _ViewOutputs {
-        guard inputs.archivedView.isArchived else {
+        var outputs: _ViewOutputs
+        if inputs.archivedView.isArchived {
+            outputs = _ViewOutputs()
+            if inputs.preferences.requiresDisplayList {
+                let identity = DisplayList.Identity()
+                inputs.pushIdentity(identity)
+                outputs.displayList = Attribute(
+                    ArchivableDisplayList(
+                        identity: identity,
+                        view: view.value,
+                        position: inputs.animatedPosition(),
+                        size: inputs.animatedSize(),
+                        containerPosition: inputs.containerPosition,
+                        contentSeed: .init()
+                    )
+                )
+            }
+        } else {
             var inputs = inputs
             inputs.requestsLayoutComputer = false
-            return makeView(view: view, inputs: inputs)
-        }
-
-        var outputs = _ViewOutputs()
-        if inputs.preferences.requiresDisplayList {
-            let identity = DisplayList.Identity()
-            inputs.pushIdentity(identity)
-            outputs.displayList = Attribute(
-                ArchivableDisplayList(
-                    identity: identity,
-                    view: view.value,
-                    position: inputs.animatedPosition(),
-                    size: inputs.animatedSize(),
-                    containerPosition: inputs.containerPosition,
-                    contentSeed: .init()
-                )
-            )
+            outputs = makeView(view: view, inputs: inputs)
         }
         if inputs.requestsLayoutComputer {
             outputs.layoutComputer = Attribute(
@@ -96,7 +97,7 @@ private struct ArchivableFactory<V>: Codable, _DisplayList_ViewFactory where V: 
     }
 
     func encoding() -> (id: String, data: any Codable)? {
-        (_typeName(V.self), view)
+        (_typeName(V.self), self)
     }
 }
 
