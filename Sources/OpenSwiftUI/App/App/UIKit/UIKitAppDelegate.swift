@@ -206,7 +206,7 @@ final class AppSceneDelegate: UIResponder, UIWindowSceneDelegate {
             restorationSceneItemID = nil
             restorationData = [:]
         }
-        sceneStorageValues = SceneStorageValues(restorationData)
+        sceneStorageValues = SceneStorageValues(encodedValues: restorationData)
         let bridge = SceneBridge()
         bridge.windowScene = windowScene
         sceneBridge = bridge
