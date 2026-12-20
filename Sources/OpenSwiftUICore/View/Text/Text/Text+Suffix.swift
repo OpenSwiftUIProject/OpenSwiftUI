@@ -76,7 +76,10 @@ package enum ResolvedTextSuffix: Equatable {
     case alwaysVisible(Text.Layout.Line, [ShapeStyle.Pack.Style])
 
     var accessibilityLine: NSAttributedString? {
-        line?.attributedString
+        switch self {
+        case let .alwaysVisible(line, _): line.attributedString
+        case .none, .truncated: nil
+        }
     }
 
     package var line: Text.Layout.Line? {

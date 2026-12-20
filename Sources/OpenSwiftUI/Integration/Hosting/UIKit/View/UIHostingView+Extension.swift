@@ -242,6 +242,8 @@ extension _UIHostingView: ViewRendererHost {
         guard let value = base.as(type) else {
             if FocusHost.self == type {
                 return unsafeBitCast(self as any FocusHost, to: T.self)
+            } else if AccessibilityHost.self == type {
+                return unsafeBitCast(self as any AccessibilityHost, to: T.self)
             } else if PlatformItemListHost.self == type {
                 return self as? T
             } else if UIViewControllerProvider.self == type {
@@ -308,6 +310,9 @@ extension _UIHostingView: ViewRendererHost {
         if let displayGamut = DisplayGamut(rawValue: traitCollection.displayGamut.rawValue) {
             environment.displayGamut = displayGamut
         }
+        if accessibilityEnabled {
+            environment.accessibilityEnabled = true
+        }
         #if os(iOS)
         environment.feedbackCache = feedbackCache
         #endif
@@ -370,7 +375,23 @@ extension _UIHostingView: ViewRendererHost {
     }
 
     package func updateAccessibilityEnvironment() {
-        _openSwiftUIUnimplementedWarning()
+        if !accessibilityEnabled, UIHostingViewBase.isSystemAccessibilityEnabled {
+            accessibilityEnabled = true
+        }
+        _ = accessibilityNodes
+    }
+}
+
+// MARK: - _UIHostingView + AccessibilityHost
+
+extension _UIHostingView: AccessibilityHost {
+    func accessibilityDidChange(nodes: () -> [AccessibilityNode]) {
+        guard viewGraph.accessibilityEnabled else {
+            return
+        }
+        for node in nodes() {
+            node.updatePlatformProperties()
+        }
     }
 }
 

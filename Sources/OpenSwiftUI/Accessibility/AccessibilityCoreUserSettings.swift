@@ -7,10 +7,51 @@
 
 #if canImport(UIKit)
 import Accessibility
+import Foundation
+import libAccessibilityPrivate
 package import OpenSwiftUICore
 
 extension AccessibilityCore {
     package enum UserSettings {
+        package static let visualDidChangeNotifications: [Foundation.Notification.Name] = [
+            UIAccessibility.differentiateWithoutColorDidChangeNotification,
+            UIAccessibility.reduceTransparencyStatusDidChangeNotification,
+            UIAccessibility.reduceMotionStatusDidChangeNotification,
+            UIAccessibility.invertColorsStatusDidChangeNotification,
+            UIAccessibility.darkerSystemColorsStatusDidChangeNotification,
+            UIAccessibility.buttonShapesEnabledStatusDidChangeNotification,
+            UIAccessibility.prefersCrossFadeTransitionsStatusDidChange,
+            .axsIncreaseButtonLegibility,
+            UILargeContentViewerInteraction.enabledStatusDidChangeNotification,
+        ]
+
+        package static let settingsNotifications: [Foundation.Notification.Name] = [
+            AccessibilitySettings.animatedImagesEnabledDidChangeNotification,
+            .axsPhotosensitiveMitigationEnabled,
+        ]
+
+        package static let didChangeNotifications: [Foundation.Notification.Name] = {
+            var notifications = settingsNotifications
+            notifications.append(contentsOf: visualDidChangeNotifications)
+            notifications.append(contentsOf: AccessibilityTechnology.allCases.compactMap { technology -> Foundation.Notification.Name? in
+                switch technology {
+                case .voiceOver:
+                    return UIAccessibility.voiceOverStatusDidChangeNotification
+                case .switchControl:
+                    return UIAccessibility.switchControlStatusDidChangeNotification
+                case .fullKeyboardAccess:
+                    return .axsFullKeyboardAccessEnabled
+                case .voiceControl:
+                    return .axsCommandAndControlEnabled
+                case .hoverText:
+                    return .axsHoverTextEnabled
+                case .assistiveAccess:
+                    return nil
+                }
+            })
+            return notifications
+        }()
+
         package static func resolve(into environment: inout EnvironmentValues) {
             environment.accessibilityDifferentiateWithoutColor = UIAccessibility.shouldDifferentiateWithoutColor
             environment.accessibilityReduceTransparency = UIAccessibility.isReduceTransparencyEnabled
@@ -57,9 +98,6 @@ private func _AXSPhotosensitiveMitigationEnabled() -> Bool
 
 @_silgen_name("_AXSIncreaseButtonLegibility")
 private func _AXSIncreaseButtonLegibility() -> Bool
-
-@_silgen_name("_AXSFullKeyboardAccessEnabled")
-private func _AXSFullKeyboardAccessEnabled() -> Bool
 
 @_silgen_name("_AXSCommandAndControlEnabled")
 private func _AXSCommandAndControlEnabled() -> Bool

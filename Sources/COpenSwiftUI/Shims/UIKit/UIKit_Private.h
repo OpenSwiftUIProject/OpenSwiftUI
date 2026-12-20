@@ -24,6 +24,7 @@ OPENSWIFTUI_ASSUME_NONNULL_BEGIN
 - (NSRange)_nsrangeForTextRange:(UITextRange *)range OPENSWIFTUI_SWIFT_NAME(_nsrange(for:));
 - (nullable id)_textInputForReveal;
 - (NSComparisonResult)accessibilityCompareGeometry:(NSObject *)element;
+- (nullable id)accessibilityContainer;
 @end
 
 @interface NSObject (OpenSwiftUIFocus)
@@ -172,6 +173,9 @@ bool UIViewIgnoresTouchEvents(UIView *view);
 
 OPENSWIFTUI_EXPORT
 float UIAnimationDragCoefficient(void);
+
+OPENSWIFTUI_EXPORT
+BOOL _UIAccessibilityFullKeyboardAccessEnabled(void);
 
 // MARK: - UIUpdate related private API from UIKitCore
 

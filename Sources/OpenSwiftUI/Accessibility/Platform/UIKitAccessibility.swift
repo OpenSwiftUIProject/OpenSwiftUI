@@ -376,6 +376,22 @@ extension AccessibilityFocus {
         }
         return focus
     }
+
+    @discardableResult
+    static func changed<H: ViewRendererHost>(
+        from oldElement: PlatformAccessibilityElement?,
+        to newElement: PlatformAccessibilityElement?,
+        within host: H
+    ) -> Bool {
+        accessibilityFocusNeedsUpdate = true
+        if let newElement, host.shouldNotifyForAccessibilityFocus(of: newElement) {
+            return true
+        }
+        if let oldElement, host.shouldNotifyForAccessibilityFocus(of: oldElement) {
+            return true
+        }
+        return oldElement == nil && newElement == nil
+    }
 }
 
 // MARK: - AccessibilityCoreNotification
@@ -510,8 +526,8 @@ extension PlatformAccessibilityElementProtocol where Self: NSObject {
             guard body(current) else {
                 return
             }
-            if current.responds(to: #selector(getter: UIAccessibilityElement.accessibilityContainer)),
-               let container = (current as AnyObject).accessibilityContainer as? PlatformAccessibilityElement {
+            if current.responds(to: #selector(NSObject.accessibilityContainer)),
+               let container = current.accessibilityContainer() as? PlatformAccessibilityElement {
                 element = container
             } else if let view = current as? UIView {
                 element = view.superview

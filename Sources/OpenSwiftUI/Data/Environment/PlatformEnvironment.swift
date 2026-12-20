@@ -7,8 +7,15 @@
 //  ID: C3D4386B65791FA87065FFB821A7CBCF (SwiftUI)
 
 import COpenSwiftUI
+@_spi(ForOpenSwiftUIOnly)
+@_spi(Private)
 import OpenSwiftUICore
 import UIFoundation_Private
+#if canImport(UIKit)
+import UIKit
+#elseif canImport(AppKit)
+import AppKit
+#endif
 #if os(iOS) || os(visionOS)
 typealias TraitCollection = UITraitCollection
 #elseif os(macOS)
@@ -71,7 +78,55 @@ struct OpenSwiftUIAccessibilityTextResolver: AccessibilityTextAttributeResolver 
     func resolveDefaultAttributes(
         _ attributes: inout [NSAttributedString.Key: Any]
     ) {
-        _openSwiftUIUnimplementedWarning()
+        #if canImport(UIKit)
+        if let font = attributes[.font] as? UIFont {
+            attributes[.coreAXFontName] = font.fontName
+            attributes[.coreAXFontSize] = font.pointSize
+            attributes[.coreAXFontFamily] = font.familyName
+        }
+        if let color = attributes[.foregroundColor] as? UIColor {
+            attributes[.coreAXForegroundColor] = color.cgColor
+        }
+        if attributes[.strikethroughStyle] != nil {
+            attributes[.coreAXStrikethrough] = true
+        }
+        if attributes[.underlineStyle] != nil {
+            attributes[.coreAXUnderline] = true
+        }
+        if let paragraphStyle = attributes[.paragraphStyle] as? NSParagraphStyle {
+            attributes[.coreAXAlignment] = paragraphStyle.alignment.rawValue
+        }
+        if let attachment = attributes[.attachment] as? NSTextAttachment {
+            attributes[.coreAXAttachment] = attachment
+        }
+        if let link = attributes[.link] {
+            attributes[.coreAXLink] = link
+        }
+        #elseif canImport(AppKit)
+        if let font = attributes[.font] as? NSFont {
+            attributes[.coreAXFontName] = font.fontName
+            attributes[.coreAXFontSize] = font.pointSize
+            attributes[.coreAXFontFamily] = font.familyName
+        }
+        if let color = attributes[.foregroundColor] as? NSColor {
+            attributes[.coreAXForegroundColor] = color.cgColor
+        }
+        if attributes[.strikethroughStyle] != nil {
+            attributes[.coreAXStrikethrough] = true
+        }
+        if attributes[.underlineStyle] != nil {
+            attributes[.coreAXUnderline] = true
+        }
+        if let paragraphStyle = attributes[.paragraphStyle] as? NSParagraphStyle {
+            attributes[.coreAXAlignment] = paragraphStyle.alignment.rawValue
+        }
+        if let attachment = attributes[.attachment] as? NSTextAttachment {
+            attributes[.coreAXAttachment] = attachment
+        }
+        if let link = attributes[.link] {
+            attributes[.coreAXLink] = link
+        }
+        #endif
     }
 
     func resolveTextStyleAttributes(
@@ -79,7 +134,21 @@ struct OpenSwiftUIAccessibilityTextResolver: AccessibilityTextAttributeResolver 
         textStyle: Text.Style,
         environment: EnvironmentValues
     ) {
-        _openSwiftUIUnimplementedWarning()
+        guard let accessibility = textStyle.accessibility else {
+            return
+        }
+        if let contentType = accessibility.contentType {
+            attributes[.coreAXTextualContext] = contentType.rawValue
+        }
+        if let headingLevel = accessibility.headingLevel {
+            attributes[.coreAXTextHeadingLevel] = headingLevel.rawValue
+        }
+        if let label = accessibility.label {
+            attributes[.coreAXLabel] = label.resolveString(in: environment)
+        }
+        if let durationTimeMMSS = accessibility.durationTimeMMSS {
+            attributes[.coreAXDurationTimeMMSS] = durationTimeMMSS
+        }
     }
 
     func resolveAccessibilitySpeechAttributes(
@@ -88,7 +157,26 @@ struct OpenSwiftUIAccessibilityTextResolver: AccessibilityTextAttributeResolver 
         environment: EnvironmentValues,
         includeDefaultAttributes: Bool
     ) {
-        _openSwiftUIUnimplementedWarning()
+        if let priority = speechAttr.announcementsPriority {
+            attributes[.coreAXSpeechAnnouncementPriority] = priority.platformRawValue
+        }
+        if let alwaysIncludesPunctuation = speechAttr.alwaysIncludesPunctuation {
+            attributes[.coreAXSpeechPunctuation] = alwaysIncludesPunctuation
+        }
+        if let spellsOutCharacters = speechAttr.spellsOutCharacters {
+            attributes[.coreAXSpeechSpellOut] = spellsOutCharacters
+        }
+        if let adjustedPitch = speechAttr.adjustedPitch {
+            attributes[.coreAXSpeechPitch] = adjustedPitch + 1.0
+        }
+        if let phonetic = speechAttr.phoneticRepresentation {
+            attributes[.coreAXSpeechIPANotation] = phonetic
+        }
+        if includeDefaultAttributes,
+           attributes[.coreAXSpeechLanguage] == nil,
+           let languageCode = environment.locale.bcp47LanguageCode {
+            attributes[.coreAXSpeechLanguage] = languageCode
+        }
     }
 }
 

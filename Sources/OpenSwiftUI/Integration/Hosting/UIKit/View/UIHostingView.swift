@@ -158,16 +158,14 @@ open class _UIHostingView<Content>: UIView, XcodeViewDebugDataProvider where Con
 
     package var accessibilityEnabled: Bool {
         get {
-            viewGraph.accessibilityEnabled
+            _base.accessibilityEnabled
         }
         set {
-            let oldValue = viewGraph.accessibilityEnabled
-            viewGraph.accessibilityEnabled = newValue
-            guard oldValue != newValue else {
-                return
+            let oldValue = _base.accessibilityEnabled
+            _base.accessibilityEnabled = newValue
+            if oldValue != newValue {
+                AccessibilityFocus.changed(from: nil, to: nil, within: self)
             }
-            invalidateProperties(.environment)
-            // AccessibilityFocus.changed(from: nil, to: nil, within: self)
         }
     }
 
@@ -197,6 +195,7 @@ open class _UIHostingView<Content>: UIView, XcodeViewDebugDataProvider where Con
         if _UIUpdateAdaptiveRateNeeded() {
             _base.viewGraph.append(feature: EnableVFDFeature())
         }
+        _base.viewGraph.append(feature: AccessibilityViewGraph())
         // TODO
         super.init(frame: .zero)
         _base.viewGraph.append(feature: HostViewGraph(host: self))
@@ -232,6 +231,20 @@ open class _UIHostingView<Content>: UIView, XcodeViewDebugDataProvider where Con
             addGestureRecognizer(gestureRecognizer)
         }
         addGestureRecognizer(eventBridge.hoverGestureRecognizer)
+        for name in AccessibilityCore.UserSettings.didChangeNotifications {
+            NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(accessibilityBooleanDidChange(_:)),
+                name: name,
+                object: nil
+            )
+        }
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(accessibilityFocusedElementDidChange(_:)),
+            name: UIAccessibility.elementFocusedNotification,
+            object: nil
+        )
         // TODO
         HostingViewRegistry.shared.add(self)
         Update.end()
@@ -648,6 +661,79 @@ open class _UIHostingView<Content>: UIView, XcodeViewDebugDataProvider where Con
         with coordinator: UIFocusAnimationCoordinator
     ) {
         focusBridge.didUpdateFocus(in: context, with: coordinator)
+    }
+
+    // MARK: - Accessibility
+
+    override dynamic open var accessibilityElements: [Any]? {
+        get {
+            uiKitAccessibilityElements(options: [.sorted, .flattenIgnored])
+        }
+        set { _openSwiftUIEmptyStub() }
+    }
+
+    override dynamic open func accessibilityElementCount() -> Int {
+        uiKitAccessibilityElements(options: .flattenIgnored).count
+    }
+
+    override dynamic open var automationElements: [Any]? {
+        get {
+            uiKitAccessibilityElements(options: .forAutomation)
+        }
+        set { _openSwiftUIEmptyStub() }
+    }
+
+    @objc func accessibilityShouldEnumerateContainerElementsArrayDirectly() -> Bool {
+        true
+    }
+
+    @objc func _accessibilityAutomationHitTestReverseOrder() -> Bool {
+        true
+    }
+
+    @objc func _accessibilityIsSwiftUIHostingView() -> Bool {
+        true
+    }
+
+    @objc var _accessibilityIsSwiftUIHostingCellView: Bool {
+        false
+    }
+
+    @objc func accessibilityReinstantiateIfNeeded() {
+        Update.ensure {
+            viewGraph.uninstantiate()
+            viewGraph.instantiateIfNeeded()
+        }
+    }
+
+    @objc func accessibilityBooleanDidChange(_ notification: Notification) {
+        invalidateProperties(.environment)
+    }
+
+    @objc func accessibilityFocusedElementDidChange(_ notification: Notification) {
+        let focusedElement = notification.userInfo?[UIAccessibility.focusedElementUserInfoKey] as? PlatformAccessibilityElement
+        let unfocusedElement = notification.userInfo?[UIAccessibility.unfocusedElementUserInfoKey] as? PlatformAccessibilityElement
+        if AccessibilityFocus.changed(from: focusedElement, to: unfocusedElement, within: self) {
+            DispatchQueue.main.async { [weak self] in
+                self?.viewGraph.setAccessibilityFocusNeedsUpdate()
+            }
+        }
+    }
+
+    func uiKitAccessibilityElements(
+        options: AccessibilityCore.TraversalOptions
+    ) -> [PlatformAccessibilityElement] {
+        if !_base.accessibilityEnabled, UIHostingViewBase.isSystemAccessibilityEnabled {
+            accessibilityEnabled = true
+        }
+        var nodes = accessibilityNodes
+        if options.contains(.sorted) {
+            nodes = nodes.sorted(with: nil, explicitPriorityOnly: false, parentVisibility: nil)
+        }
+        let elements = AccessibilityCore.queryFilter(elements: nodes, options: options)
+            .map(\.representedElement)
+        let foreign = foreignSubviews.allObjects as [PlatformAccessibilityElement]
+        return elements.merge(with: foreign, options: options)
     }
 
     package func makeViewDebugData() -> Data? {

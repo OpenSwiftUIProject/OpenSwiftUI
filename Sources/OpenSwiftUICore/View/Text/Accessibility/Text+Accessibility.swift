@@ -145,6 +145,25 @@ final package class AccessibilityTextStorage: AnyTextStorage, @unchecked Sendabl
         self.base = base
     }
 
+    override package func resolve<T>(
+        into result: inout T,
+        in environment: EnvironmentValues,
+        with options: Text.ResolveOptions
+    ) where T: ResolvedTextContainer {
+        result.append(base.attributedString, in: environment, with: options)
+    }
+
+    override package func resolvesToEmpty(
+        in environment: EnvironmentValues,
+        with options: Text.ResolveOptions
+    ) -> Bool {
+        base.isEmpty
+    }
+
+    override package func isEqual(to other: AnyTextStorage) -> Bool {
+        (other as? AccessibilityTextStorage)?.base == base
+    }
+
     package var hasResolvableAttributes: Bool {
         base.attributedString.isDynamic
     }

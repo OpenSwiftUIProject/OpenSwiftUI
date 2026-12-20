@@ -11,7 +11,11 @@ import Foundation
 import OpenAttributeGraphShims
 @_spi(ForOpenSwiftUIOnly)
 import OpenSwiftUICore
+import OpenSwiftUI_SPI
 import struct OpenSwiftUICore.UniqueID
+#if canImport(UIKit)
+import UIKit
+#endif
 
 #if canImport(UIKit)
 typealias AccessibilityNodeBase = UIResponder
@@ -100,7 +104,7 @@ class AccessibilityNode: AccessibilityNodeBase {
     func updatePlatformProperties() {
         if platformElement != nil {
             // TODO: Apply platform properties and relationships to the element.
-            _openSwiftUIUnimplementedFailure()
+            _openSwiftUIUnimplementedWarning()
         }
         switch explicitVisibility ?? .container {
         case .container, .containerElement:
@@ -315,6 +319,49 @@ class AccessibilityNode: AccessibilityNodeBase {
         !properties.actions.isEmpty
     }
 
+    func hasAction(_ action: AccessibilityActionKind) -> Bool {
+        hasAction(AccessibilityVoidAction(kind: action))
+    }
+
+    func hasAction<A>(_ action: A) -> Bool where A: AccessibilityAction {
+        properties.actions.contains { $0.matches(action) }
+    }
+
+    var namedActions: [AnyAccessibilityAction.Resolved] {
+        var resolved: [AnyAccessibilityAction.Resolved] = []
+        var seenHashes: Set<Int> = []
+        for action in properties.actions {
+            guard let nameText = action.name,
+                  let attributedName = AccessibilityCore.textResolvedToAttributedText(
+                      nameText,
+                      in: environment
+                  ),
+                  attributedName.length > 0 else {
+                continue
+            }
+            let hash = attributedName.hashValue
+            guard !seenHashes.contains(hash) else {
+                continue
+            }
+            seenHashes.insert(hash)
+            let category: String?
+            switch action.category?.category {
+            case let .named(name):
+                category = AccessibilityCore.textResolvedToPlainText(name, in: environment)
+            case .edit:
+                #if canImport(UIKit)
+                category = UIAccessibilityCustomAction.editCategory
+                #else
+                category = nil
+                #endif
+            case .default, nil:
+                category = nil
+            }
+            resolved.append(.init(name: attributedName, category: category, image: nil))
+        }
+        return resolved
+    }
+
     var traits: AccessibilityNullableOptionSet<AccessibilityTraitSet> {
         if let cachedCombinedAttachment {
             return cachedCombinedAttachment.properties.traits
@@ -324,6 +371,138 @@ class AccessibilityNode: AccessibilityNodeBase {
             traits.merge(with: storage.attachment.properties.traits)
         }
         return traits
+    }
+
+    var impliedTraits: AXOpenSwiftUITraits {
+        let traits = properties.traits
+        var result: AXOpenSwiftUITraits = .none
+        for action in properties.actions {
+            if let role = action.impliedRole(for: traits) {
+                #if os(macOS)
+                if let roleTraits = role.resolved.traits {
+                    result = AXOpenSwiftUITraits(rawValue: result.rawValue | roleTraits.rawValue)
+                }
+                #else
+                result = AXOpenSwiftUITraits(rawValue: result.rawValue | role.resolved.traits.rawValue)
+                #endif
+            }
+        }
+        if let value = properties.value,
+           let role = value.impliedRole(for: traits) {
+            #if os(macOS)
+            if let roleTraits = role.resolved.traits {
+                result = AXOpenSwiftUITraits(rawValue: result.rawValue | roleTraits.rawValue)
+            }
+            #else
+            result = AXOpenSwiftUITraits(rawValue: result.rawValue | role.resolved.traits.rawValue)
+            #endif
+        }
+        return result
+    }
+
+    var resolvedTraits: AXOpenSwiftUITraits {
+        let traits = properties.traits
+        var result: AXOpenSwiftUITraits
+        switch impliedVisibility(consideringParent: false, with: nil) {
+        case .element:
+            result = impliedTraits
+            for trait in AccessibilityTrait.allCases where trait.isElementUITrait || trait.isContainerUITrait {
+                if traits[trait, default: false], let uiTrait = trait.uiTrait {
+                    result = AXOpenSwiftUITraits(rawValue: result.rawValue | uiTrait.rawValue)
+                }
+            }
+        case .container, .containerElement:
+            result = .none
+            for trait in AccessibilityTrait.allCases where trait.isContainerUITrait {
+                if traits[trait, default: false], let uiTrait = trait.uiTrait {
+                    result = AXOpenSwiftUITraits(rawValue: result.rawValue | uiTrait.rawValue)
+                }
+            }
+        case .hidden:
+            result = .none
+        }
+        if !isEnabled {
+            result = AXOpenSwiftUITraits(rawValue: result.rawValue | AXOpenSwiftUITraits.notEnabled.rawValue)
+        }
+        if let touchInfo = properties.touchInfo {
+            touchInfo.resolve(into: &result, for: traits)
+        }
+        #if canImport(UIKit)
+        if let explicit = properties.uiKitTraits {
+            result = AXOpenSwiftUITraits(rawValue: (result.rawValue & ~explicit.removed.rawValue) | explicit.added.rawValue)
+        }
+        #endif
+        return result
+    }
+
+    #if os(iOS) || os(visionOS)
+    var resolvedContainerType: UIAccessibilityContainerType? {
+        if properties.dataSeriesConfiguration != nil {
+            return .dataTable
+        }
+        if let tableContext = properties.tableContext {
+            switch tableContext {
+            case .table:
+                return .dataTable
+            default:
+                break
+            }
+        }
+        if impliedVisibility(consideringParent: true, with: nil) == .container,
+           properties.traits[.isTabBar, default: false] {
+            return .landmark
+        }
+        return nil
+    }
+    #endif
+
+    var contentPath: Path? {
+        for storage in attachmentsStorage.reversed() {
+            if let path = storage.geometry?.path {
+                return path
+            }
+        }
+        return nil
+    }
+
+    var globalFrame: CGRect? {
+        for storage in attachmentsStorage.reversed() {
+            if let frame = storage.geometry?.frame {
+                return frame
+            }
+        }
+        return nil
+    }
+
+    private func contentFrameFromChildren(
+        with visibility: AccessibilityVisibility.Resolved
+    ) -> CGRect? {
+        var path = Path()
+        for child in children {
+            guard let frame = child.contentFrame(with: visibility) else {
+                continue
+            }
+            path.accessibilityUnion(Path(frame))
+        }
+        guard !path.isEmpty else {
+            return nil
+        }
+        return path.boundingRect.standardized
+    }
+
+    func contentFrame(
+        with parentVisibility: AccessibilityVisibility.Resolved? = nil
+    ) -> CGRect? {
+        let visibility = impliedVisibility(consideringParent: true, with: parentVisibility)
+        switch visibility {
+        case .container, .containerElement:
+            return globalFrame ?? contentFrameFromChildren(with: visibility)
+        case .element, .hidden:
+            if let contentPath {
+                return contentPath.boundingRect.standardized
+            }
+            return globalFrame ?? contentFrameFromChildren(with: visibility)
+        }
     }
 
     var visibility: AccessibilityVisibilityStorage {
@@ -438,6 +617,14 @@ class AccessibilityNode: AccessibilityNodeBase {
     var resolvedPlainTextValue: String? {
         resolvedPlainTexts(properties.value?.valueDescription)
             ?? resolvedPlainTexts(resolvedToggleValue?.valueDescription)
+    }
+
+    var resolvedAttributedHint: NSAttributedString? {
+        resolvedAttributedTexts(properties.hints.isEmpty ? nil : properties.hints)
+    }
+
+    var resolvedPlainTextHint: String? {
+        resolvedPlainTexts(properties.hints)
     }
 
     var resolvedAttributedLabel: NSAttributedString? {

@@ -158,13 +158,22 @@ struct ResolvedButtonStyle: StyleableView {
     }
 
     var body: some View {
+        let intent: AppIntentAction? = switch configuration.action {
+        case let .appIntent(action): action
+        case .closure, .url: nil
+        }
         Button(configuration)
             // TODO: Apply ShowsNavigationIndicatorDisclosureIndicatorModifier.
             .platformItemButtonRole(configuration.role)
-            // TODO: Apply AccessibilityButtonModifier, including the app-intent action.
-            .accessibilityShowsLargeContentViewer(.placeholder) {
-                configuration.label
-            }
+            .accessibilityConfiguration(
+                AccessibilityButtonModifier(
+                    configuration: .init(
+                        trigger: configuration.trigger,
+                        intent: intent,
+                        label: configuration.label
+                    )
+                )
+            )
             .modifier(
                 KeyboardShortcutBindingBehavior(
                     action: configuration.trigger,

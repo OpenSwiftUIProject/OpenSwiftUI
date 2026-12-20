@@ -88,6 +88,9 @@ extension Layout {
         if requiresScrollable || scrollTargetRole.attribute == nil || withinAccessibilityRotor {
             // TODO: Scrollable related
         }
+        if withinAccessibilityRotor {
+            inputs.layoutAccessibilityProvider.makeAccessibility(inputs: inputs, outputs: &outputs)
+        }
         if inputs.requestsLayoutComputer, let childComputer {
             outputs.layoutComputer = childComputer
         }
