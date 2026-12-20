@@ -6,7 +6,6 @@
 //  Status: WIP
 //  ID: 0D3243EDC3DD4D641848661DCC354D4B (SwiftUI)
 
-@_spi(Private)
 @_spi(ForOpenSwiftUIOnly)
 @_spi(Private)
 import OpenSwiftUICore
@@ -335,8 +334,151 @@ struct AccessibilityRadioGroupModifier<Content>: AccessibilityConfigurationModif
 // TODO: AccessibilityDisclosureModifier
 // TODO: AccessibilityTableCellModifier
 // TODO: AccessibilityListCoreCellModifier
-// TODO: AccessibilityButtonModifier.Attachment
-// TODO: AccessibilityDefaultActionRepresentableConfiguration
+// MARK: - AccessibilityDefaultActionRepresentableConfiguration
+
+struct AccessibilityDefaultActionRepresentableConfiguration<Content: View>: AccessibilityConfigurationModifier {
+    let action: () -> Void
+    let intent: AppIntentAction?
+    let label: PrimitiveButtonStyleConfiguration.Label
+
+    func body(content: Content) -> some View {
+        content.accessibilityAttachment(content: label) { tree in
+            let properties = tree.attachment?.properties
+            let label = properties?.labelStorage?.texts.first
+            let image = properties?.images.first
+            let resolvedAction: AnyAccessibilityAction
+            if let intent {
+                resolvedAction = AnyAccessibilityAction(
+                    AccessibilityAppIntentHandler(
+                        action: AccessibilityAppIntentAction(kind: .default, intent: intent),
+                        category: nil,
+                        label: label,
+                        image: image,
+                        supportsEncoding: true
+                    ),
+                    bridged: true
+                )
+            } else {
+                resolvedAction = AnyAccessibilityAction(
+                    action: AccessibilityVoidAction(kind: .default),
+                    label: label,
+                    image: image,
+                    handler: {
+                        action()
+                        return .success
+                    },
+                    bridged: true
+                )
+            }
+            tree = .leaf(AccessibilityAttachment(properties: AccessibilityProperties(
+                AccessibilityProperties.ActionsKey.self,
+                [resolvedAction]
+            )))
+        }
+    }
+}
+
+// MARK: - AccessibilityButtonModifier
+
+struct AccessibilityButtonModifier<Content: View>: AccessibilityConfigurationModifier {
+    struct Configuration {
+        var trigger: () -> Void
+        var intent: AppIntentAction?
+        var label: PrimitiveButtonStyleConfiguration.Label
+    }
+
+    var configuration: Configuration
+
+    func body(content: Content) -> some View {
+        content.staticIf(
+            NavigationButtonInput.self,
+            trueModifier: {
+                $0.accessibilityConfiguration(Attachment(
+                    configuration: configuration,
+                    supportsDefaultAction: false
+                ))
+            },
+            falseModifier: {
+                $0.staticIf(
+                    context: AccessibilityRepresentableStyleContext(),
+                    trueModifier: {
+                        $0.modifier(Representable(configuration: configuration))
+                    },
+                    falseModifier: {
+                        $0.accessibilityConfiguration(Attachment(
+                            configuration: configuration,
+                            supportsDefaultAction: true
+                        ))
+                    }
+                )
+            }
+        )
+        .accessibilityShowsLargeContentViewer(.placeholder) {
+            configuration.label
+        }
+    }
+
+    private struct Attachment<AttachmentContent: View>: AccessibilityConfigurationModifier {
+        var configuration: Configuration
+        var supportsDefaultAction: Bool
+
+        var accessibilityActions: [AnyAccessibilityAction] {
+            guard supportsDefaultAction else {
+                return []
+            }
+            if let intent = configuration.intent {
+                return [AnyAccessibilityAction(
+                    AccessibilityAppIntentHandler(
+                        action: AccessibilityAppIntentAction(kind: .default, intent: intent),
+                        category: nil,
+                        label: nil,
+                        image: nil,
+                        supportsEncoding: false
+                    ),
+                    bridged: true
+                )]
+            }
+            return [AnyAccessibilityAction(
+                action: AccessibilityVoidAction(kind: .default),
+                label: nil,
+                image: nil,
+                handler: {
+                    configuration.trigger()
+                    return .success
+                },
+                bridged: false
+            )]
+        }
+
+        func body(content: AttachmentContent) -> some View {
+            content
+                .accessibilityCombinedElement(
+                    options: [.allActionsCustom, .includeHiddenChild],
+                    ignoredTraits: [.isImage, .isStaticText]
+                )
+                .accessibilityAddTraits(.isButton)
+                .update(AccessibilityProperties.ActionsKey.self, combining: accessibilityActions)
+        }
+    }
+
+    private struct Representable: ViewModifier {
+        var configuration: Configuration
+
+        func body(content: Representable.Content) -> some View {
+            content
+                .accessibilityConfiguration(Attachment(
+                    configuration: configuration,
+                    supportsDefaultAction: false
+                ))
+                .accessibilityConfiguration(AccessibilityDefaultActionRepresentableConfiguration(
+                    action: configuration.trigger,
+                    intent: configuration.intent,
+                    label: configuration.label
+                ))
+        }
+    }
+}
+
 // TODO: AccessibilityNavigationLinkButtonModifier.Attachment
 
 // MARK: - AccessibilityToggleModifier
@@ -462,8 +604,6 @@ extension ToggleStyleConfiguration {
     }
 }
 
-// TODO: AccessibilityButtonModifier
-// TODO: AccessibilityButtonModifier.Representable
 // TODO: AccessibilityBadgedViewNeedsValue
 
 #if os(macOS)
@@ -534,7 +674,6 @@ struct AccessibilityGaugeModifier<Content: View>: AccessibilityConfigurationModi
 }
 
 // TODO: AccessibilitySidebarListModifier
-// TODO: AccessibilityButtonModifier.Configuration
 // TODO: AccessibilityDisclosureModifier.Configuration
 // TODO: AccessibilityDisclosureModifier.List
 // TODO: AccessibilityPlaybackButtonModifier.Configuration
