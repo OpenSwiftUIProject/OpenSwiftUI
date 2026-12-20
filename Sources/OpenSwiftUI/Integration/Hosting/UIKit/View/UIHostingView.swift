@@ -136,8 +136,11 @@ open class _UIHostingView<Content>: UIView, XcodeViewDebugDataProvider where Con
 
     weak var delegate: UIHostingViewDelegate?
 
-    // TODO: Forward changes to the pending store when AccessibilityViewGraph is available.
-    var currentAccessibilityFocusStore: AccessibilityFocusStore = .init()
+    var currentAccessibilityFocusStore: AccessibilityFocusStore = .init() {
+        didSet {
+            viewGraph.setPendingAccessibilityFocusStore(currentAccessibilityFocusStore)
+        }
+    }
 
     var appliesContainerBackgroundFallbackColor: Bool = false {
         didSet {

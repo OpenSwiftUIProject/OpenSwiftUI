@@ -540,10 +540,73 @@ struct AccessibilityGaugeModifier<Content: View>: AccessibilityConfigurationModi
 // TODO: AccessibilityPlaybackButtonModifier.Configuration
 // TODO: AccessibilityPlaybackButtonModifier
 // TODO: AccessibilityPlaybackButtonModifier.ValueStyle
-// TODO: AccessibilityImageModifier.Configuration
-// TODO: AccessibilityImageModifier
-// TODO: AccessibilityStaticTextModifier.Configuration
-// TODO: AccessibilityStaticTextModifier
+
+// MARK: - AccessibilityImageModifier
+
+struct AccessibilityImageModifier<Content: View>: AccessibilityConfigurationModifier {
+    struct Configuration {
+        var image: Image
+        var isDecorative: Bool
+        var label: AccessibilityImageLabel?
+    }
+
+    var configuration: Configuration
+
+    func body(content: Content) -> some View {
+        var traits: AccessibilityTraits = .isImage
+        var modified = content
+            .accessibilityAddVisibility(.element)
+            .accessibilityAddImages(configuration.image)
+            .accessibilityAddVisibility(configuration.isDecorative ? .hidden : [])
+        configuration.label.map { label in
+            modified = modified.update(
+                AccessibilityProperties.LabelKey.self,
+                replacing: AccessibilityLabelStorage(texts: [label.text], placement: .optional)
+            )
+            if case let .systemSymbol(name) = label {
+                modified = modified.update(
+                    AccessibilityProperties.IdentifierKey.self,
+                    combining: AccessibilityIdentifierStorage(name, placement: .optional)
+                )
+                if name.hasPrefix("checkmark") {
+                    traits.formUnion(.isSelected)
+                }
+            }
+        }
+        return modified.accessibilityAddTraits(traits)
+    }
+}
+
+// MARK: - AccessibilityStaticTextModifier
+
+struct AccessibilityStaticTextModifier<Content: View>: AccessibilityConfigurationModifier {
+    struct Configuration {
+        var label: Text
+        var layoutProperties: TextLayoutProperties
+        var isDynamic: Bool
+        var isEmpty: Bool
+    }
+
+    var configuration: Configuration
+
+    var resolvedLayoutProperties: AccessibilityTextLayoutProperties {
+        .custom(configuration.layoutProperties)
+    }
+
+    func body(content: Content) -> some View {
+        let visibility: AccessibilityVisibility = configuration.isEmpty ? .transparent : .element
+        return content
+            .accessibilityVisibility(.init(adding: visibility))
+            .update(
+                AccessibilityProperties.LabelKey.self,
+                replacing: AccessibilityLabelStorage(texts: [configuration.label])
+            )
+            .accessibilityTextLayoutProperties(resolvedLayoutProperties)
+            .accessibilityAddTraits(
+                configuration.isDynamic ? [.isStaticText, .updatesFrequently] : .isStaticText
+            )
+    }
+}
 
 // MARK: - AccessibilitySelectableTextModifier [TBA]
 

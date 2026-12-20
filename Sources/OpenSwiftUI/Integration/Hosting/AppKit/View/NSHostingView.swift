@@ -125,8 +125,11 @@ open class NSHostingView<Content>: NSView, NSUserInterfaceValidations, XcodeView
         }
     }
 
-    // TODO: Forward changes to AccessibilityViewGraph when that feature is available.
-    var currentAccessibilityFocusStore = AccessibilityFocusStore()
+    var currentAccessibilityFocusStore = AccessibilityFocusStore() {
+        didSet {
+            viewGraph.setPendingAccessibilityFocusStore(currentAccessibilityFocusStore)
+        }
+    }
 
     private var isPresentingMenuFromKeyboard = false
 

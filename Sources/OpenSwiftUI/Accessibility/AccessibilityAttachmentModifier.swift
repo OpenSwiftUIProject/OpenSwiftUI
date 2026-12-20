@@ -142,4 +142,14 @@ extension ModifiedContent where Modifier == AccessibilityAttachmentModifier {
         }
         return self
     }
+
+    func accessibilityAddImages(_ images: Image...) -> ModifiedContent<Content, Modifier> {
+        update(AccessibilityProperties.ImagesKey.self, combining: images, isEnabled: true)
+    }
+
+    func accessibilityTextLayoutProperties(
+        _ properties: AccessibilityTextLayoutProperties
+    ) -> ModifiedContent<Content, Modifier> {
+        update(AccessibilityProperties.TextLayoutPropertiesKey.self, replacing: properties, isEnabled: true)
+    }
 }
