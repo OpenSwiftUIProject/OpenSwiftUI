@@ -27,7 +27,7 @@ struct DisplayListEncodingTests {
         #expect(data == expected)
     }
 
-    @Test(arguments: [0, 1, 999])
+    @Test(arguments: [0, 1, 42])
     func itemVersionIsNotSerialized(version: Int) throws {
         let list = DisplayList([item(.empty, version: version)])
         let data = try ProtobufEncoder.encoding(list)
