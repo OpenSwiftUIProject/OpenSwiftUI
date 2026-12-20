@@ -166,6 +166,7 @@ let linkTesting = envBoolValue("LINK_TESTING")
 
 let symbolLocatorCondition = envBoolValue("SYMBOL_LOCATOR", default: buildForDarwinPlatform)
 let openCombineCondition = envBoolValue("OPENCOMBINE", default: !buildForDarwinPlatform)
+let linkCombineSPI = envBoolValue("LINK_COMBINE_SPI", default: buildForDarwinPlatform && !openCombineCondition)
 let swiftLogCondition = envBoolValue("SWIFT_LOG", default: !buildForDarwinPlatform)
 let swiftCryptoCondition = envBoolValue("SWIFT_CRYPTO", default: !buildForDarwinPlatform)
 let renderGTKCondition = envBoolValue("RENDER_GTK", default: !buildForDarwinPlatform)
@@ -307,6 +308,11 @@ if linkGestures {
     // TODO: Add visionOS support
     sharedSwiftSettings.append(
         .define("OPENSWIFTUI_LINK_GESTURES", .when(platforms: [.iOS, .macOS]))
+    )
+}
+if linkCombineSPI {
+    sharedSwiftSettings.append(
+        .define("OPENSWIFTUI_LINK_COMBINE_SPI", .when(platforms: [.iOS, .macOS, .visionOS]))
     )
 }
 
@@ -478,6 +484,16 @@ extension Target {
                 name: "Gestures",
                 package: "DarwinPrivateFrameworks",
                 condition: .when(platforms: [.iOS, .macOS])
+            )
+        )
+    }
+
+    func addCombineSPISettings() {
+        dependencies.append(
+            .product(
+                name: "Combine_SPI",
+                package: "DarwinPrivateFrameworks",
+                condition: .when(platforms: [.iOS, .macOS, .visionOS])
             )
         )
     }
@@ -1005,6 +1021,11 @@ if linkBacklightServices {
     openSwiftUISPITarget.addBacklightServicesSettings()
 }
 
+if linkCombineSPI {
+    openSwiftUITarget.addCombineSPISettings()
+    openSwiftUITestTarget.addCombineSPISettings()
+}
+
 if useLocalDeps {
     var dependencies: [Package.Dependency] = [
         .package(path: "../OpenCoreGraphics"),
@@ -1012,7 +1033,7 @@ if useLocalDeps {
         .package(path: "../OpenRenderBox"),
         .package(path: "../OpenObservation"),
     ]
-    if attributeGraphCondition || renderBoxCondition || linkCoreUI || linkCoreMaterial || linkCoreSVG || linkSFSymbols || linkSymbols || linkFeatureFlags || linkBacklightServices || linkGestures {
+    if attributeGraphCondition || renderBoxCondition || linkCoreUI || linkCoreMaterial || linkCoreSVG || linkSFSymbols || linkSymbols || linkFeatureFlags || linkBacklightServices || linkGestures || linkCombineSPI {
         dependencies.append(.package(path: "../DarwinPrivateFrameworks"))
     }
     package.dependencies += dependencies
@@ -1024,19 +1045,27 @@ if useLocalDeps {
         .package(url: "https://github.com/OpenSwiftUIProject/OpenRenderBox", branch: "main"),
         .package(url: "https://github.com/OpenSwiftUIProject/OpenObservation", branch: "main"),
     ]
-    if attributeGraphCondition || renderBoxCondition || linkCoreUI || linkCoreMaterial || linkCoreSVG || linkSFSymbols || linkSymbols || linkFeatureFlags || linkGestures {
+    if attributeGraphCondition || renderBoxCondition || linkCoreUI || linkCoreMaterial || linkCoreSVG || linkSFSymbols || linkSymbols || linkFeatureFlags || linkBacklightServices || linkGestures || linkCombineSPI {
         dependencies.append(.package(url: "https://github.com/OpenSwiftUIProject/DarwinPrivateFrameworks.git", branch: "main"))
     }
     package.dependencies += dependencies
 }
 
 if openCombineCondition {
-    package.dependencies.append(
-        .package(url: "https://github.com/OpenSwiftUIProject/OpenCombine.git", from: "0.16.0")
-    )
+    if useLocalDeps {
+        package.dependencies.append(.package(path: "../OpenCombine"))
+    } else {
+        package.dependencies.append(
+            .package(url: "https://github.com/OpenSwiftUIProject/OpenCombine.git", from: "0.18.0")
+        )
+    }
     cOpenSwiftUITarget.addOpenCombineCSettings()
     openSwiftUICoreTarget.addOpenCombineSettings()
     openSwiftUITarget.addOpenCombineSettings()
+    openSwiftUITestTarget.addOpenCombineSettings()
+    if !compatibilityTestCondition {
+        openSwiftUICompatibilityTestTarget.addOpenCombineSettings()
+    }
 }
 
 if swiftLogCondition {

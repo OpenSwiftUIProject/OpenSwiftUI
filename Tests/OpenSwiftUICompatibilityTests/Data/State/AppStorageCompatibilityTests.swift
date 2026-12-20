@@ -297,4 +297,61 @@ struct AppStorageCompatibilityTests {
         let scene = TestScene(store: store)
         _ = scene.body
     }
+
+    @Test
+    func observableObjectPublishesAppStorageChanges() {
+        let (store, cleanup) = makeIsolatedStore()
+        defer { cleanup() }
+
+        final class Model: ObservableObject {
+            @AppStorage var count: Int
+
+            init(store: UserDefaults) {
+                _count = AppStorage(wrappedValue: 0, "compatObservableCountKey", store: store)
+            }
+        }
+
+        let model = Model(store: store)
+        var fireCount = 0
+        let cancellable = model.objectWillChange.sink {
+            fireCount += 1
+        }
+        defer { cancellable.cancel() }
+
+        #expect(model.count == 0)
+
+        store.set(5, forKey: "compatObservableCountKey")
+        #expect(fireCount >= 1)
+        #expect(model.count == 5)
+
+        let afterExternalWrite = fireCount
+        model.count = 1
+        #expect(fireCount > afterExternalWrite)
+        #expect(model.count == 1)
+        #expect(store.integer(forKey: "compatObservableCountKey") == 1)
+
+        let afterDirectWrite = fireCount
+        store.set(2, forKey: "compatObservableCountKey")
+        #expect(fireCount > afterDirectWrite)
+        // Matches SwiftUI's UserDefaultLocation.set caching outside a View graph.
+        #expect(model.count == 1)
+    }
+
+    @Test
+    func toolbarLabelStyleInitializerAndStorage() {
+        let (store, cleanup) = makeIsolatedStore()
+        defer { cleanup() }
+
+        let storage = AppStorage<ToolbarLabelStyle>("compatToolbarStyleKey", store: store)
+        #expect(storage.wrappedValue == .automatic)
+
+        #if os(macOS)
+        storage.wrappedValue = .titleAndIcon
+        #expect(storage.wrappedValue == .titleAndIcon)
+        #expect(store.integer(forKey: "compatToolbarStyleKey") == 6)
+
+        let reloaded = AppStorage<ToolbarLabelStyle>("compatToolbarStyleKey", store: store)
+        #expect(reloaded.wrappedValue == .titleAndIcon)
+        #endif
+    }
 }

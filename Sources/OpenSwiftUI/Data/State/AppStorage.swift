@@ -9,9 +9,12 @@
 public import Foundation
 import OpenAttributeGraphShims
 #if OPENSWIFTUI_OPENCOMBINE
-public import OpenCombine
+@_spi(ObservableObject) public import OpenCombine
 #else
 public import Combine
+#if OPENSWIFTUI_LINK_COMBINE_SPI
+@_spiOnly @_spi(ObservableObject) public import Combine_SPI
+#endif
 #endif
 @_spi(ForOpenSwiftUIOnly)
 public import OpenSwiftUICore
@@ -435,7 +438,16 @@ extension AppStorage where Value: Decodable, Value: Encodable, Value: Expressibl
 
 // MARK: - AppStorage + ObservableObjectProperty
 
-// TODO: Conform AppStorage to Combine._ObservableObjectProperty once available.
+#if OPENSWIFTUI_OPENCOMBINE || OPENSWIFTUI_LINK_COMBINE_SPI
+@_spi(Private)
+@available(OpenSwiftUI_v2_3, *)
+extension AppStorage: _ObservableObjectProperty {
+    public var objectWillChange: ObservableObjectPublisher? {
+        get { location.canonicalLocation.observableObjectPublisher }
+        set { location.canonicalLocation.observableObjectPublisher = newValue }
+    }
+}
+#else
 @_spi(Private)
 @available(OpenSwiftUI_v2_3, *)
 extension AppStorage {
@@ -444,6 +456,7 @@ extension AppStorage {
         set { location.canonicalLocation.observableObjectPublisher = newValue }
     }
 }
+#endif
 
 // MARK: - View + defaultAppStorage
 
@@ -494,6 +507,28 @@ extension EnvironmentValues {
     var defaultAppStorageDefaults: UserDefaults {
         get { self[DefaultAppStorageDefaultsKey.self] }
         set { self[DefaultAppStorageDefaultsKey.self] = newValue }
+    }
+}
+
+// MARK: - AppStorage + ToolbarLabelStyle
+
+@available(OpenSwiftUI_v6_0, *)
+extension AppStorage {
+    /// Creates a property that can save and restore a toolbarLabelStyle state.
+    ///
+    /// - Parameters:
+    ///   - wrappedValue: The default value if toolbarLabelStyle state is not
+    ///     available for the given key.
+    ///   - key: The key to read and write the value to in the user defaults
+    ///     store.
+    ///   - store: The user defaults store to read and write to. A value
+    ///     of `nil` will use the user default store from the environment.
+    public init(
+        wrappedValue: Value = ToolbarLabelStyle.automatic,
+        _ key: String,
+        store: UserDefaults? = nil
+    ) where Value == ToolbarLabelStyle {
+        self.init(key: key, transform: ToolbarLabelStyleTransform.self, store: store, defaultValue: wrappedValue)
     }
 }
 
@@ -614,6 +649,28 @@ private struct RawRepresentableTransform<T: RawRepresentable, Transform: UserDef
         } else {
             Transform.writeValue(nil, to: defaults, key: key)
         }
+    }
+}
+
+@available(OpenSwiftUI_v6_0, *)
+private struct ToolbarLabelStyleTransform: UserDefaultsValueTransform {
+    static func readValue(from defaults: UserDefaults, key: String) -> Any? {
+        guard let role = RawRepresentableTransform<ToolbarLabelStyle.Role, IntegerTransform>.readValue(
+            from: defaults,
+            key: key
+        ) as? ToolbarLabelStyle.Role else {
+            return nil
+        }
+        return ToolbarLabelStyle(role: role)
+    }
+
+    static func writeValue(_ value: Any?, to defaults: UserDefaults, key: String) {
+        let role = (value as? ToolbarLabelStyle)?.role
+        RawRepresentableTransform<ToolbarLabelStyle.Role, IntegerTransform>.writeValue(
+            role,
+            to: defaults,
+            key: key
+        )
     }
 }
 

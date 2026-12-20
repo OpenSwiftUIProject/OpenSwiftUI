@@ -1,5 +1,5 @@
 {
-  "originHash" : "37a850e97d589236282a0aa8bd64b22cd11ad31c23eb34f9d34a16c48bd4bef2",
+  "originHash" : "7ebbbc121ab9231f4daf1b340a495a85c3c05c36a336f6de50a9eaa6ad63e6f6",
   "pins" : [
     {
       "identity" : "darwinprivateframeworks",
@@ -7,7 +7,7 @@
       "location" : "https://github.com/OpenSwiftUIProject/DarwinPrivateFrameworks.git",
       "state" : {
         "branch" : "main",
-        "revision" : "74e25cad81571477531c1ba7096a97bce47ba25b"
+        "revision" : "022ad9938c17b6ed0a1325f6b71a02a3ce7e4078"
       }
     },
     {

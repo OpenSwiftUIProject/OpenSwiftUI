@@ -276,4 +276,79 @@ struct AppStorageTests {
         storage.objectWillChange = nil
         #expect(storage.objectWillChange == nil)
     }
+
+    #if OPENSWIFTUI_OPENCOMBINE || OPENSWIFTUI_LINK_COMBINE_SPI
+    @Test
+    @MainActor
+    func observableObjectSynthesizesObjectWillChange() {
+        let (store, cleanup) = makeIsolatedStore()
+        defer { cleanup() }
+
+        final class Model: ObservableObject {
+            @AppStorage var count: Int
+            @Published var label = "initial"
+
+            init(store: UserDefaults) {
+                _count = AppStorage(wrappedValue: 0, "observableCountKey", store: store)
+            }
+        }
+
+        let model = Model(store: store)
+        var fireCount = 0
+        let cancellable = model.objectWillChange.sink {
+            fireCount += 1
+        }
+        defer { cancellable.cancel() }
+
+        #expect(model.count == 0)
+
+        #if canImport(Darwin)
+        store.set(5, forKey: "observableCountKey")
+        #expect(fireCount >= 1)
+        #expect(model.count == 5)
+        #endif
+
+        let afterExternalWrite = fireCount
+        model.count = 1
+        #expect(fireCount > afterExternalWrite)
+        #expect(model.count == 1)
+        #expect(store.integer(forKey: "observableCountKey") == 1)
+
+        let afterDirectWrite = fireCount
+        #if canImport(Darwin)
+        store.set(2, forKey: "observableCountKey")
+        #expect(fireCount > afterDirectWrite)
+        #endif
+
+        let afterStorageWrite = fireCount
+        model.label = "updated"
+        #expect(fireCount > afterStorageWrite)
+    }
+    #endif
+
+    @Test
+    func toolbarLabelStyleReadWrite() {
+        let (store, cleanup) = makeIsolatedStore()
+        defer { cleanup() }
+
+        let defaultStorage = AppStorage<ToolbarLabelStyle>("toolbarStyleKey", store: store)
+        #expect(defaultStorage.wrappedValue == .automatic)
+
+        #if os(macOS)
+        defaultStorage.wrappedValue = .iconOnly
+        #expect(defaultStorage.wrappedValue == .iconOnly)
+        #expect(store.integer(forKey: "toolbarStyleKey") == 7)
+
+        let reloaded = AppStorage<ToolbarLabelStyle>(wrappedValue: .titleOnly, "toolbarStyleKey", store: store)
+        #expect(reloaded.wrappedValue == .iconOnly)
+
+        store.set(6, forKey: "toolbarStyleKey")
+        let freshRead = AppStorage<ToolbarLabelStyle>("toolbarStyleKey", store: store)
+        #expect(freshRead.wrappedValue == .titleAndIcon)
+
+        store.set(999, forKey: "toolbarStyleKey")
+        let invalidFallback = AppStorage<ToolbarLabelStyle>(wrappedValue: .titleOnly, "toolbarStyleKey", store: store)
+        #expect(invalidFallback.wrappedValue == .titleOnly)
+        #endif
+    }
 }
