@@ -119,6 +119,8 @@ open class NSHostingView<Content>: NSView, NSUserInterfaceValidations, XcodeView
 
     let pullDownMenuBridge = PullDownMenuBridge<Content>()
 
+    var tooltipBridge = TooltipBridge<Content>()
+
     var focusedValues = FocusedValues() {
         didSet {
             invalidateProperties(.focusedValues)
@@ -336,6 +338,8 @@ open class NSHostingView<Content>: NSView, NSUserInterfaceValidations, XcodeView
         focusBridge._host = self
         pullDownMenuBridge.host = self
         pullDownMenuBridge.addPreferences(to: viewGraph)
+        tooltipBridge.host = self
+        tooltipBridge.addPreferences(to: viewGraph)
         viewGraph.addPreference(FocusedValueList.Key.self)
         viewGraph.addPreference(FocusStoreList.Key.self)
         viewGraph.addPreference(AccessibilityFocusStoreList.Key.self)
@@ -685,6 +689,11 @@ open class NSHostingView<Content>: NSView, NSUserInterfaceValidations, XcodeView
         isPresentingMenuFromKeyboard = true
         defer { isPresentingMenuFromKeyboard = false }
         super.showContextMenuForSelection(sender)
+    }
+
+    @objc
+    final var _dynamicToolTipManager: NSViewDynamicToolTipManager? {
+        tooltipBridge.dynamicTooltipManager
     }
 
     open override func menu(for event: NSEvent) -> NSMenu? {
@@ -1426,6 +1435,7 @@ extension NSHostingView: ViewRendererHost {
         currentResponderCommands = preferences[ResponderCommandsKey.self].value
         focusBridge.preferencesDidChange(preferences)
         pullDownMenuBridge.preferencesDidChange(preferences)
+        tooltipBridge.preferencesDidChange(preferences)
         // TODO: Notify the remaining preference bridges.
         delegate?.hostingView(self, didChangePreferences: preferences)
     }

@@ -83,9 +83,12 @@ struct TooltipModifier: PrimitiveViewModifier, MultiViewModifier {
                     transform: inputs.transform
                 ))
             }
+        } else {
+            #if os(macOS)
+            // TODO: PointerHost and PointerRegionUpdater for legacy macOS tooltip semantics.
+            _openSwiftUIUnimplementedWarning()
+            #endif
         }
-        // TODO: PointerHost and PointerRegionUpdater for legacy macOS tooltip semantics.
-        _openSwiftUIUnimplementedWarning()
         return outputs
     }
 
