@@ -112,6 +112,76 @@ struct PlatformViewRepresentableCompatibilityTests {
         #expect(measuredSize == CGSize(width: 120, height: 30))
     }
 
+    @Test
+    func segmentedPickerMeasuresInBaselineAlignedStack() async throws {
+        var measuredSize: CGSize = .zero
+
+        struct ContentView: View {
+            @State private var selection = 0
+            let onMeasure: (CGSize) -> Void
+
+            var body: some View {
+                HStack(alignment: .firstTextBaseline) {
+                    Picker("Picker", selection: $selection) {
+                        Text("One").tag(0)
+                        Text("Two").tag(1)
+                    }
+                    .pickerStyle(.segmented)
+                    .readSize(onMeasure)
+                    Text("Label")
+                }
+                .frame(width: 240, height: 80)
+            }
+        }
+
+        try await triggerLayoutWithWindow(expectedCount: 0) { _ in
+            PlatformHostingController(
+                rootView: ContentView { size in
+                    measuredSize = size
+                }
+            )
+        }
+        #expect(measuredSize.width > 0)
+        #expect(measuredSize.height > 0)
+    }
+
+    @Test
+    func explicitSizeThatFitsTracksEnvironmentChanges() async throws {
+        var measuredSizes: [CGSize] = []
+
+        struct ContentView: View {
+            let onMeasure: (CGSize) -> Void
+            @State private var isDisabled = false
+
+            var body: some View {
+                EnvironmentSizingRepresentedView()
+                    .disabled(isDisabled)
+                    .readSize(onMeasure)
+                    .frame(width: 200, height: 80)
+                    .onAppear {
+                        DispatchQueue.main.async {
+                            isDisabled = true
+                        }
+                    }
+            }
+        }
+
+        try await triggerLayoutWithWindow { continuation in
+            var resumed = false
+            return PlatformHostingController(
+                rootView: ContentView { size in
+                    measuredSizes.append(size)
+                    if size == CGSize(width: 140, height: 32), !resumed {
+                        resumed = true
+                        continuation.resume()
+                    }
+                }
+            )
+        }
+        #expect(measuredSizes.contains(CGSize(width: 100, height: 24)))
+        #expect(measuredSizes.last == CGSize(width: 140, height: 32))
+    }
+
     private final class SizingRecorder {
         var initialSizes: [CGSize] = []
         var proposals: [_ProposedSize] = []
@@ -180,6 +250,36 @@ struct PlatformViewRepresentableCompatibilityTests {
             uiView: IntrinsicSizedView
         ) {
             recordOverride(&size, in: proposedSize)
+        }
+        #endif
+    }
+
+    private struct EnvironmentSizingRepresentedView: PlatformViewRepresentable {
+        private func size(for isEnabled: Bool) -> CGSize {
+            isEnabled ? CGSize(width: 100, height: 24) : CGSize(width: 140, height: 32)
+        }
+
+        #if os(macOS)
+        func makeNSView(context: Context) -> PlatformView { PlatformView(frame: .zero) }
+        func updateNSView(_ nsView: PlatformView, context: Context) {}
+
+        func sizeThatFits(
+            _ proposal: ProposedViewSize,
+            nsView: PlatformView,
+            context: Context
+        ) -> CGSize? {
+            size(for: context.environment.isEnabled)
+        }
+        #else
+        func makeUIView(context: Context) -> PlatformView { PlatformView(frame: .zero) }
+        func updateUIView(_ uiView: PlatformView, context: Context) {}
+
+        func sizeThatFits(
+            _ proposal: ProposedViewSize,
+            uiView: PlatformView,
+            context: Context
+        ) -> CGSize? {
+            size(for: context.environment.isEnabled)
         }
         #endif
     }

@@ -457,29 +457,12 @@ extension NSButton {
         var content = NSEdgeInsetsZero
         Update.syncMain {
             if isBordered {
-                #if OPENSWIFTUI_ATTRIBUTEGRAPH
-                if #available(macOS 26.0, *) {
-                    // AppKit's Amber support reads system SwiftUI attributes on macOS 26+.
-                    // OpenSwiftUI uses a separate AG namespace, so suspend dependency
-                    // tracking during this call to avoid a cross-namespace input.
-                    Graph.withoutUpdate {
-                        _ = _getIntrinsicArtworkSize(
-                            &size, alignmentRectInsets: &alignment,
-                            idealContentInsets: &content, maxContentInsets: nil
-                        )
-                    }
-                } else {
+                Graph.withoutAppKitUpdate {
                     _ = _getIntrinsicArtworkSize(
                         &size, alignmentRectInsets: &alignment,
                         idealContentInsets: &content, maxContentInsets: nil
                     )
                 }
-                #else
-                _ = _getIntrinsicArtworkSize(
-                    &size, alignmentRectInsets: &alignment,
-                    idealContentInsets: &content, maxContentInsets: nil
-                )
-                #endif
                 /* OpenSwiftUI Addition Begin */
                 // AppKit can report no intrinsic width and rectangular content insets for a circular bezel.
                 // The cell's title rect gives the horizontal inset of the native content view.
@@ -516,7 +499,9 @@ private struct AppKitButton<Label: View>: PrimitiveView, UnaryView {
         let isInToolbar = needsDisplayList && inputs.base.accepts(.toolbar)
         var nativeButton: OpenSwiftUIAppKitButton!
         Update.syncMain {
-            nativeButton = OpenSwiftUIAppKitButton(viewType: Self.self, contentStyleSignal: WeakAttribute(signal))
+            nativeButton = Graph.withoutAppKitUpdate {
+                OpenSwiftUIAppKitButton(viewType: Self.self, contentStyleSignal: WeakAttribute(signal))
+            }
         }
         var button = Attribute(UpdatedButton(
             button: nativeButton,
@@ -730,7 +715,9 @@ private struct ButtonLayoutComputer: StatefulRule {
             var result: CGFloat?
             Update.syncMain {
                 if button.isBordered {
-                    let baselines = button._baselineOffsets(at: size.value)
+                    let baselines = Graph.withoutAppKitUpdate {
+                        button._baselineOffsets(at: size.value)
+                    }
                     if key == VerticalAlignment.firstTextBaseline.key {
                         result = baselines.firstTextBaseline.isNaN ? 0 : baselines.firstTextBaseline
                     } else if key == VerticalAlignment.lastTextBaseline.key {
@@ -838,7 +825,9 @@ private struct ButtonDisplayList: Rule {
     @OptionalAttribute var contentList: DisplayList?
 
     var value: DisplayList {
-        let insets = button.alignmentRectInsets
+        let insets = Graph.withoutAppKitUpdate {
+            button.alignmentRectInsets
+        }
         let origin = CGPoint(x: position.x - containerPosition.x, y: position.y - containerPosition.y)
         let frame = CGRect(origin: origin, size: size.value).outset(by: EdgeInsets(
             top: insets.top, leading: insets.left, bottom: insets.bottom, trailing: insets.right

@@ -406,9 +406,11 @@ struct PlatformViewChild<Content: PlatformViewRepresentable>: StatefulRule {
               let representedViewProvider else {
             return
         }
-        view.resetViewProvider(representedViewProvider, coordinator: coordinator) {
-            Content.dismantleViewProvider(representedViewProvider, coordinator: coordinator)
-            reset()
+        Graph.withoutAppKitUpdate {
+            view.resetViewProvider(representedViewProvider, coordinator: coordinator) {
+                Content.dismantleViewProvider(representedViewProvider, coordinator: coordinator)
+                reset()
+            }
         }
     }
 }
@@ -541,11 +543,13 @@ struct ViewLeafView<Content>: PrimitiveView, UnaryView where Content: PlatformVi
                 environmentStorage: .lazy(environment, context)
             )
             var result: CGSize
-            if let fittingSize = content.sizeThatFits(
-                .init(proposedSize),
-                provider: representedViewProvider,
-                context: context
-            ) {
+            if let fittingSize = Graph.withoutAppKitUpdate({
+                content.sizeThatFits(
+                    .init(proposedSize),
+                    provider: representedViewProvider,
+                    context: context
+                )
+            }) {
                 result = fittingSize
             } else {
                 if enableUnifiedLayout() {
@@ -556,11 +560,13 @@ struct ViewLeafView<Content>: PrimitiveView, UnaryView where Content: PlatformVi
                         .fixingUnspecifiedDimensions(at: traits.idealSize)
                         .clamped(to: traits)
                 }
-                content.overrideSizeThatFits(
-                    &result,
-                    in: proposedSize,
-                    platformView: representedViewProvider
-                )
+                Graph.withoutAppKitUpdate {
+                    content.overrideSizeThatFits(
+                        &result,
+                        in: proposedSize,
+                        platformView: representedViewProvider
+                    )
+                }
             }
             size = result
         }
@@ -868,11 +874,15 @@ private struct PlatformViewLayoutEngine<Content>: LayoutEngine where Content: Pl
 
     func explicitAlignment(_ k: AlignmentKey, at viewSize: ViewSize) -> CGFloat? {
         if k == VerticalAlignment.firstTextBaseline.key {
-            let baseline = view.platformView._baselineOffsets(at: viewSize.value)
+            let baseline = Graph.withoutAppKitUpdate {
+                view.platformView._baselineOffsets(at: viewSize.value)
+            }
             let firstTextBaseline = baseline.firstTextBaseline
             return firstTextBaseline.mappingNaN(to: .zero)
         } else if k == VerticalAlignment.lastTextBaseline.key {
-            let baseline = view.platformView._baselineOffsets(at: viewSize.value)
+            let baseline = Graph.withoutAppKitUpdate {
+                view.platformView._baselineOffsets(at: viewSize.value)
+            }
             let lastTextBaseline = baseline.lastTextBaseline
             let height = viewSize.height
             return lastTextBaseline.isNaN ? height : height - lastTextBaseline
