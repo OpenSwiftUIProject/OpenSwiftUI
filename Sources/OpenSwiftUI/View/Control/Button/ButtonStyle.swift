@@ -7,6 +7,7 @@
 //  ID: AEEDD090E917AC57C12008D974DC6805 (SwiftUI)
 
 import OpenAttributeGraphShims
+@_spi(ForOpenSwiftUIOnly)
 @_spi(Private) public import OpenSwiftUICore
 
 // MARK: - ButtonStyle
@@ -199,7 +200,31 @@ extension WrappedButtonStyle: AnyDefaultStyle where Style: AnyDefaultStyle {
     }
 }
 
-// TODO: ArchivableButtonAppIntentModifier
+// MARK: - ArchivableButtonAppIntentModifier
+
+struct ArchivableButtonAppIntentModifier: _ArchivableViewModifier {
+    let action: AppIntentAction
+    let isEnabled: Bool
+
+    func body(content: Content) -> some View {
+        ButtonBehavior(
+            action: {
+                action.perform()
+                Log.archivedButton.debug("Executed LNAction \(action.lnAction.debugDescription) from button tap.")
+            },
+            content: { isPressed in
+                content.temporalState(isPressed)
+            },
+            pressStateAnimationProvider: { phase in
+                .spring(
+                    response: phase == .inactive ? 0.6 : 0.01,
+                    dampingFraction: 0.8
+                )
+            }
+        )
+        .environment(\.isEnabled, isEnabled)
+    }
+}
 
 // MARK: - LinkButtonModifierBody
 
