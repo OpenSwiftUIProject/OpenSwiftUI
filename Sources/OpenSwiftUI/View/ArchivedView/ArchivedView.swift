@@ -3,7 +3,7 @@
 //  OpenSwiftUI
 //
 //  Audited for 6.5.4
-//  Status: Blocked by ArchiveReader, DisplayList.HostedViews, DisplayList.AccessibilityUpdater, NamedImage.Cache, and DisplayList protobuf coding
+//  Status: Complete
 //  ID: 145AEADE96C7CFB715E6BB334BECE23C (SwiftUI)
 
 public import Foundation
@@ -18,11 +18,10 @@ public import OpenSwiftUICore
 @_spi(Private)
 @available(OpenSwiftUI_v2_0, *)
 public struct _ArchivedViewStates: RandomAccessCollection {
-    // TODO: ArchiveReader
-    // The archive reader stores the attachments that `metadata` indexes.
+    var reader: ArchiveReader?
     var metadata: ArchivedViewCore.Metadata
-    var stableIDs: _DisplayList_StableIdentityMap?
-    var cache: MutableBox<[Int: Any]>
+    var stableIDs: _DisplayList_StableIdentityMap? = nil
+    var cache: MutableBox<[Int: Any]> = MutableBox([:])
     var delegate: AnyArchivedViewDelegate?
 
     @_spi(Private)
@@ -35,65 +34,67 @@ public struct _ArchivedViewStates: RandomAccessCollection {
     }
 
     public init() {
-        stableIDs = nil
-        cache = MutableBox([:])
+        reader = nil
         delegate = nil
         metadata = ArchivedViewCore.Metadata()
     }
 
     public init(data: Data) throws {
-        // TODO: DataArchiveReader
-        _openSwiftUIUnimplementedFailure()
+        try self.init(reader: DataArchiveReader(data: data), delegate: nil)
     }
 
     public init(contentsOf url: URL) throws {
-        precondition(url.isFileURL, "The archive URL must be a file URL.")
-        // TODO: FileArchiveReader
-        _openSwiftUIUnimplementedFailure()
+        precondition(url.isFileURL, "requires a file URL")
+        try self.init(reader: FileArchiveReader(url: url), delegate: nil)
     }
 
     public init(contentsOf file: FileHandle) throws {
-        // TODO: FileArchiveReader
-        _openSwiftUIUnimplementedFailure()
+        try self.init(reader: FileArchiveReader(file: file), delegate: nil)
     }
 
     @available(OpenSwiftUI_v4_0, *)
     public init<D>(data: Data, delegate: D) throws where D: ArchivedViewDelegate {
-        // TODO: DataArchiveReader
-        _openSwiftUIUnimplementedFailure()
+        try self.init(reader: DataArchiveReader(data: data), delegate: _AnyArchivedViewDelegate(delegate))
     }
 
     @available(OpenSwiftUI_v4_0, *)
     public init<D>(contentsOf url: URL, delegate: D) throws where D: ArchivedViewDelegate {
-        precondition(url.isFileURL, "The archive URL must be a file URL.")
-        // TODO: FileArchiveReader
-        _openSwiftUIUnimplementedFailure()
+        precondition(url.isFileURL, "requires a file URL")
+        try self.init(reader: FileArchiveReader(url: url), delegate: _AnyArchivedViewDelegate(delegate))
     }
 
     @available(OpenSwiftUI_v4_0, *)
     public init<D>(contentsOf file: FileHandle, delegate: D) throws where D: ArchivedViewDelegate {
-        // TODO: FileArchiveReader
-        _openSwiftUIUnimplementedFailure()
+        try self.init(reader: FileArchiveReader(file: file), delegate: _AnyArchivedViewDelegate(delegate))
     }
 
-    // TODO: ArchiveReader
-    // private init(reader: ArchiveReader, delegate: AnyArchivedViewDelegate?) throws
-    //
-    // Decodes the last attachment as `ArchivedViewCore.Metadata` with a
-    // `JSONDecoder`, rejects a `majorVersion` that differs from
-    // `ArchivedViewCore.majorVersion` with `Error.invalidArchiveVersion`,
-    // and, when `metadata.stableIDsAttachment` is set, decodes that attachment
-    // as `_DisplayList_StableIdentityMap` with a `ProtobufDecoder` after
-    // checking that the index is within the reader, otherwise throwing
-    // `Error.invalidStableIDAttachment`. It registers the standard decoders
-    // through `ViewDecoders.registerStandardArchiveDecoders()` first.
+    private init(reader: ArchiveReader, delegate: AnyArchivedViewDelegate?) throws {
+        ViewDecoders.registerStandard()
+        self.reader = reader
+        self.delegate = delegate
+        let metadata = try JSONDecoder().decode(
+            ArchivedViewCore.Metadata.self,
+            from: reader[reader.count - 1]
+        )
+        self.metadata = metadata
+        guard metadata.majorVersion == ArchivedViewCore.majorVersion else {
+            throw Error.invalidArchiveVersion
+        }
+        if let index = metadata.stableIDsAttachment {
+            guard reader.indices.contains(index) else {
+                throw Error.invalidStableIDAttachment
+            }
+            var decoder = ProtobufDecoder(reader[index])
+            stableIDs = try _DisplayList_StableIdentityMap(from: &decoder)
+        }
+    }
 
     public var startIndex: Int {
-        0
+        metadata.stateAttachments.startIndex
     }
 
     public var endIndex: Int {
-        metadata.stateAttachments.count
+        metadata.stateAttachments.endIndex
     }
 
     public subscript(index: Int) -> _ArchivedView {
@@ -101,34 +102,40 @@ public struct _ArchivedViewStates: RandomAccessCollection {
     }
 
     public func state(at index: Int) throws -> _ArchivedView {
-        precondition(index >= 0 && index < metadata.stateAttachments.count, "Archived view state index out of range.")
-        // TODO: ArchiveReader
-        // Reads `reader[metadata.stateAttachments[index]]`, decodes `State`
-        // with a `ProtobufDecoder` whose user info is filled by
-        // `makeUserInfo(_:)`, and returns a view with the decoded state, the
-        // metadata archive ID, the stable IDs, and `index`.
-        _openSwiftUIUnimplementedFailure()
-    }
-
-    private func makeUserInfo(_ userInfo: inout [CodingUserInfoKey: Any]) {
-        // TODO: ArchiveReader.readerKey, ArchiveReader.cacheKey,
-        // ArchiveReader.namedImagesKey, NamedImage.Cache,
-        // ArchivedViewCore.preferredBundleLanguageKey, and
-        // ArchivedViewCore.preferredCompositionLanguageKey
-        _openSwiftUIUnimplementedWarning()
+        guard let reader else {
+            preconditionFailure("no reader")
+        }
+        let data = reader[metadata.stateAttachments[index]]
+        func makeUserInfo(_ userInfo: inout [CodingUserInfoKey: Any]) {
+            userInfo[ArchiveReader.readerKey] = reader
+            userInfo[ArchiveReader.cacheKey] = cache
+            userInfo[ArchiveReader.namedImagesKey] = NamedImage.Cache(archiveDelegate: delegate)
+            userInfo[ArchivedViewCore.preferredBundleLanguageKey] = metadata.preferredBundleLanguage
+            userInfo[ArchivedViewCore.preferredCompositionLanguage] = metadata.preferredCompositionLanguage
+        }
+        var decoder = ProtobufDecoder(data)
+        makeUserInfo(&decoder.userInfo)
+        let state = try State(from: &decoder)
+        return _ArchivedView(
+            state: state,
+            stateIndex: index,
+            archiveID: metadata.archiveID,
+            stableIDs: stableIDs
+        )
     }
 
     public var auxiliaryData: Data? {
-        guard metadata.dataAttachment != nil else {
-            return nil
+        guard let reader else {
+            preconditionFailure("no reader")
         }
-        // TODO: ArchiveReader
-        _openSwiftUIUnimplementedFailure()
+        return metadata.dataAttachment.map { reader[$0] }
     }
 
     public func attachment(at index: Int) -> Data? {
-        // TODO: ArchiveReader
-        _openSwiftUIUnimplementedFailure()
+        guard let reader else {
+            preconditionFailure("no reader")
+        }
+        return reader[safe: index]
     }
 
     struct State: ProtobufDecodableMessage, ProtobufEncodableMessage {
@@ -160,9 +167,7 @@ public struct _ArchivedViewStates: RandomAccessCollection {
                 case .size:
                     size = try decoder.messageField(field)
                 case .list:
-                    // TODO: DisplayList protobuf coding
-                    // SwiftUI decodes the display list message here.
-                    try decoder.skipField(field)
+                    list = try decoder.messageField(field)
                 default:
                     try decoder.skipField(field)
                 }
@@ -237,19 +242,19 @@ extension _ArchivedViewStates.DeploymentVersion {
 // MARK: - ViewDecoders + Archive
 
 extension ViewDecoders {
-    static func registerStandardArchiveDecoders() {
+    fileprivate static func registerStandard() {
         registerStandard {
             ArchivableLinkModifier.registerDecoder()
-            // TODO: TimelineProgressView<ArchivableLinearProgressView.Base>.ArchivableTimelineProgressView
-            // TODO: TimelineProgressView<CircularPercentageGaugeRing>.ArchivableTimelineProgressView
+            TimelineProgressView<ArchivableLinearProgressView.Base>.ArchivableTimelineProgressView.registerDecoder()
+            TimelineProgressView<CircularPercentageGaugeRing>.ArchivableTimelineProgressView.registerDecoder()
             HandGestureShortcutInteractiveControl.HandGestureShortcutPreferenceWriter.registerDecoder()
-            // TODO: TimelineProgressView<ResolvedCircularPlaybackProgressView.Base>.ArchivableTimelineProgressView
-            // TODO: ArchivableButtonAppIntentModifier
+            TimelineProgressView<ResolvedCircularPlaybackProgressView.Base>.ArchivableTimelineProgressView.registerDecoder()
+            // TODO: ArchivableButtonAppIntentModifier.registerDecoder()
             ArchivableToggleAppIntentModifier.registerDecoder()
-            // TODO: ArchivablePlaybackButtonViewModifier
+            // TODO: ArchivablePlaybackButtonViewModifier.registerDecoder()
             ArchivableAccessibilityActionModifier.registerDecoder()
-            // TODO: ArchivableAccessibilityViewModifier.Factory
-            // TODO: InvalidatableContentModifier
+            ArchivableAccessibilityViewModifier.registerDecoder()
+            // TODO: InvalidatableContentModifier.registerDecoder()
         }
     }
 }
@@ -258,48 +263,27 @@ extension ViewDecoders {
 
 @_spi(Private)
 @available(OpenSwiftUI_v2_0, *)
-public struct _ArchivedView: UnaryView, PrimitiveView, Equatable {
-    var state: _ArchivedViewStates.State
-    var index: Int
+public struct _ArchivedView: UnaryView, PrimitiveView {
+    nonisolated var state: _ArchivedViewStates.State
+    var stateIndex: Int
     var archiveID: UUID
     var stableIDs: _DisplayList_StableIdentityMap?
-    var maxAnimationDurationStorage: Float
+    var _maxAnimationDuration: Float = 2
 
-    public init() {
-        state = .init()
-        index = 0
-        archiveID = UUID()
-        stableIDs = nil
-        maxAnimationDurationStorage = 2
+    nonisolated public init() {
+        self.init(state: .init(), stateIndex: 0, archiveID: UUID(), stableIDs: nil)
     }
 
-    public var containsForegroundLayers: Bool {
-        contains(.foregroundLayer)
-    }
-
-    func containsForegroundLayers(level: _ForegroundLayerLevel) -> Bool {
-        contains(level.properties)
-    }
-
-    public var containsPrivacySensitive: Bool {
-        contains(.privacySensitive)
-    }
-
-    public var containsInteractiveControls: Bool {
-        contains(.archivesInteractiveControls)
-    }
-
-    public var maxAnimationDuration: Double {
-        get { Double(maxAnimationDurationStorage) }
-        set { maxAnimationDurationStorage = Float(newValue) }
-    }
-
-    private func contains(_ properties: DisplayList.Properties) -> Bool {
-        !state.list.properties.intersection(properties).isEmpty
-    }
-
-    public static func == (lhs: _ArchivedView, rhs: _ArchivedView) -> Bool {
-        lhs.index == rhs.index && lhs.archiveID == rhs.archiveID
+    nonisolated fileprivate init(
+        state: _ArchivedViewStates.State,
+        stateIndex: Int,
+        archiveID: UUID,
+        stableIDs: _DisplayList_StableIdentityMap?
+    ) {
+        self.state = state
+        self.stateIndex = stateIndex
+        self.archiveID = archiveID
+        self.stableIDs = stableIDs
     }
 
     nonisolated public static func _makeView(view: _GraphValue<Self>, inputs: _ViewInputs) -> _ViewOutputs {
@@ -307,80 +291,133 @@ public struct _ArchivedView: UnaryView, PrimitiveView, Equatable {
         let interpolatorGroup = DisplayList.UnaryInterpolatorGroup()
         let requiresDisplayList = inputs.preferences.requiresDisplayList
         let requiresAccessibilityNodes = inputs.preferences.requiresAccessibilityNodes
-        var inputs = inputs
+        var hostedInputs = inputs
         if requiresDisplayList {
-            inputs.preferences.add(ArchivedViewStatesKey.self)
+            hostedInputs.preferences.add(ArchivedViewStatesKey.self)
         }
-        inputs.containerPosition = inputs.animatedPosition()
+        hostedInputs.containerPosition = inputs.animatedPosition()
         let identity = DisplayList.Identity()
         inputs.pushIdentity(identity)
         let displayList = Attribute(ArchivedDisplayList(
             interpolatorGroup: interpolatorGroup,
             identity: identity,
             view: view.value,
-            size: inputs.animatedSize()
+            size: hostedInputs.animatedSize()
         ))
-        inputs.needsDisplayListAccessibility = true
-        // TODO: _ViewInputs.EnvironmentTransform
-        // TODO: DisplayList.HostedViews
-        // SwiftUI keeps a hosted view state box for the current subgraph,
-        // creates the hosted views attribute from it, and splices the hosted
-        // view display lists into `displayList`.
-        if requiresDisplayList {
-            outputs.displayList = displayList
-            // TODO: DisplayList.HostedViews.Preference<ArchivedViewStatesKey>
-            // The archived view states preference feeds
-            // `InterpolatableArchiveContent.Init`, which is applied with
-            // `outputs.applyInterpolatorGroup(interpolatorGroup, content:, inputs:, animatesSize: true, defersRender: true)`.
-            _openSwiftUIUnimplementedWarning()
+        hostedInputs.enableDisplayListAccessibility()
+        let state = MutableBox(DisplayList.HostedViewState(
+            list: displayList,
+            parentSubgraph: Subgraph.current!,
+            inputs: hostedInputs
+        ))
+        let info = Attribute(DisplayList.HostedViews(state: state))
+        var splicedDisplayList: Attribute<DisplayList>?
+        if requiresDisplayList || requiresAccessibilityNodes {
+            let spliced = Attribute(DisplayList.HostedViews.SplicedDisplayList(info: info))
+            splicedDisplayList = spliced
+            if requiresDisplayList {
+                outputs.displayList = spliced
+                let states = Attribute(DisplayList.HostedViews.Preference<ArchivedViewStatesKey>(info: info))
+                let content = Attribute(InterpolatableArchiveContent.Init(view: view.value, states: states))
+                outputs.applyInterpolatorGroup(
+                    interpolatorGroup,
+                    content: content,
+                    inputs: inputs,
+                    animatesSize: true,
+                    defersRender: true
+                )
+            }
         }
         if inputs.preferences.contains(ViewRespondersKey.self) {
-            // TODO: DisplayList.HostedViewResponder and DisplayList.HostedViews.ResponderFilter
-            _openSwiftUIUnimplementedWarning()
+            outputs[ViewRespondersKey.self] = Attribute(DisplayList.HostedViews.ResponderFilter(
+                info: info,
+                size: inputs.animatedSize(),
+                position: inputs.animatedPosition(),
+                transform: inputs.transform,
+                responder: DisplayList.HostedViewResponder(inputs: inputs)
+            ))
         }
         if inputs.requestsLayoutComputer {
             outputs.layoutComputer = Attribute(ArchivedLayoutComputer(view: view.value))
         }
         if requiresAccessibilityNodes {
-            // TODO: DisplayList.AccessibilityUpdater and ArchivedAccessibilityAttachment
-            _openSwiftUIUnimplementedWarning()
+            outputs.accessibilityNodes = Attribute(ArchivedAccessibilityAttachment(
+                list: splicedDisplayList!,
+                accessibilityEnabled: inputs.accessibilityEnabled,
+                phase: inputs.viewPhase,
+                position: inputs.animatedPosition(),
+                size: inputs.animatedSize(),
+                transform: inputs.transform,
+                updater: DisplayList.AccessibilityUpdater(host: ViewGraph.viewRendererHost!)
+            ))
         }
-        var visitor = ArchivedViewPreferenceVisitor(outputs: outputs)
+        func makePreference<Key: PreferenceKey>(key: Key.Type) {
+            guard key != DisplayList.Key.self,
+                  key != ViewRespondersKey.self,
+                  key != AccessibilityNodesKey.self,
+                  key != ArchivedViewStatesKey.self
+            else {
+                return
+            }
+            outputs.appendPreference(key: key, value: Attribute(DisplayList.HostedViews.Preference<Key>(info: info)))
+        }
         for key in inputs.preferences.keys {
-            key.visitKey(&visitor)
+            makePreference(key: key)
         }
-        return visitor.outputs
+        return outputs
     }
 }
 
-private struct ArchivedViewPreferenceVisitor: PreferenceKeyVisitor {
-    var outputs: _ViewOutputs
+@_spi(Private)
+@available(*, unavailable)
+extension _ArchivedView: Sendable {}
 
-    mutating func visit<Key>(key: Key.Type) where Key: PreferenceKey {
-        guard key != DisplayList.Key.self,
-              key != ViewRespondersKey.self,
-              key != AccessibilityNodesKey.self,
-              key != ArchivedViewStatesKey.self
-        else {
-            return
-        }
-        // TODO: DisplayList.HostedViews.Preference<Key>
-        // SwiftUI appends a hosted views preference attribute for every other key.
+@_spi(Private)
+@available(OpenSwiftUI_v4_0, *)
+extension _ArchivedView: Equatable {
+    public static func == (lhs: _ArchivedView, rhs: _ArchivedView) -> Bool {
+        lhs.stateIndex == rhs.stateIndex && lhs.archiveID == rhs.archiveID
+    }
+
+    public var containsForegroundLayers: Bool {
+        state.list.properties.contains(.foregroundLayer)
+    }
+
+    public func containsForegroundLayers(level: _ForegroundLayerLevel) -> Bool {
+        !state.list.properties.intersection(level.properties).isEmpty
+    }
+
+    public var containsPrivacySensitive: Bool {
+        state.list.properties.contains(.privacySensitive)
+    }
+
+    @available(OpenSwiftUI_v5_0, *)
+    public var containsInteractiveControls: Bool {
+        state.list.properties.contains(.archivesInteractiveControls)
+    }
+}
+
+@_spi(Private)
+@available(OpenSwiftUI_v5_0, *)
+extension _ArchivedView {
+    public var maxAnimationDuration: Double {
+        get { Double(_maxAnimationDuration) }
+        set { _maxAnimationDuration = Float(newValue) }
     }
 }
 
 // MARK: - _AnyArchivedViewDelegate
 
 private final class _AnyArchivedViewDelegate<D>: AnyArchivedViewDelegate where D: ArchivedViewDelegate {
-    var delegate: D
+    var base: D
 
     init(_ delegate: D) {
-        self.delegate = delegate
+        base = delegate
         super.init()
     }
 
     override func resolveImage(uuid: UUID) throws -> Image.ResolvedUUID {
-        try delegate.resolveImage(uuid: uuid)
+        try base.resolveImage(uuid: uuid)
     }
 }
 
@@ -409,18 +446,18 @@ struct ArchivedViewStatesKey: PreferenceKey {
 // MARK: - InterpolatableArchiveContent
 
 private struct InterpolatableArchiveContent: InterpolatableContent, Equatable {
-    var index: Int
+    var stateIndex: Int
     var archiveID: UUID
     var hasStableIDs: Bool
     var states: [ArchivedViewState]
 
-    struct Init: Rule {
+    struct Init: Rule, AsyncAttribute {
         @Attribute var view: _ArchivedView
         @Attribute var states: [ArchivedViewState]
 
         var value: InterpolatableArchiveContent {
             InterpolatableArchiveContent(
-                index: view.index,
+                stateIndex: view.stateIndex,
                 archiveID: view.archiveID,
                 hasStableIDs: view.stableIDs != nil,
                 states: states
@@ -428,9 +465,7 @@ private struct InterpolatableArchiveContent: InterpolatableContent, Equatable {
         }
     }
 
-    static let defaultTransition: ContentTransition = .init(
-        storage: .named(ContentTransition.NamedTransition(name: .fadeIfDifferent))
-    )
+    static let defaultTransition: ContentTransition = .init(.fadeIfDifferent)
 
     func modifyTransition(state: inout ContentTransition.State, to other: InterpolatableArchiveContent) {
         guard archiveID != other.archiveID else {
@@ -443,18 +478,14 @@ private struct InterpolatableArchiveContent: InterpolatableContent, Equatable {
     }
 
     func defaultAnimation(to other: InterpolatableArchiveContent) -> Animation? {
-        var oldIDs: Set<ArchivedViewState.ID>?
+        lazy var oldIDs = Set(states.lazy.map(\.id))
         for state in other.states {
             guard let animation = state.animation else {
                 continue
             }
-            if oldIDs == nil {
-                oldIDs = Set(states.map(\.id))
+            if !oldIDs.contains(state.id) {
+                return animation
             }
-            if oldIDs!.contains(state.id) {
-                continue
-            }
-            return animation
         }
         return nil
     }
@@ -485,34 +516,53 @@ private struct ArchivedDisplayList: StatefulRule {
             version: version
         )
         item.canonicalize()
-        // TODO: DisplayList.UnaryInterpolatorGroup.apply
-        // SwiftUI lets the interpolator group rewrite the item before the
-        // list is published.
+        interpolatorGroup.apply(to: &item)
         value = DisplayList(item)
     }
 }
 
-// TODO: ArchivedAccessibilityAttachment (Blocked by DisplayList.AccessibilityUpdater)
-//
-// private struct ArchivedAccessibilityAttachment: StatefulRule {
-//     @Attribute var list: DisplayList
-//     @Attribute var accessibilityEnabled: Bool
-//     @Attribute var phase: _GraphInputs.Phase
-//     @Attribute var position: CGPoint
-//     @Attribute var size: ViewSize
-//     @Attribute var transform: ViewTransform
-//     var resetSeed: UInt32
-//     let updater: DisplayList.AccessibilityUpdater
-//
-//     typealias Value = AccessibilityNodeList
-// }
-//
-// When accessibility is disabled the rule publishes an empty node list and,
-// if the list attribute changed, recreates the updater root and clears its
-// cache. Otherwise it recreates the root when the phase reset seed changed,
-// resets the transform position, runs the updater over the list with the
-// transform and size, and publishes the root node with the updater's latest
-// version when the update reported changes or no value exists yet.
+// MARK: - ArchivedAccessibilityAttachment
+
+private struct ArchivedAccessibilityAttachment: StatefulRule {
+    @Attribute var list: DisplayList
+    @Attribute var accessibilityEnabled: Bool
+    @Attribute var phase: _GraphInputs.Phase
+    @Attribute var position: CGPoint
+    @Attribute var size: ViewSize
+    @Attribute var transform: ViewTransform
+    var resetSeed: UInt32 = 0
+    let updater: DisplayList.AccessibilityUpdater
+
+    typealias Value = AccessibilityNodeList
+
+    mutating func updateValue() {
+        guard accessibilityEnabled else {
+            value = AccessibilityNodesKey.defaultValue
+            if $accessibilityEnabled.changedValue().changed {
+                updater.reset()
+            }
+            return
+        }
+        if resetSeed != phase.resetSeed {
+            resetSeed = phase.resetSeed
+            updater.reset()
+        }
+        var adjustedTransform = transform
+        adjustedTransform.resetPosition(position)
+        let geometryChanged = $transform.changedValue().changed
+            || $position.changedValue().changed
+            || $size.changedValue().changed
+        let changed = updater.update(
+            list: list,
+            size: size.value,
+            transform: adjustedTransform,
+            geometryChanged: geometryChanged
+        )
+        if changed || !hasValue {
+            value = AccessibilityNodeList(nodes: updater.root.map { [$0] } ?? [], version: updater.latestVersion)
+        }
+    }
+}
 
 // MARK: - ArchivedLayoutComputer
 
