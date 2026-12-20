@@ -160,8 +160,7 @@ public struct _ArchivedViewStates: RandomAccessCollection {
         }
 
         init(from decoder: inout ProtobufDecoder) throws {
-            var size: CGSize = .zero
-            var list: DisplayList = .init()
+            self.init()
             while let field = try decoder.nextField() {
                 switch field.tag(as: Tag.self) {
                 case .size:
@@ -172,13 +171,11 @@ public struct _ArchivedViewStates: RandomAccessCollection {
                     try decoder.skipField(field)
                 }
             }
-            self.size = size
-            self.list = list
         }
 
         func encode(to encoder: inout ProtobufEncoder) throws {
-            try encoder.messageField(Tag.size.rawValue, size)
-            try encoder.messageField(Tag.list.rawValue, list)
+            try encoder.messageField(Tag.size, size)
+            try encoder.messageField(Tag.list, list)
         }
     }
 
@@ -503,7 +500,6 @@ private struct ArchivedDisplayList: StatefulRule {
 
     mutating func updateValue() {
         let version = DisplayList.Version(forUpdate: ())
-        let view = view
         let archiveIDs = DisplayList.ArchiveIDs(
             uuid: view.archiveID,
             stableIDs: view.stableIDs ?? .init()
@@ -537,7 +533,7 @@ private struct ArchivedAccessibilityAttachment: StatefulRule {
 
     mutating func updateValue() {
         guard accessibilityEnabled else {
-            value = AccessibilityNodesKey.defaultValue
+            value = AccessibilityNodeList(nodes: [], version: .init())
             if $accessibilityEnabled.changedValue().changed {
                 updater.reset()
             }
