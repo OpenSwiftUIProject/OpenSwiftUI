@@ -627,13 +627,16 @@ extension AccessibilityCore {
         elements: [AccessibilityNode],
         options: TraversalOptions
     ) -> [PlatformAccessibilityElement] {
-        let showAll = NSAccessibilityShouldShowAllObjectsForAccessibility()
+        var options = options
+        if NSAccessibilityShouldShowAllObjectsForAccessibility() {
+            options.insert(.forAutomation)
+        }
         let filtered = queryFilter(elements: elements, options: options)
         var result: [PlatformAccessibilityElement] = []
         result.reserveCapacity(filtered.count)
         for node in filtered {
             let element = node.representedElement
-            if showAll {
+            if options.contains(.forAutomation) {
                 result.append(element)
             } else if options.contains(.sorted),
                       let children = NSAccessibilityUnignoredChildrenInNavigationOrder([element]) as? [PlatformAccessibilityElement] {

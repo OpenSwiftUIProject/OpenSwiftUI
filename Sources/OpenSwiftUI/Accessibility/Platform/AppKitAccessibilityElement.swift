@@ -342,26 +342,16 @@ extension AccessibilityNode: NSAccessibilityElementProtocol {
     func platformChildren(
         options: AccessibilityCore.TraversalOptions
     ) -> [PlatformAccessibilityElement] {
-        let showAll = NSAccessibilityShouldShowAllObjectsForAccessibility()
-        if !options.contains(.sorted),
-           impliedVisibility(consideringParent: true, with: nil) == .container {
-            let children = AccessibilityCore.queryChildren(element: self, options: options)
-            return filterPlatformChildren(children, options: options, showAll: showAll)
+        var options = options
+        if NSAccessibilityShouldShowAllObjectsForAccessibility() {
+            options.insert(.forAutomation)
         }
         let children = AccessibilityCore.queryChildren(element: self, options: options)
-        return filterPlatformChildren(children, options: options, showAll: showAll)
-    }
-
-    private func filterPlatformChildren(
-        _ nodes: [AccessibilityNode],
-        options: AccessibilityCore.TraversalOptions,
-        showAll: Bool
-    ) -> [PlatformAccessibilityElement] {
         var result: [PlatformAccessibilityElement] = []
-        result.reserveCapacity(nodes.count)
-        for node in nodes {
+        result.reserveCapacity(children.count)
+        for node in children {
             let element = node.representedElement
-            if showAll || options.contains(.forAutomation) {
+            if options.contains(.forAutomation) {
                 result.append(element)
             } else if options.contains(.sorted),
                       let unignored = NSAccessibilityUnignoredChildrenInNavigationOrder([element]) as? [PlatformAccessibilityElement] {

@@ -92,6 +92,31 @@ struct NSHostingViewAccessibilityTests {
         #expect(containerChildren.contains { ($0.accessibilityValue() as? String) == "Contained Second" })
     }
 
+    @Test
+    func preservesAutomationElementsInHostPlatformFilter() throws {
+        let fixture = Fixture(
+            rootView: Text("Hidden For AX")
+                .accessibilityHidden(true)
+        )
+        defer { fixture.window.close() }
+
+        let host = fixture.host
+        host.accessibilityEnabled = true
+        host.layoutSubtreeIfNeeded()
+        host._renderForTest(interval: 0)
+
+        let regularChildren = try #require(host.accessibilityChildren() as? [AccessibilityNode])
+        #expect(!regularChildren.contains { ($0.accessibilityValue() as? String) == "Hidden For AX" })
+
+        var stack = host.appKitAccessibilityChildren(options: .forAutomation).compactMap { $0 as? AccessibilityNode }
+        var automationNodes: [AccessibilityNode] = []
+        while let node = stack.popLast() {
+            automationNodes.append(node)
+            stack.append(contentsOf: node.platformChildren(options: .forAutomation).compactMap { $0 as? AccessibilityNode })
+        }
+        #expect(automationNodes.contains { ($0.accessibilityValue() as? String) == "Hidden For AX" })
+    }
+
     @MainActor
     private struct Fixture<Content: View> {
         let window: NSWindow
