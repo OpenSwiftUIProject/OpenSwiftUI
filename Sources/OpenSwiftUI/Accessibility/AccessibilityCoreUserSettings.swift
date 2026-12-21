@@ -93,9 +93,6 @@ extension AccessibilityTechnologies {
 
 // MARK: - Private C functions
 
-@_silgen_name("_AXSPhotosensitiveMitigationEnabled")
-private func _AXSPhotosensitiveMitigationEnabled() -> Bool
-
 @_silgen_name("_AXSIncreaseButtonLegibility")
 private func _AXSIncreaseButtonLegibility() -> Bool
 
@@ -111,4 +108,64 @@ private func _AXSHoverTextEnabled() -> Bool
 @_silgen_name("AXAssistiveAccessEnabled")
 private func AXAssistiveAccessEnabled() -> Bool
 
+#elseif os(macOS)
+import Accessibility
+import AppKit
+import COpenSwiftUI
+import Foundation
+import libAccessibilityPrivate
+package import OpenSwiftUICore
+
+extension AccessibilityCore {
+    package enum UserSettings {
+        package static let visualDidChangeNotifications: [Foundation.Notification.Name] = [
+            NSWorkspace.accessibilityDisplayOptionsDidChangeNotification,
+        ]
+
+        package static let settingsNotifications: [Foundation.Notification.Name] = [
+            AccessibilitySettings.animatedImagesEnabledDidChangeNotification,
+            .axsPhotosensitiveMitigationEnabled,
+        ]
+
+        package static let didChangeNotifications: [Foundation.Notification.Name] = {
+            _ = AppKitAccessibilityNotificationBridge.shared
+            var notifications = settingsNotifications
+            notifications.append(contentsOf: visualDidChangeNotifications)
+            notifications.append(contentsOf: AccessibilityTechnology.allCases.compactMap { technology -> Foundation.Notification.Name? in
+                switch technology {
+                case .voiceOver:
+                    return NSWorkspace.voiceOverStatusChangedNotification
+                case .switchControl:
+                    return NSWorkspace.switchControlStatusChangedNotification
+                case .fullKeyboardAccess:
+                    return NSWorkspace.fullKeyboardAccessStatusChangedNotification
+                case .voiceControl:
+                    return NSWorkspace.voiceControlStatusChangedNotification
+                case .hoverText:
+                    return NSWorkspace.hoverTextStatusChangedNotification
+                case .assistiveAccess:
+                    return nil
+                }
+            })
+            return notifications
+        }()
+
+        package static func resolve(into environment: inout EnvironmentValues) {
+            let workspace = NSWorkspace.shared
+            environment.accessibilityDifferentiateWithoutColor = workspace.accessibilityDisplayShouldDifferentiateWithoutColor
+            environment.accessibilityReduceTransparency = workspace.accessibilityDisplayShouldReduceTransparency
+            environment.accessibilityReduceMotion = workspace.accessibilityDisplayShouldReduceMotion
+            environment.accessibilityInvertColors = workspace.accessibilityDisplayShouldInvertColors
+            environment.accessibilityPrefersCrossFadeTransitions = workspace.accessibilityDisplayShouldReduceMotion
+            environment.accessibilityShowButtonShapes = workspace.accessibilityDisplayShouldShowToolbarButtonShapes
+            environment.accessibilityDimFlashingLights = _AXSPhotosensitiveMitigationEnabled()
+            environment.accessibilityPlayAnimatedImages = AccessibilitySettings.animatedImagesEnabled
+            environment.accessibilityEnabledTechnologies = .enabledTechnologies
+            environment._accessibilityLargeContentViewerEnabled = false
+            environment._accessibilityQuickActionsEnabled = false
+            environment.accessibilityPrefersOnOffLabels = workspace.accessibilityDisplayShouldDifferentiateWithoutColor
+            environment.accessibilityReduceHoverReveal = workspace.accessibilityDisplayShouldReduceHoverReveal
+        }
+    }
+}
 #endif

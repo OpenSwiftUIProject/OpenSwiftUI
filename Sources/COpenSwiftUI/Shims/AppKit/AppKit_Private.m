@@ -30,6 +30,34 @@ Class _Nullable AXNSTableViewCellMockElementClass(void) {
     return tableViewCellMockElementClass;
 }
 
+BOOL _OpenSwiftUI_AppIsViewBridgeService(void) {
+    Class serviceViewControllerClass = NSClassFromString(@"NSServiceViewController");
+    SEL selector = @selector(currentAppIsViewService);
+    if (serviceViewControllerClass != nil && [serviceViewControllerClass respondsToSelector:selector]) {
+        return ((BOOL (*)(Class, SEL))objc_msgSend)(serviceViewControllerClass, selector);
+    }
+    return NO;
+}
+
+@implementation NSWorkspace (OpenSwiftUI_SPI)
+- (BOOL)accessibilityDisplayShouldShowToolbarButtonShapes_openswiftui_safe_wrapper {
+    OPENSWIFTUI_SAFE_WRAPPER_IMP(BOOL, @"accessibilityDisplayShouldShowToolbarButtonShapes", NO);
+    return func(self, selector);
+}
+
+- (BOOL)accessibilityDisplayShouldReduceHoverReveal_openswiftui_safe_wrapper {
+    OPENSWIFTUI_SAFE_WRAPPER_IMP(BOOL, @"accessibilityDisplayShouldReduceHoverReveal", NO);
+    return func(self, selector);
+}
+@end
+
+@implementation NSWindow (OpenSwiftUI_SPI)
+- (void)_accessibilitySetSwiftUIDelegate_openswiftui_safe_wrapper:(nullable id<NSWindowSwiftUIDelegate>)delegate {
+    OPENSWIFTUI_SAFE_WRAPPER_IMP(void, @"_accessibilitySetSwiftUIDelegate:", , id<NSWindowSwiftUIDelegate>);
+    func(self, selector, delegate);
+}
+@end
+
 @implementation NSApplication (OpenSwiftUI_SPI)
 
 - (void)markAppLaunchComplete_openswiftui_safe_wrapper {

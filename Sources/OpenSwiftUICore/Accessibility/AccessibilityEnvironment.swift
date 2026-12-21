@@ -262,7 +262,10 @@ extension EnvironmentValues {
         get { self[AccessibilityIncreaseFocusStateKey.self] }
         set { self[AccessibilityIncreaseFocusStateKey.self] = newValue }
     }
+}
 
+@available(OpenSwiftUI_v6_0, *)
+extension EnvironmentValues {
     package var accessibilityReduceHoverReveal: Bool {
         get { self[AccessibilityReduceHoverRevealKey.self] }
         set { self[AccessibilityReduceHoverRevealKey.self] = newValue }

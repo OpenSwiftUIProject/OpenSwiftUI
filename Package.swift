@@ -737,7 +737,7 @@ let openSwiftUITarget = Target.target(
         .linkedFramework("CoreServices", .when(platforms: [.iOS, .visionOS])),
         // -lAccessibility
         // For Accessibility private API link support
-        .linkedLibrary("Accessibility", .when(platforms: [.iOS, .visionOS])),
+        .linkedLibrary("Accessibility", .when(platforms: .darwinPlatforms)),
     ]
 )
 
