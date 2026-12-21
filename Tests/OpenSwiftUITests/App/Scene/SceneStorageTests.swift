@@ -168,6 +168,38 @@ struct SceneStorageTests {
         #expect(legacyDict["name"] as? String == "window-1")
         #expect(legacyDict["count"] as? Int == 12)
     }
+
+    @Test(.disabled(if: attributeGraphVendor == .oag))
+    func hostingViewSceneStorageHostAndRestorableState() throws {
+        let host = NSHostingView(rootView: EmptyView())
+        #expect(host.as(SceneStorageHost.self) != nil)
+        #expect(host.sceneStorageValues == nil)
+
+        host.identifier = NSUserInterfaceItemIdentifier("test-hosting-view")
+        let archiver = NSKeyedArchiver(requiringSecureCoding: true)
+        host.encodeRestorableState(with: archiver)
+        archiver.finishEncoding()
+        let storage = try #require(host.sceneStorageValues)
+        #expect(storage.associatedHost === host)
+
+        storage.replaceAllValues(with: ["savedKey": "savedValue", "savedCount": 42])
+        let persistArchiver = NSKeyedArchiver(requiringSecureCoding: true)
+        host.encodeRestorableState(with: persistArchiver)
+        persistArchiver.finishEncoding()
+
+        let restoredHost = NSHostingView(rootView: EmptyView())
+        restoredHost.identifier = NSUserInterfaceItemIdentifier("test-hosting-view")
+        let unarchiver = try NSKeyedUnarchiver(forReadingFrom: persistArchiver.encodedData)
+        unarchiver.requiresSecureCoding = true
+        defer { unarchiver.finishDecoding() }
+        restoredHost.restoreState(with: unarchiver)
+
+        let restoredStorage = try #require(restoredHost.sceneStorageValues)
+        let restored = restoredStorage.restoredValue()
+        #expect(restored["savedKey"] as? String == "savedValue")
+        #expect(restored["savedCount"] as? Int == 42)
+        restoredHost.sceneStorageDidChange()
+    }
     #endif
 
     #if canImport(Darwin)

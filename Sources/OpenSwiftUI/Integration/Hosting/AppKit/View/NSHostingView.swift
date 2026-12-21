@@ -127,6 +127,8 @@ open class NSHostingView<Content>: NSView, NSUserInterfaceValidations, XcodeView
         }
     }
 
+    var sceneStorageValues: SceneStorageValues?
+
     var currentAccessibilityFocusStore = AccessibilityFocusStore() {
         didSet {
             viewGraph.setPendingAccessibilityFocusStore(currentAccessibilityFocusStore)
@@ -614,6 +616,28 @@ open class NSHostingView<Content>: NSView, NSUserInterfaceValidations, XcodeView
         super.didChangeValue(forKey: key)
         if key == "safeAreaInsets" {
             invalidateSafeAreaInsets()
+        }
+    }
+
+    @_implementationOnly
+    open override func encodeRestorableState(with coder: NSCoder) {
+        makeSceneStorageIfNecessary()
+        sceneStorageValues?.persistValues(to: coder)
+        super.encodeRestorableState(with: coder)
+    }
+
+    @_implementationOnly
+    open override func restoreState(with coder: NSCoder) {
+        makeSceneStorageIfNecessary()
+        sceneStorageValues?.restoreValues(from: coder)
+        super.restoreState(with: coder)
+    }
+
+    private func makeSceneStorageIfNecessary(environment: EnvironmentValues? = nil) {
+        if environment?.sceneStorageValues == nil,
+           identifier != nil,
+           sceneStorageValues == nil {
+            sceneStorageValues = SceneStorageValues(associatedHost: self)
         }
     }
 
@@ -1561,6 +1585,10 @@ extension NSHostingView: ViewRendererHost {
         }
         delegate?.hostingView(self, willUpdate: &environment)
         focusBridge.updateEnvironment(&environment)
+        makeSceneStorageIfNecessary(environment: environment)
+        if let sceneStorageValues {
+            environment.sceneStorageValues = sceneStorageValues
+        }
         viewGraph.setEnvironment(environment)
         delegate?.hostingView(self, didUpdate: environment)
     }
@@ -1629,6 +1657,8 @@ extension NSHostingView: ViewRendererHost {
             return unsafeBitCast(renderer, to: T.self)
         } else if EventGraphHost.self == T.self {
             return unsafeBitCast(self as any EventGraphHost, to: T.self)
+        } else if SceneStorageHost.self == T.self {
+            return unsafeBitCast(self as any SceneStorageHost, to: T.self)
         } else if RootTransformProvider.self == T.self {
             return unsafeBitCast(self as any RootTransformProvider, to: T.self)
         } else if (any FocusHost).self == T.self {
@@ -1672,6 +1702,18 @@ extension NSHostingView: ViewRendererHost {
                 guard let self else { return }
                 requestUpdate(after: delay)
             }
+        }
+    }
+}
+
+// MARK: - NSHostingView + SceneStorageHost [6.5.4]
+
+extension NSHostingView: SceneStorageHost {
+    package func sceneStorageDidChange() {
+        if let hostView = (sceneStorageValues ?? viewGraph.environment.sceneStorageValues)?.associatedHost as? NSView {
+            hostView.invalidateRestorableState()
+        } else {
+            window?.invalidateRestorableState()
         }
     }
 }
