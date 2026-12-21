@@ -133,6 +133,39 @@ open class NSHostingView<Content>: NSView, NSUserInterfaceValidations, XcodeView
         }
     }
 
+    private enum AllowAutomationElementsState {
+        case unset
+        case enabled
+        case disabled
+    }
+
+    private var automationElementsState: AllowAutomationElementsState = .unset
+
+    package var accessibilityEnabled: Bool {
+        get {
+            viewGraph.accessibilityEnabled
+        }
+        set {
+            let oldValue = viewGraph.accessibilityEnabled
+            viewGraph.accessibilityEnabled = newValue
+            guard oldValue != newValue else {
+                return
+            }
+            temporarilySuppressingLayoutChanged(for: 0.1) {
+                invalidateProperties(.environment)
+                window?._accessibilitySetSwiftUIDelegate(WindowAccessibilityDelegate.shared)
+            }
+        }
+    }
+
+    @inline(__always)
+    private static var isSystemAccessibilityEnabled: Bool {
+        NSAccessibilityReceivedRequests()
+            || AXIsClientMakingRequest()
+            || _OpenSwiftUI_AppIsViewBridgeService()
+            || NSAccessibilityEnhancedUserInterfaceEnabled()
+    }
+
     private var isPresentingMenuFromKeyboard = false
 
     private var interpretingKeyEvent = false
@@ -348,6 +381,28 @@ open class NSHostingView<Content>: NSView, NSUserInterfaceValidations, XcodeView
             addGestureRecognizer(eventBridge.recognizer)
         }
         HostingViewRegistry.shared.add(self)
+        let workspaceCenter = NSWorkspace.shared.notificationCenter
+        let defaultCenter = NotificationCenter.default
+        for name in AccessibilityCore.UserSettings.didChangeNotifications {
+            workspaceCenter.addObserver(
+                self,
+                selector: #selector(accessibilityBooleanDidChange(_:)),
+                name: name,
+                object: nil
+            )
+            defaultCenter.addObserver(
+                self,
+                selector: #selector(accessibilityBooleanDidChange(_:)),
+                name: name,
+                object: nil
+            )
+        }
+        defaultCenter.addObserver(
+            self,
+            selector: #selector(accessibilityFocusChanged(_:)),
+            name: Notification.Name(NSAccessibility.Notification.focusedUIElementChanged.rawValue),
+            object: nil
+        )
         if _eventDebugTriggers.contains(.hitTest) {
             hitTestEventMonitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { [weak self] event in
                 guard let self, event.window === self.window else {
@@ -382,6 +437,8 @@ open class NSHostingView<Content>: NSView, NSUserInterfaceValidations, XcodeView
 
     deinit {
         updateRemovedState()
+        NSWorkspace.shared.notificationCenter.removeObserver(self)
+        NotificationCenter.default.removeObserver(self)
         // TODO
         HostingViewRegistry.shared.remove(self)
         if let hitTestEventMonitor {
@@ -391,6 +448,7 @@ open class NSHostingView<Content>: NSView, NSUserInterfaceValidations, XcodeView
 
     func appendViewGraphFeatures() {
         viewGraph.append(feature: FocusViewGraph(graph: viewGraph))
+        viewGraph.append(feature: AccessibilityViewGraph())
         // TODO
     }
 
@@ -521,8 +579,11 @@ open class NSHostingView<Content>: NSView, NSUserInterfaceValidations, XcodeView
         Update.begin()
         // TODO: Create a root delegate when no delegate is set and this is the window's content view.
         delegate?.hostingView(self, didMoveTo: window)
-        if window != nil {
+        if let window {
             invalidateProperties(.transform)
+            if accessibilityEnabled {
+                window._accessibilitySetSwiftUIDelegate(WindowAccessibilityDelegate.shared)
+            }
         } else {
             Update.locked {
                 cancelAsyncRendering()
@@ -1198,6 +1259,116 @@ open class NSHostingView<Content>: NSView, NSUserInterfaceValidations, XcodeView
         }
     }
 
+    // MARK: - Accessibility
+
+    open override func isAccessibilityElement() -> Bool {
+        true
+    }
+
+    open override func accessibilityRole() -> NSAccessibility.Role? {
+        .group
+    }
+
+    open override func accessibilitySubrole() -> NSAccessibility.Subrole? {
+        nil
+    }
+
+    open override func accessibilityChildren() -> [Any]? {
+        let options = AccessibilityCore.TraversalOptions.defaultOptions(for: self)
+        return appKitAccessibilityChildren(options: options)
+    }
+
+    open override func accessibilityChildrenInNavigationOrder() -> [any NSAccessibilityElementProtocol]? {
+        var options = AccessibilityCore.TraversalOptions.defaultOptions(for: self)
+        options.insert(.sorted)
+        return appKitAccessibilityChildren(options: options).compactMap {
+            $0 as? any NSAccessibilityElementProtocol
+        }
+    }
+
+    open override func accessibilityHitTest(_ point: NSPoint) -> Any? {
+        if !viewGraph.accessibilityEnabled, Self.isSystemAccessibilityEnabled {
+            accessibilityEnabled = true
+        }
+        return AccessibilityCore.hitTest(for: self, at: point)
+    }
+
+    open override func accessibilityFocusedUIElement() -> Any? {
+        if let responder = focusBridge.focusedItem?.responder as? any FocusResponder,
+           let node = responder.focusAccessibilityNode,
+           let element = AccessibilityCore.unignoredAncestor(of: node, options: []) {
+            return element
+        }
+        return super.accessibilityFocusedUIElement()
+    }
+
+    @objc open override var _accessibilityAllowsAutomationElements: Bool {
+        get {
+            switch automationElementsState {
+            case .enabled:
+                return true
+            case .disabled:
+                return false
+            case .unset:
+                return false
+            }
+        }
+        set {
+            automationElementsState = newValue ? .enabled : .disabled
+        }
+    }
+
+    @objc func _accessibilityIsSwiftUIHostingView() -> Bool {
+        true
+    }
+
+    @objc var _accessibilityIsSwiftUIHostingCellView: Bool {
+        false
+    }
+
+    @objc func accessibilityReinstantiateIfNeeded() {
+        Update.ensure {
+            viewGraph.uninstantiate()
+            viewGraph.instantiateIfNeeded()
+        }
+    }
+
+    @objc func accessibilityBooleanDidChange(_ notification: Notification) {
+        invalidateProperties(.environment)
+    }
+
+    @objc func accessibilityFocusChanged(_ notification: Notification) {
+        let info = notification.object as? [String: Any?]
+        let element = info?[NSAccessibilityFocusedElementKey] as? PlatformAccessibilityElement
+        let technology = (info?[NSAccessibilityAssistiveTechnologyKey] as? String)
+            .flatMap { AccessibilityTechnology(assistiveTechnologyIdentifier: $0) }
+        if AccessibilityFocus.changed(to: element, for: technology, in: self) {
+            viewGraph.setAccessibilityFocusNeedsUpdate()
+        }
+    }
+
+    func accessibilityNodes(
+        options: AccessibilityCore.TraversalOptions
+    ) -> [AccessibilityNode] {
+        if !viewGraph.accessibilityEnabled, Self.isSystemAccessibilityEnabled {
+            accessibilityEnabled = true
+        }
+        var nodes = accessibilityNodes
+        if options.contains(.sorted) {
+            nodes = nodes.sorted(with: nil, explicitPriorityOnly: false, parentVisibility: nil)
+        }
+        return nodes
+    }
+
+    func appKitAccessibilityChildren(
+        options: AccessibilityCore.TraversalOptions
+    ) -> [PlatformAccessibilityElement] {
+        let nodes = accessibilityNodes(options: options)
+        let elements = AccessibilityCore.queryPlatformFilter(elements: nodes, options: options)
+        let foreign = (NSAccessibility.unignoredChildren(from: foreignSubviews.allObjects) as? [PlatformAccessibilityElement]) ?? []
+        return elements.merge(with: foreign, options: options)
+    }
+
     // MARK: - Window Notification Handlers
 
     @objc
@@ -1384,6 +1555,10 @@ extension NSHostingView: ViewRendererHost {
         if let environmentOverride {
             environment.plist.override(with: environmentOverride.plist)
         }
+        AccessibilityCore.UserSettings.resolve(into: &environment)
+        if accessibilityEnabled {
+            environment.accessibilityEnabled = true
+        }
         delegate?.hostingView(self, willUpdate: &environment)
         focusBridge.updateEnvironment(&environment)
         viewGraph.setEnvironment(environment)
@@ -1429,6 +1604,13 @@ extension NSHostingView: ViewRendererHost {
         viewGraph.setFocusStore(focusBridge.focusStore)
     }
 
+    package func updateAccessibilityEnvironment() {
+        if !accessibilityEnabled, Self.isSystemAccessibilityEnabled {
+            accessibilityEnabled = true
+        }
+        _ = accessibilityNodes
+    }
+
     @_spi(ForOpenSwiftUIOnly)
     public func preferencesDidChange() {
         let preferences = viewGraph.preferenceValues()
@@ -1451,6 +1633,10 @@ extension NSHostingView: ViewRendererHost {
             return unsafeBitCast(self as any RootTransformProvider, to: T.self)
         } else if (any FocusHost).self == T.self {
             return unsafeBitCast(self as any FocusHost, to: T.self)
+        } else if (any AccessibilityHost).self == T.self {
+            return unsafeBitCast(self as any AccessibilityHost, to: T.self)
+        } else if (any ViewRendererHost).self == T.self {
+            return unsafeBitCast(self as any ViewRendererHost, to: T.self)
         } else {
             return nil
         }
@@ -1571,6 +1757,19 @@ extension NSHostingView/*: TestHost*/ {
             var proxy = proxy
             proxy.adjustment = adjustment
             body(proxy)
+        }
+    }
+}
+
+// MARK: - NSHostingView + AccessibilityHost
+
+extension NSHostingView: AccessibilityHost {
+    func accessibilityDidChange(nodes: () -> [AccessibilityNode]) {
+        guard viewGraph.accessibilityEnabled else {
+            return
+        }
+        for node in nodes() {
+            node.updatePlatformProperties()
         }
     }
 }

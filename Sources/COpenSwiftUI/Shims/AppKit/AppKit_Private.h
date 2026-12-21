@@ -47,10 +47,39 @@ OPENSWIFTUI_EXPORT
 void NSAccessibilitySetOverridesAlwaysTakePrecedence(id element, BOOL flag);
 
 OPENSWIFTUI_EXPORT
+BOOL NSAccessibilityReceivedRequests(void);
+
+OPENSWIFTUI_EXPORT
+BOOL NSAccessibilityEnhancedUserInterfaceEnabled(void);
+
+OPENSWIFTUI_EXPORT
+BOOL NSAccessibilityShouldShowAllObjectsForAccessibility(void);
+
+OPENSWIFTUI_EXPORT
+NSArray * _Nullable NSAccessibilityUnignoredChildrenInNavigationOrder(NSArray *originalChildren);
+
+OPENSWIFTUI_EXPORT
+BOOL _OpenSwiftUI_AppIsViewBridgeService(void);
+
+OPENSWIFTUI_EXPORT
+NSString * const NSAccessibilityFocusedElementKey;
+
+OPENSWIFTUI_EXPORT
+NSString * const NSAccessibilityAssistiveTechnologyKey;
+
+OPENSWIFTUI_EXPORT
+NSAccessibilityAttributeName const _NSAccessibilityFrameAttribute;
+
+OPENSWIFTUI_EXPORT
 NSAccessibilityAttributeName const NSAccessibilityIsAccessibilityElementAttribute;
 
 OPENSWIFTUI_EXPORT
 NSAccessibilityAttributeName const NSAccessibilityAttributedUserInputLabelsAttribute;
+
+typedef OPENSWIFTUI_ENUM(NSInteger, NSAccessibilityContainerType) {
+    NSAccessibilityContainerTypeNone = 0,
+    NSAccessibilityContainerTypeDataTable = 40,
+};
 
 OPENSWIFTUI_EXPORT
 NSString * const NSServicesMenuName;
@@ -146,6 +175,8 @@ typedef OPENSWIFTUI_ENUM(NSInteger, NSViewVibrantBlendingStyle) {
 
 @interface NSWorkspace (OpenSwiftUI_SPI)
 @property (readonly, getter=isAccessibilityFullKeyboardAccessEnabled) BOOL accessibilityFullKeyboardAccessEnabled;
+@property (readonly) BOOL accessibilityDisplayShouldShowToolbarButtonShapes_openswiftui_safe_wrapper OPENSWIFTUI_SWIFT_NAME(accessibilityDisplayShouldShowToolbarButtonShapes);
+@property (readonly) BOOL accessibilityDisplayShouldReduceHoverReveal_openswiftui_safe_wrapper OPENSWIFTUI_SWIFT_NAME(accessibilityDisplayShouldReduceHoverReveal);
 @end
 
 @interface NSView (OpenSwiftUI_SPI)
@@ -169,12 +200,15 @@ typedef OPENSWIFTUI_ENUM(NSInteger, NSViewVibrantBlendingStyle) {
 - (void)setTitlebarAlphaValue_openswiftui_safe_wrapper:(double)value animated:(BOOL)animated OPENSWIFTUI_SWIFT_NAME(_setTitlebarAlphaValue(_:animated:));
 @end
 
+@protocol NSWindowSwiftUIDelegate;
+
 @interface NSWindow (OpenSwiftUI_SPI)
 @property (nonatomic, readonly) BOOL _keyViewRedirectionDisabled;
 + (void)_postActiveFirstResponderChanged;
 - (void)_setKeyViewLoopNeedsRecalc:(BOOL)value OPENSWIFTUI_SWIFT_NAME(_setKeyViewLoopNeedsRecalc(_:));
 - (void)_setKeyViewSelectionDirection:(NSSelectionDirection)direction OPENSWIFTUI_SWIFT_NAME(_setKeyViewSelectionDirection(_:));
 - (nullable NSView *)_accessibilityViewCorrectedForFieldEditor:(nullable NSView *)view OPENSWIFTUI_SWIFT_NAME(_accessibilityViewCorrectedForFieldEditor(_:));
+- (void)_accessibilitySetSwiftUIDelegate_openswiftui_safe_wrapper:(nullable id<NSWindowSwiftUIDelegate>)delegate OPENSWIFTUI_SWIFT_NAME(_accessibilitySetSwiftUIDelegate(_:));
 @end
 
 @interface NSAccessibilityRemoteUIElement : NSObject

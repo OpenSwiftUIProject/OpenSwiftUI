@@ -14,7 +14,7 @@ import OpenSwiftUI_SPI
 
 // MARK: - WindowAccessibilityDelegate [WIP]
 
-private class WindowAccessibilityDelegate: NSObject, NSWindowSwiftUIDelegate {
+class WindowAccessibilityDelegate: NSObject, NSWindowSwiftUIDelegate {
     static let shared = WindowAccessibilityDelegate()
 
     func _accessibilityWindow(
@@ -188,7 +188,7 @@ class AppKitAccessibilityLinkRotorBridge: NSAccessibilityCustomRotor, Accessibil
 
 // MARK: - AppKitAccessibilityNotificationBridge
 
-private class AppKitAccessibilityNotificationBridge {
+class AppKitAccessibilityNotificationBridge {
     var observers: [NSKeyValueObservation] = []
 
     static let shared = AppKitAccessibilityNotificationBridge()
@@ -298,6 +298,38 @@ extension AccessibilityFocus {
         }
         currentFocus = updatedFocus
         focusNotificationsByTechnology = [:]
+    }
+
+    @discardableResult
+    static func changed<H: ViewRendererHost>(
+        to element: PlatformAccessibilityElement?,
+        for technology: AccessibilityTechnology?,
+        in host: H
+    ) -> Bool {
+        focusNotificationsByTechnology[technology] = FocusNotification(element: element)
+        if let element, host.shouldNotifyForAccessibilityFocus(of: element) {
+            return true
+        }
+        return !currentFocus.filtered(for: host).byTechnology.isEmpty
+    }
+}
+
+extension AccessibilityTechnology {
+    init?(assistiveTechnologyIdentifier identifier: String) {
+        switch identifier {
+        case "AXVoiceOver":
+            self = .voiceOver
+        case "AXSwitchControl":
+            self = .switchControl
+        case "AXFullKeyboardAccess":
+            self = .fullKeyboardAccess
+        case "AXVoiceControl":
+            self = .voiceControl
+        case "AXHoverText":
+            self = .hoverText
+        default:
+            return nil
+        }
     }
 }
 
@@ -501,7 +533,7 @@ private extension NSAccessibilityCustomRotor.SearchParameters {
 
 // MARK: - NSWorkspace + Accessibility Notifications
 
-private extension NSWorkspace {
+extension NSWorkspace {
     static let voiceOverStatusChangedNotification = Notification.Name("OpenSwiftUI_VoiceOverStatusDidChangeNotification")
     static let switchControlStatusChangedNotification = Notification.Name("OpenSwiftUI_SwitchControlStatusDidChangeNotification")
     static let fullKeyboardAccessStatusChangedNotification = Notification.Name("OpenSwiftUI_FullKeyboardAccessStatusDidChangeNotification")
@@ -579,6 +611,138 @@ extension AccessibilityCore {
 
     static func unignoredDescendant(of element: Any) -> PlatformAccessibilityElement? {
         NSAccessibility.unignoredDescendant(of: element) as? PlatformAccessibilityElement
+    }
+
+    static func unignoredAncestor(
+        of element: Any,
+        options: TraversalOptions
+    ) -> PlatformAccessibilityElement? {
+        if options.contains(.forAutomation) {
+            return element as? PlatformAccessibilityElement
+        }
+        return NSAccessibility.unignoredAncestor(of: element) as? PlatformAccessibilityElement
+    }
+
+    static func queryPlatformFilter(
+        elements: [AccessibilityNode],
+        options: TraversalOptions
+    ) -> [PlatformAccessibilityElement] {
+        let showAll = NSAccessibilityShouldShowAllObjectsForAccessibility()
+        let filtered = queryFilter(elements: elements, options: options)
+        var result: [PlatformAccessibilityElement] = []
+        result.reserveCapacity(filtered.count)
+        for node in filtered {
+            let element = node.representedElement
+            if showAll {
+                result.append(element)
+            } else if options.contains(.sorted),
+                      let children = NSAccessibilityUnignoredChildrenInNavigationOrder([element]) as? [PlatformAccessibilityElement] {
+                result.append(contentsOf: children)
+            } else if let children = NSAccessibility.unignoredChildren(from: [element]) as? [PlatformAccessibilityElement] {
+                result.append(contentsOf: children)
+            }
+        }
+        return result
+    }
+
+    static func hitTest(
+        for element: Any,
+        at point: CGPoint
+    ) -> Any? {
+        func hitTestingChildren(
+            for nodes: [AccessibilityNode],
+            layoutDirection: LayoutDirection?
+        ) -> [PlatformAccessibilityElement] {
+            let containing = nodes.filter { $0.accessibilityFrame().contains(point) }
+            return containing
+                .sorted(with: layoutDirection, explicitPriorityOnly: false, parentVisibility: nil)
+                .map(\.representedElement)
+        }
+
+        let showAll = NSAccessibilityShouldShowAllObjectsForAccessibility()
+        if let node = element as? AccessibilityNode, !showAll {
+            let options = TraversalOptions.defaultOptions(for: node)
+            let children = queryChildren(element: node, options: options)
+            if let hit = hitTestingChildren(for: children, layoutDirection: node.environment.layoutDirection).first {
+                return hitTest(for: hit, at: point) ?? hit
+            }
+        } else if let host = element as? any ViewRendererHost {
+            let nodes = host.accessibilityNodes
+            if let hit = hitTestingChildren(for: nodes, layoutDirection: nil).first {
+                return hitTest(for: hit, at: point) ?? hit
+            }
+        } else if let platformElement = element as? PlatformAccessibilityElement {
+            var children = platformElement.valueForAttribute(.childrenInNavigationOrderAttribute, asType: [NSObject].self)
+                ?? platformElement.valueForAttribute(.children, asType: [NSObject].self)
+                ?? []
+            if platformElement.viewsHaveHitTestingPriority {
+                children.sort { lhs, rhs in
+                    (lhs is NSView) && !(rhs is NSView)
+                }
+            }
+            for child in children {
+                if let view = child as? NSView {
+                    let windowPoint = view.window?.convertPoint(fromScreen: point) ?? point
+                    let superviewPoint = view.superview?.convert(windowPoint, from: nil as NSView?) ?? windowPoint
+                    if view.hitTest(superviewPoint) != nil {
+                        return hitTest(for: child, at: point) ?? child
+                    }
+                }
+                if let frame = child.valueForAttribute(._NSAccessibilityFrameAttribute, asType: NSValue.self)?.rectValue,
+                   frame.contains(point) {
+                    return hitTest(for: child, at: point) ?? child
+                }
+            }
+        }
+
+        let options: TraversalOptions
+        if let platformElement = element as? PlatformAccessibilityElement {
+            options = TraversalOptions.defaultOptions(for: platformElement)
+        } else {
+            options = []
+        }
+        return unignoredAncestor(of: element, options: options)
+    }
+}
+
+extension AccessibilityCore.TraversalOptions {
+    static func defaultOptions(for element: NSObject) -> Self {
+        guard element._accessibilityAllowsAutomationElements else {
+            return []
+        }
+        switch _AXGetClientForCurrentRequestUntrusted() {
+        case .raft, .xcuiTest, .scripter2:
+            return .forAutomation
+        default:
+            return []
+        }
+    }
+}
+
+// MARK: - AccessibilityTraitStorage + NSAccessibility.Role / Subrole
+
+extension AccessibilityNullableOptionSet where T == AccessibilityTraitSet {
+    var role: NSAccessibility.Role? {
+        if self[.isToggle, default: false] { return .checkBox }
+        if self[.isControlGroup, default: false] { return .group }
+        if self[.isRadioButton, default: false] { return .radioButton }
+        if self[.isPopupButton, default: false] { return .popUpButton }
+        if self[.isLink, default: false] { return .link }
+        if self[.isButton, default: false] { return .button }
+        if self[.isHeader, default: false] { return NSAccessibility.Role(rawValue: "AXHeading") }
+        if self[.isSearchField, default: false] { return .textField }
+        if self[.isImage, default: false] { return .image }
+        if self[.isKeyboardKey, default: false] { return .button }
+        if self[.isStaticText, default: false] || self[.isSummaryElement, default: false] { return .staticText }
+        if self[.isRadioGroup, default: false] { return .radioGroup }
+        if self[.isTabBar, default: false] { return .tabGroup }
+        return nil
+    }
+
+    var subrole: NSAccessibility.Subrole? {
+        if self[.isSearchField, default: false] { return .searchField }
+        if self[.isToggle, default: false] { return .toggle }
+        return nil
     }
 }
 

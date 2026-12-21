@@ -248,6 +248,30 @@ extension Array where Element == PlatformAccessibilityElement {
                 result.append(element)
             }
         }
+        #elseif os(macOS)
+        func accessibilityFrame(of element: PlatformAccessibilityElement) -> CGRect {
+            if let node = element as? AccessibilityNode {
+                return node.accessibilityFrame()
+            }
+            if let rect = element.valueForAttribute(._NSAccessibilityFrameAttribute, asType: NSValue.self)?.rectValue {
+                return rect
+            }
+            return .zero
+        }
+        for element in other {
+            let elementFrame = accessibilityFrame(of: element)
+            if let index = result.firstIndex(where: {
+                let lhsFrame = accessibilityFrame(of: $0)
+                // AppKit screen coordinates have origin at bottom-left, so higher maxY is visually above.
+                let flippedLhs = CGRect(x: lhsFrame.minX, y: -lhsFrame.maxY, width: lhsFrame.width, height: lhsFrame.height)
+                let flippedRhs = CGRect(x: elementFrame.minX, y: -elementFrame.maxY, width: elementFrame.width, height: elementFrame.height)
+                return flippedLhs.compare(to: flippedRhs, layoutDirection: .leftToRight) == .orderedDescending
+            }) {
+                result.insert(element, at: index)
+            } else {
+                result.append(element)
+            }
+        }
         #else
         result.append(contentsOf: other)
         #endif
