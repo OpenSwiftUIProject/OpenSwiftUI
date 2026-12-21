@@ -27,8 +27,9 @@ struct SemanticsTests {
     @Test
     func compare() {
         #expect(Semantics.v1 < Semantics.v2)
+        #expect(Semantics.v7 < Semantics.v7_4)
     }
-    
+
     @Test
     func description() {
         #expect(Semantics.v1.description == "2019-9-1")
@@ -37,6 +38,8 @@ struct SemanticsTests {
         #expect(Semantics.v4.description == "2022-9-1")
         #expect(Semantics.v5.description == "2023-9-1")
         #expect(Semantics.v6.description == "2024-0-0")
+        #expect(Semantics.v7.description == "2025-0-0")
+        #expect(Semantics.v7_4.description == "2025-4-0")
     }
 
     @Test
