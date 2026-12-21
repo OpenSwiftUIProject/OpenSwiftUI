@@ -567,6 +567,7 @@ extension [SwiftSetting] {
             .enableExperimentalFeature("AvailabilityMacro=OpenSwiftUI_v3_0:\(ignoreAvailability ? minimumVersion : "iOS 15.0, macOS 12.0, tvOS 15.0, watchOS 8.0")"),
             .enableExperimentalFeature("AvailabilityMacro=OpenSwiftUI_iOS_v3_0:\(ignoreAvailability ? minimumVersion : "iOS 15.0")"),
             .enableExperimentalFeature("AvailabilityMacro=OpenSwiftUI_macOS_v3_0:\(ignoreAvailability ? minimumVersion : "macOS 12.0")"),
+            .enableExperimentalFeature("AvailabilityMacro=OpenSwiftUI_watchOS_v3_0:\(ignoreAvailability ? minimumVersion : "watchOS 8.0")"),
             .enableExperimentalFeature("AvailabilityMacro=OpenSwiftUI_v3_2:\(ignoreAvailability ? minimumVersion : "iOS 15.2, macOS 12.1, tvOS 15.2, watchOS 8.3")"),
             .enableExperimentalFeature("AvailabilityMacro=OpenSwiftUI_v3_4:\(ignoreAvailability ? minimumVersion : "iOS 15.4, macOS 12.3, tvOS 15.4, watchOS 8.5")"),
             .enableExperimentalFeature("AvailabilityMacro=OpenSwiftUI_v4_0:\(ignoreAvailability ? minimumVersion : "iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0")"),
