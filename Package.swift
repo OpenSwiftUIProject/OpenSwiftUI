@@ -569,6 +569,7 @@ extension [SwiftSetting] {
             .enableExperimentalFeature("AvailabilityMacro=OpenSwiftUI_v6_0:\(ignoreAvailability ? minimumVersion : "iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")"),
             .enableExperimentalFeature("AvailabilityMacro=OpenSwiftUI_tvOS_v6_0:\(ignoreAvailability ? minimumVersion : "tvOS 18.0")"),
             .enableExperimentalFeature("AvailabilityMacro=OpenSwiftUI_v7_0:\(ignoreAvailability ? minimumVersion : "iOS 26.0, macOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0")"),
+            .enableExperimentalFeature("AvailabilityMacro=OpenSwiftUI_v7_4:\(ignoreAvailability ? minimumVersion : "iOS 26.4, macOS 26.4, tvOS 26.4, watchOS 26.4, visionOS 26.4")"),
             .enableExperimentalFeature("AvailabilityMacro=OpenSwiftUI_v8_0:\(ignoreAvailability ? minimumVersion : "iOS 27.0, macOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0")"),
             .enableExperimentalFeature("AvailabilityMacro=_distantFuture:iOS 99.0, macOS 99.0, tvOS 99.0, watchOS 99.0, visionOS 99.0"),
         ]

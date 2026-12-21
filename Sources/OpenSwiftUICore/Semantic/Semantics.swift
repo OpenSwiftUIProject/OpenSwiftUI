@@ -179,8 +179,11 @@ extension Semantics {
     /// 2024 (2024.4.0) SDK version set
     package static let v6_4 = Semantics(version: openSwiftUI_v6_4_os_versions)
 
-    /// Fall 2025 (future release)
+    /// Fall 2025 (iOS 26.0, macOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0)
     package static let v7 = Semantics(version: openSwiftUI_v7_0_os_versions)
+
+    /// 2025 (2025.4.0) SDK version set
+    package static let v7_4 = Semantics(version: openSwiftUI_v7_4_os_versions)
 }
 
 extension Semantics {
@@ -341,3 +344,8 @@ let openSwiftUI_v6_4_os_versions = dyld_build_version_t(version: 0x07E8_0400)
 ///
 /// macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, bridgeOS 26.0, driverKit 26.0, visionOS 26.0
 let openSwiftUI_v7_0_os_versions = dyld_build_version_t(version: 0x07E9_0000)
+
+/// 2025 (2025.4.0) SDK version set
+///
+/// macOS 26.4, iOS 26.4, watchOS 26.4, tvOS 26.4, bridgeOS 26.4, driverKit 26.4, visionOS 26.4
+let openSwiftUI_v7_4_os_versions = dyld_build_version_t(version: 0x07E9_0400)
