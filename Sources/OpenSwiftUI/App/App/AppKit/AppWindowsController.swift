@@ -17,9 +17,14 @@ final class AppKitWindow: NSWindow {
 
 // FIXME
 final class WindowController<Content>: NSWindowController, NSWindowDelegate where Content: View {
-    init(_ hostingVC: NSHostingController<Content>, item: SceneList.Item) {
+    init(
+        _ hostingVC: NSHostingController<Content>,
+        item: SceneList.Item,
+        sceneStorageValues: SceneStorageValues = SceneStorageValues()
+    ) {
         self.hostingVC = hostingVC
         self.item = item
+        self.sceneStorageValues = sceneStorageValues
         super.init(window: nil)
         barAppearanceBridge.defaultTitle = item.title ?? Text(currentAppName())
         barAppearanceBridge.lastEnvironment = item.environment
@@ -36,6 +41,8 @@ final class WindowController<Content>: NSWindowController, NSWindowDelegate wher
     let hostingVC: NSHostingController<Content>
 
     let item: SceneList.Item
+
+    let sceneStorageValues: SceneStorageValues
 
     let barAppearanceBridge = BarAppearanceBridge()
 
@@ -57,6 +64,15 @@ final class WindowController<Content>: NSWindowController, NSWindowDelegate wher
             return options.union(.autoHideToolbar)
         }
         return options.subtracting(.autoHideToolbar)
+    }
+
+    func window(_ window: NSWindow, willEncodeRestorableState state: NSCoder) {
+        state.encode(item.id.description, forKey: sceneIDKey)
+        sceneStorageValues.persistValues(to: state)
+    }
+
+    func window(_ window: NSWindow, didDecodeRestorableState state: NSCoder) {
+        sceneStorageValues.restoreValues(from: state)
     }
 
     override func windowDidLoad() {
@@ -208,4 +224,6 @@ private struct RootEnvironmentModifier: PrimitiveViewModifier, _GraphInputsModif
         }
     }
 }
+
+private let sceneIDKey = "org.OpenSwiftUIProject.OpenSwiftUI.sceneID"
 #endif

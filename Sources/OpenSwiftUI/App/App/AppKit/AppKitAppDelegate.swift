@@ -64,9 +64,10 @@ class AppDelegate: NSResponder, NSApplicationDelegate {
         guard let item = graph.rootSceneList?.items.first else { return }
         let sizingOptions: NSHostingSizingOptions = _SemanticFeature_v4.isEnabled ? .minSize : .standardBounds
         let maximumFrameLength: CGFloat? = sizingOptions.contains(.maxSize) ? nil : .infinity
+        let sceneStorageValues = SceneStorageValues()
         let hostingVC = NSHostingController(
             rootView: item.value.view
-                .rootEnvironment()
+                .rootEnvironment(sceneStorageValues: sceneStorageValues)
                 .frame(maxWidth: maximumFrameLength, maxHeight: maximumFrameLength)
         )
         hostingVC.sizingOptions = sizingOptions
@@ -76,7 +77,7 @@ class AppDelegate: NSResponder, NSApplicationDelegate {
             hostingVC._rendererConfiguration = rendererConfiguration
         }
         /* OpenSwiftUI Addition End */
-        let windowVC = WindowController(hostingVC, item: item)
+        let windowVC = WindowController(hostingVC, item: item, sceneStorageValues: sceneStorageValues)
         windowVC.showWindow(nil)
         self.windowVC = windowVC
     }

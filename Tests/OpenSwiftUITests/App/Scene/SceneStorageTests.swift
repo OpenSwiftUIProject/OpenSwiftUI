@@ -200,6 +200,63 @@ struct SceneStorageTests {
         #expect(restored["savedCount"] as? Int == 42)
         restoredHost.sceneStorageDidChange()
     }
+
+    @Test(.disabled(if: attributeGraphVendor == .oag))
+    func windowControllerRestorableState() throws {
+        let sourceValues = SceneStorageValues(encodedValues: [
+            "windowTitle": "restored",
+            "windowCount": 17,
+        ])
+        let item = SceneList.Item(
+            value: .settings(AnyView(EmptyView())),
+            id: .string("test-window-scene"),
+            version: DisplayList.Version(),
+            environment: EnvironmentValues()
+        )
+        let sourceHostingVC = NSHostingController(
+            rootView: EmptyView().rootEnvironment(sceneStorageValues: sourceValues)
+        )
+        let sourceController = WindowController(
+            sourceHostingVC,
+            item: item,
+            sceneStorageValues: sourceValues
+        )
+        let sourceWindow = try #require(sourceController.window)
+        #expect(sourceWindow.delegate === sourceController)
+        #expect(sourceHostingVC.host.sceneStorageValues == nil)
+        #expect(sourceController.responds(to: #selector(NSWindowDelegate.window(_:willEncodeRestorableState:))))
+        #expect(sourceController.responds(to: #selector(NSWindowDelegate.window(_:didDecodeRestorableState:))))
+
+        let archiver = NSKeyedArchiver(requiringSecureCoding: true)
+        sourceController.window(sourceWindow, willEncodeRestorableState: archiver)
+        archiver.finishEncoding()
+
+        let restoredValues = SceneStorageValues()
+        let restoredHostingVC = NSHostingController(
+            rootView: EmptyView().rootEnvironment(sceneStorageValues: restoredValues)
+        )
+        let restoredController = WindowController(
+            restoredHostingVC,
+            item: item,
+            sceneStorageValues: restoredValues
+        )
+        let restoredWindow = try #require(restoredController.window)
+
+        let unarchiver = try NSKeyedUnarchiver(forReadingFrom: archiver.encodedData)
+        unarchiver.requiresSecureCoding = true
+        defer { unarchiver.finishDecoding() }
+        restoredController.window(restoredWindow, didDecodeRestorableState: unarchiver)
+
+        let decodedSceneID = unarchiver.decodeObject(
+            of: NSString.self,
+            forKey: "org.OpenSwiftUIProject.OpenSwiftUI.sceneID"
+        ) as String?
+        #expect(decodedSceneID == "test-window-scene")
+
+        let restored = restoredValues.restoredValue()
+        #expect(restored["windowTitle"] as? String == "restored")
+        #expect(restored["windowCount"] as? Int == 17)
+    }
     #endif
 
     #if canImport(Darwin)
