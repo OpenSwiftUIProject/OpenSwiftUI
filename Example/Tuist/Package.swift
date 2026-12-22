@@ -19,10 +19,12 @@ let exampleServerConfiguration = OpenSwiftUIExampleServerConfiguration.resolve()
 let enableLookInsideServer = exampleServerConfiguration.enableLookInsideServer
 let enableLookInServer = exampleServerConfiguration.enableLookInServer
 let openCombineCondition = envBoolValue("OPENCOMBINE")
+let useLocalDeps = envBoolValue("USE_LOCAL_DEPS")
 #else
 let enableLookInsideServer = Context.environment["OPENSWIFTUI_EXAMPLE_LOOKINSIDE_SERVER"] == "1"
 let enableLookInServer = Context.environment["OPENSWIFTUI_EXAMPLE_LOOKIN_SERVER"] == "1"
 let openCombineCondition = Context.environment["OPENSWIFTUI_OPENCOMBINE"] == "1"
+let useLocalDeps = Context.environment["OPENSWIFTUI_USE_LOCAL_DEPS"] == "1"
 #endif
 
 var dependencies: [PackageDescription.Package.Dependency] = [
@@ -40,9 +42,13 @@ var dependencies: [PackageDescription.Package.Dependency] = [
 ]
 
 if openCombineCondition {
-    dependencies.append(
-        .package(url: "https://github.com/OpenSwiftUIProject/OpenCombine.git", from: "0.16.0")
-    )
+    if useLocalDeps {
+        dependencies.append(.package(path: "../../../OpenCombine"))
+    } else {
+        dependencies.append(
+            .package(url: "https://github.com/OpenSwiftUIProject/OpenCombine.git", from: "0.18.0")
+        )
+    }
 }
 
 if enableLookInsideServer {
