@@ -30,11 +30,10 @@ struct SceneStorageTests {
         var count: Int
     }
 
-    @Test
+    @Test(containsRuntimeIssue("Accessing a SceneStorage value outside of being installed on a View or outside OpenSwiftUI App Lifecycle. This will always return the default value."))
     func defaultValuesOutsideView() throws {
         let boolStorage = SceneStorage(wrappedValue: true, "boolKey")
         #expect(boolStorage.wrappedValue == true)
-        #expect(boolStorage.projectedValue.wrappedValue == true)
 
         let intStorage = SceneStorage(wrappedValue: 42, "intKey")
         #expect(intStorage.wrappedValue == 42)
@@ -87,6 +86,15 @@ struct SceneStorageTests {
 
         let optOverlayStorage: SceneStorage<CodableRecord?> = SceneStorage(keyForCodable: "optOverlayCodableKey")
         #expect(optOverlayStorage.wrappedValue == nil)
+    }
+
+    @Test(containsRuntimeIssue("Creating a Binding to SceneStorage value outside of being installed on a View. This will result in a constant Binding of the default value and will not update."))
+    func projectedValueOutsideView() {
+        let boolStorage = SceneStorage(wrappedValue: true, "boolKey")
+        let binding = boolStorage.projectedValue
+        #expect(binding.wrappedValue == true)
+        binding.wrappedValue = false
+        #expect(binding.wrappedValue == true)
     }
 
     @Test

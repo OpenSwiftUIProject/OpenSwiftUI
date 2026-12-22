@@ -631,7 +631,21 @@ private struct URLTransform: UserDefaultsValueTransform {
 
     static func writeValue(_ value: Any?, to defaults: UserDefaults, key: String) {
         if let url = value as? URL {
+            #if canImport(Darwin)
             defaults.set(url, forKey: key)
+            #else
+            // swift-corelibs-foundation's UserDefaults.set(_:forKey:) persists url.path
+            // even for non-file URLs, while url(forKey:) decodes archived NSURL Data.
+            // See https://github.com/swiftlang/swift-corelibs-foundation/issues/5734
+            if url.isFileURL {
+                defaults.set(url, forKey: key)
+            } else if let data = try? NSKeyedArchiver.archivedData(
+                withRootObject: url as NSURL,
+                requiringSecureCoding: true
+            ) {
+                defaults.set(data, forKey: key)
+            }
+            #endif
         } else {
             defaults.removeObject(forKey: key)
         }
