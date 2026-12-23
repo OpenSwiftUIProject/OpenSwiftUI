@@ -9,6 +9,9 @@
 #if os(macOS)
 import AppKit
 import COpenSwiftUI
+#if OPENSWIFTUI_LINK_COREUI
+import CoreUI
+#endif
 import OpenAttributeGraphShims
 @_spi(ForOpenSwiftUIOnly)
 @_spi(Private)
@@ -584,14 +587,23 @@ enum TextFieldAccessory: Equatable, Hashable {
                 controlSize: environment.controlSize,
                 layoutDirection: .leftToRight
             )
-            return definition.metrics.width + 3.0
+            return definition.metrics.size.width + 3.0
         case .stepper:
+            #if OPENSWIFTUI_LINK_COREUI
+            let options: [AnyHashable: Any] = [
+                kCUIWidgetKey as String: kCUIWidgetButtonLittleArrows as String,
+                kCUIStateKey as String: kCUIStateActive as String,
+                kCUISizeKey as String: kCUISizeRegular as String,
+                kCUIVariantKey as String: kCUIVariantForm as String,
+            ]
+            #else
             let options: [AnyHashable: Any] = [
                 "widget": "littlearrows",
                 "state": "normal",
                 "size": "regular",
                 "kCUIVariantKey": "kCUIVariantForm",
             ]
+            #endif
             return appearance._frameSize(forWidget: options).width
                 - appearance._alignmentRectInsets(forWidget: options).right
         }
