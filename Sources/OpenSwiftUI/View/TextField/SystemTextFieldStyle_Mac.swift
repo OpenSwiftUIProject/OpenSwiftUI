@@ -384,7 +384,21 @@ private class _SystemTextFieldCell: NSTextFieldCell, AppKitTextFieldCell {
     static var fieldEditor: NSTextView?
 }
 
-// TODO: AppKitSuggestionsTextField & AppKitSuggestionsTextFieldDelegate (TextInputSuggestions)
+// MARK: - AppKitSuggestionsTextField
+
+protocol AppKitSuggestionsTextField: NSTextField {
+    var swiftUIDelegate: (any AppKitSuggestionsTextFieldDelegate)? { get set }
+    var suggestionsBridge: AppKitTextInputSuggestionsBridge { get }
+}
+
+// MARK: - AppKitSuggestionsTextFieldDelegate
+
+protocol AppKitSuggestionsTextFieldDelegate: NSTextFieldDelegate {
+    func textFieldDidCancel(_ textField: any AppKitSuggestionsTextField) -> Bool
+    func textFieldShouldPresentSuggestions(_ textField: any AppKitSuggestionsTextField) -> Bool
+    func textFieldShouldDismissSuggestions(_ textField: any AppKitSuggestionsTextField)
+    func textFieldDidCommitSelection(_ textField: any AppKitSuggestionsTextField, allowEnd: Bool)
+}
 
 // MARK: - AppKitTextField
 

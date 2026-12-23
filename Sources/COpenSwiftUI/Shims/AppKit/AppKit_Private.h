@@ -206,11 +206,19 @@ typedef OPENSWIFTUI_ENUM(NSInteger, NSViewVibrantBlendingStyle) {
 - (void)setTitlebarAlphaValue_openswiftui_safe_wrapper:(double)value animated:(BOOL)animated OPENSWIFTUI_SWIFT_NAME(_setTitlebarAlphaValue(_:animated:));
 @end
 
+typedef OPENSWIFTUI_OPTIONS(NSUInteger, NSWindowShadowOptions) {
+    NSWindowShadowOptionsNone = 0,
+    NSWindowShadowOptionsMenu = 1 << 1,
+};
+
 @protocol NSWindowSwiftUIDelegate;
 
 @interface NSWindow (OpenSwiftUI_SPI)
 @property (nonatomic, readonly) BOOL _keyViewRedirectionDisabled;
+@property (nonatomic, readonly) NSWindowShadowOptions shadowOptions;
 + (void)_postActiveFirstResponderChanged;
+- (nullable NSImage *)_cornerMask;
+- (void)addChildWindow:(NSWindow *)childWin ordered:(NSWindowOrderingMode)place shareKey:(BOOL)shareKey;
 - (void)_setKeyViewLoopNeedsRecalc:(BOOL)value OPENSWIFTUI_SWIFT_NAME(_setKeyViewLoopNeedsRecalc(_:));
 - (void)_setKeyViewSelectionDirection:(NSSelectionDirection)direction OPENSWIFTUI_SWIFT_NAME(_setKeyViewSelectionDirection(_:));
 - (nullable NSView *)_accessibilityViewCorrectedForFieldEditor:(nullable NSView *)view OPENSWIFTUI_SWIFT_NAME(_accessibilityViewCorrectedForFieldEditor(_:));
