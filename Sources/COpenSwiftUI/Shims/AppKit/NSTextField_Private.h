@@ -23,6 +23,7 @@ OPENSWIFTUI_ASSUME_NONNULL_BEGIN
 @end
 
 @interface NSTextFieldCell (OpenSwiftUI_SPI)
+- (CGFloat)_bezelCellSizeHeightPadding;
 - (nullable id)_selectOrEdit:(const CGRect *)frame
                     inView:(nullable NSView *)controlView
                     target:(nullable id)target

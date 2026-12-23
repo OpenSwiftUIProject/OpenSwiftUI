@@ -210,4 +210,23 @@
 }
 @end
 
+@implementation UITextField (OpenSwiftUI_SPI)
+- (NSRange)selectionRange_openswiftui_safe_wrapper {
+    OPENSWIFTUI_SAFE_WRAPPER_IMP(NSRange, @"selectionRange", NSMakeRange(NSNotFound, 0));
+    return func(self, selector);
+}
+
+- (void)setSelectionRange_openswiftui_safe_wrapper:(NSRange)range {
+    OPENSWIFTUI_SAFE_WRAPPER_IMP(void, @"setSelectionRange:", , NSRange);
+    func(self, selector, range);
+}
+@end
+
+@implementation UITextView (OpenSwiftUI_SPI)
+- (void)setAttributedPlaceholder_openswiftui_safe_wrapper:(nullable NSAttributedString *)attributedPlaceholder {
+    OPENSWIFTUI_SAFE_WRAPPER_IMP(void, @"setAttributedPlaceholder:", , NSAttributedString *);
+    func(self, selector, attributedPlaceholder);
+}
+@end
+
 #endif /* __has_include(<UIKit/UIKit.h>) */

@@ -201,25 +201,3 @@ struct OpenSwiftUIResolvedTextProvider: ResolvedTextProvider {
         _openSwiftUIUnimplementedWarning()
     }
 }
-
-#if os(macOS)
-struct OpenSwiftUIFallbackFontProvider: FallbackFontProvider {
-    func makeFont(in env: EnvironmentValues) -> Font {
-        Font._system(controlSize: env.controlSize)
-    }
-}
-
-extension Font {
-    static func _system(controlSize: ControlSize) -> Font {
-        let size = NSFont.systemFontSize(for: NSControl.ControlSize(controlSize))
-        return Font.system(size: size)
-    }
-}
-
-// ID: F50FEC7433F4F726B3FD7F77709599DA
-private struct TouchbarFallbackFontProvider: FallbackFontProvider {
-    func makeFont(in env: EnvironmentValues) -> Font {
-        Font.system(size: 15.0)
-    }
-}
-#endif

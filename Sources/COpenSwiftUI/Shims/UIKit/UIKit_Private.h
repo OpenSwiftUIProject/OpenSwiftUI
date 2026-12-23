@@ -81,6 +81,15 @@ OPENSWIFTUI_ASSUME_NONNULL_BEGIN
 - (nullable id)_accessibilitySegmentItemAtIndex:(NSUInteger)index OPENSWIFTUI_SWIFT_NAME(_accessibilitySegmentItem(at:));
 @end
 
+@interface UITextField (OpenSwiftUI_SPI)
+- (NSRange)selectionRange_openswiftui_safe_wrapper OPENSWIFTUI_SWIFT_NAME(_selectionRange());
+- (void)setSelectionRange_openswiftui_safe_wrapper:(NSRange)range OPENSWIFTUI_SWIFT_NAME(_setSelectionRange(_:));
+@end
+
+@interface UITextView (OpenSwiftUI_SPI)
+- (void)setAttributedPlaceholder_openswiftui_safe_wrapper:(nullable NSAttributedString *)attributedPlaceholder OPENSWIFTUI_SWIFT_NAME(_setAttributedPlaceholder(_:));
+@end
+
 @interface UIResponder (OpenSwiftUI_SPI)
 - (void)_performMainMenuShortcutKeyCommand:(UIKeyCommand *)keyCommand; // FIXME
 @end
