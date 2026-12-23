@@ -75,6 +75,7 @@ extension UIReturnKeyType {
 
 // MARK: - UIWritingToolsBehavior
 
+@available(visionOS 2.4, *)
 extension UIWritingToolsBehavior {
     @inline(__always)
     init(_ behavior: WritingToolsBehavior?) {

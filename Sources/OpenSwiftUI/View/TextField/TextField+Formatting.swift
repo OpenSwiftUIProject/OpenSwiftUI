@@ -1061,9 +1061,11 @@ class AnyToFormattedString<Value>: Projection {
     }
 
     static func applyFormatting(to value: inout Value, string: String, formatter: Formatter) {
-        var object: AnyObject?
+        let object: Any?
+        #if canImport(Darwin)
+        var rawObject: AnyObject?
         var errorDescription: NSString?
-        guard formatter.getObjectValue(&object, for: string, errorDescription: &errorDescription) else {
+        guard formatter.getObjectValue(&rawObject, for: string, errorDescription: &errorDescription) else {
             if !isLinkedOnOrAfter(.v3) {
                 #if canImport(os)
                 if let errorDescription {
@@ -1081,6 +1083,28 @@ class AnyToFormattedString<Value>: Projection {
             }
             return
         }
+        object = rawObject
+        #else
+        if let numberFormatter = formatter as? NumberFormatter {
+            guard let number = numberFormatter.number(from: string) else {
+                return
+            }
+            object = number
+        } else if let dateFormatter = formatter as? DateFormatter {
+            guard let date = dateFormatter.date(from: string) else {
+                return
+            }
+            object = date
+        } else if let isoFormatter = formatter as? ISO8601DateFormatter {
+            guard let date = isoFormatter.date(from: string) else {
+                return
+            }
+            object = date
+        } else {
+            _openSwiftUIPlatformUnimplementedWarning()
+            return
+        }
+        #endif
         if let number = object as? NSNumber {
             if let floatValue = value as? any BinaryFloatingPoint {
                 value = type(of: floatValue).init(number.doubleValue) as! Value

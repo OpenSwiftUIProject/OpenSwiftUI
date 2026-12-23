@@ -108,8 +108,12 @@ extension NSTextField {
             cell.disableAutocorrection = environment.disableAutocorrection
         }
         contentType = environment.textContentType.map { NSTextContentType(rawValue: $0) }
-        allowsWritingTools = environment.writingToolsBehavior != .disabled
-        allowsWritingToolsAffordance = environment.writingToolsAffordanceVisibility.isVisible(automatic: false)
+        if #available(macOS 15.2, *) {
+            allowsWritingTools = environment.writingToolsBehavior != .disabled
+        }
+        if #available(macOS 15.4, *) {
+            allowsWritingToolsAffordance = environment.writingToolsAffordanceVisibility.isVisible(automatic: false)
+        }
         let nsControlSize = NSControl.ControlSize(environment.controlSize)
         let defaultFontSize = NSFont.systemFontSize(for: nsControlSize)
         let resolvedFont = environment.font ?? .system(size: defaultFontSize)
@@ -253,6 +257,7 @@ protocol UIKitTextInputTraits: AnyObject {
     var uiKeyboardType: UIKeyboardType { get set }
     var uiTextContentType: UITextContentType? { get set }
     var uiReturnKeyType: UIReturnKeyType { get set }
+    @available(visionOS 2.4, *)
     var uiWritingToolsBehavior: UIWritingToolsBehavior { get set }
 }
 
@@ -266,7 +271,9 @@ extension UIKitTextInputTraits {
         if uiReturnKeyType != returnKeyType {
             uiReturnKeyType = returnKeyType
         }
-        uiWritingToolsBehavior = UIWritingToolsBehavior(environment.writingToolsBehavior)
+        if #available(visionOS 2.4, *) {
+            uiWritingToolsBehavior = UIWritingToolsBehavior(environment.writingToolsBehavior)
+        }
     }
 }
 
@@ -453,6 +460,7 @@ extension UITextField: UIKitTextInputTraits {
         set { returnKeyType = newValue }
     }
 
+    @available(visionOS 2.4, *)
     var uiWritingToolsBehavior: UIWritingToolsBehavior {
         get { writingToolsBehavior }
         set { writingToolsBehavior = newValue }
@@ -487,6 +495,7 @@ extension UITextView: UIKitTextInputTraits {
         set { returnKeyType = newValue }
     }
 
+    @available(visionOS 2.4, *)
     var uiWritingToolsBehavior: UIWritingToolsBehavior {
         get { writingToolsBehavior }
         set { writingToolsBehavior = newValue }
