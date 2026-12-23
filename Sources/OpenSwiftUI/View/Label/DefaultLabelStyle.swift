@@ -41,6 +41,9 @@ public struct DefaultLabelStyle: LabelStyle {
             .labelStyle(ListLabelStyle(), in: .groupedForm)
             .labelStyle(ListLabelStyle(), in: .groupedList)
             .labelStyle(ListLabelStyle(), in: .insetGroupedList)
+            #if os(macOS)
+            .labelStyle(TextInputSuggestionLabelStyle(), in: .textInputSuggestions)
+            #endif
             .labelStyle(ToolbarItemLabelStyle(), in: .toolbar)
             .labelStyle(TitleAndIconLabelStyle(), in: .swipeActions)
             .labelStyle(TitleAndIconLabelStyle(), in: .accessibilityQuickAction)
