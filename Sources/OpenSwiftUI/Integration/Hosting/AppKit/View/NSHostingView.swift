@@ -119,6 +119,8 @@ open class NSHostingView<Content>: NSView, NSUserInterfaceValidations, XcodeView
 
     let pullDownMenuBridge = PullDownMenuBridge<Content>()
 
+    let popoverBridge = PopoverBridge<Content>()
+
     var tooltipBridge = TooltipBridge<Content>()
 
     var focusedValues = FocusedValues() {
@@ -371,6 +373,8 @@ open class NSHostingView<Content>: NSView, NSUserInterfaceValidations, XcodeView
             eventBindingManager.delegate = self
         }
         focusBridge._host = self
+        popoverBridge.host = self
+        popoverBridge.addPreferences(to: viewGraph)
         pullDownMenuBridge.host = self
         pullDownMenuBridge.addPreferences(to: viewGraph)
         tooltipBridge.host = self
@@ -540,7 +544,8 @@ open class NSHostingView<Content>: NSView, NSUserInterfaceValidations, XcodeView
             center.removeObserver(self, name: NSWindow.didResignMainNotification, object: oldWindow)
             center.removeObserver(self, name: NSWindow.didBecomeKeyNotification, object: oldWindow)
             center.removeObserver(self, name: NSWindow.didResignKeyNotification, object: oldWindow)
-            // TODO: NSWindowDidOrderOnScreenNotification / NSWindowDidOrderOffScreenNotification (private API)
+            center.removeObserver(self, name: .NSWindowDidOrderOnScreen, object: oldWindow)
+            center.removeObserver(self, name: .NSWindowDidOrderOffScreen, object: oldWindow)
             center.removeObserver(self, name: NSWindow.willBeginSheetNotification, object: oldWindow)
             center.removeObserver(self, name: NSWindow.didEndSheetNotification, object: oldWindow)
             center.removeObserver(self, name: NSWindow.didChangeScreenNotification, object: oldWindow)
@@ -553,7 +558,8 @@ open class NSHostingView<Content>: NSView, NSUserInterfaceValidations, XcodeView
             center.addObserver(self, selector: #selector(windowDidChangeMain), name: NSWindow.didResignMainNotification, object: newWindow)
             center.addObserver(self, selector: #selector(windowDidChangeKey), name: NSWindow.didBecomeKeyNotification, object: newWindow)
             center.addObserver(self, selector: #selector(windowDidChangeKey), name: NSWindow.didResignKeyNotification, object: newWindow)
-            // TODO: NSWindowDidOrderOnScreenNotification / NSWindowDidOrderOffScreenNotification → windowDidChangeVisibility
+            center.addObserver(self, selector: #selector(windowDidChangeVisibility), name: .NSWindowDidOrderOnScreen, object: newWindow)
+            center.addObserver(self, selector: #selector(windowDidChangeVisibility), name: .NSWindowDidOrderOffScreen, object: newWindow)
             center.addObserver(self, selector: #selector(windowWillBeginSheet), name: NSWindow.willBeginSheetNotification, object: newWindow)
             center.addObserver(self, selector: #selector(windowDidEndSheet), name: NSWindow.didEndSheetNotification, object: newWindow)
             center.addObserver(self, selector: #selector(windowDidChangeScreen), name: NSWindow.didChangeScreenNotification, object: newWindow)
@@ -599,6 +605,7 @@ open class NSHostingView<Content>: NSView, NSUserInterfaceValidations, XcodeView
         updateRemovedState()
         // TODO: initialInheritedEnvironment / inferredGraphTraits
         super.viewDidMoveToWindow()
+        popoverBridge.hostHierarchyDidChange()
         focusBridge.hostHierarchyDidChange()
         Update.end()
     }
@@ -1062,10 +1069,20 @@ open class NSHostingView<Content>: NSView, NSUserInterfaceValidations, XcodeView
         }
     }
 
+    var explicitSafeAreaInsets: EdgeInsets? = nil {
+        didSet {
+            invalidateSafeAreaInsets()
+        }
+    }
+
     weak var viewController: NSHostingController<Content>?
 
     var colorScheme: ColorScheme? = nil {
-        didSet {}
+        didSet {
+            if oldValue != colorScheme {
+                invalidateProperties(.environment)
+            }
+        }
     }
 
     public final func _viewDebugData() -> [_ViewDebug.Data] { [] }
@@ -1140,8 +1157,31 @@ open class NSHostingView<Content>: NSView, NSUserInterfaceValidations, XcodeView
         )
     }
 
+    private var currentSafeAreaInsets: EdgeInsets {
+        if let explicitSafeAreaInsets {
+            return explicitSafeAreaInsets
+        }
+        guard safeAreaRegions.contains(.container) else {
+            return .zero
+        }
+        let insets = safeAreaInsets
+        return EdgeInsets(
+            top: insets.top,
+            leading: insets.left,
+            bottom: insets.bottom,
+            trailing: insets.right
+        )
+    }
+
+    private var previousSafeAreaInsets: EdgeInsets = .zero
+
     private func invalidateSafeAreaInsets() {
-        invalidateProperties(.safeArea)
+        guard safeAreaRegions.contains(.container),
+              currentSafeAreaInsets != previousSafeAreaInsets
+        else {
+            return
+        }
+        invalidateProperties([.safeArea, .containerSize], mayDeferUpdate: false)
     }
 
     private func minSize() -> CGSize {
@@ -1416,7 +1456,7 @@ open class NSHostingView<Content>: NSView, NSUserInterfaceValidations, XcodeView
 
     @objc
     func windowDidChangeVisibility() {
-        // TODO: update window visibility state
+        popoverBridge.hostWindowDidChangeVisibility()
     }
 
     @objc
@@ -1470,31 +1510,15 @@ open class NSHostingView<Content>: NSView, NSUserInterfaceValidations, XcodeView
 @available(visionOS, unavailable)
 extension NSHostingView {
     public func _renderForTest(interval: Double) {
-        // FIXME: Copy from iOS version
-        _openSwiftUIUnimplementedWarning()
-
-        func shouldContinue() -> Bool {
-            if propertiesNeedingUpdate == [], !CoreTesting.needsRender {
-                false
-            } else {
-                times >= 0
-            }
-        }
         advanceTimeForTest(interval: interval)
+        RunLoop.flushObservers()
+        render(targetTimestamp: nil)
         canAdvanceTimeAutomatically = false
-        var times = 16
-        repeat {
-            times -= 1
-            CoreTesting.needsRender = false
-            updateGraph { host in
-                host.flushTransactions()
-            }
-            RunLoop.flushObservers()
-            render(targetTimestamp: nil)
-            CATransaction.flush()
-        } while shouldContinue()
-        CoreTesting.needsRender = false
+        _buildLayerTreeFromRoot()
+        CATransaction.flush()
         canAdvanceTimeAutomatically = true
+        // TODO: sheetBridge.renderForTest(interval: interval)
+        popoverBridge.renderForTest(interval: interval)
     }
 
     public func _renderAsyncForTest(interval: Double) -> Bool {
@@ -1590,6 +1614,7 @@ extension NSHostingView: ViewRendererHost {
         }
         delegate?.hostingView(self, willUpdate: &environment)
         focusBridge.updateEnvironment(&environment)
+        popoverBridge.updateEnvironment(environment)
         makeSceneStorageIfNecessary(environment: environment)
         if let sceneStorageValues {
             environment.sceneStorageValues = sceneStorageValues
@@ -1610,11 +1635,16 @@ extension NSHostingView: ViewRendererHost {
     }
 
     package func updateSafeArea() {
-        // TODO
+        let insets = currentSafeAreaInsets
+        guard insets != previousSafeAreaInsets else {
+            return
+        }
+        previousSafeAreaInsets = insets
+        viewGraph.setSafeAreaInsets(insets)
     }
 
     package func updateContainerSize() {
-        viewGraph.setContainerSize(ViewSize.fixed(bounds.size))
+        viewGraph.setContainerSize(ViewSize.fixed(bounds.size.inset(by: currentSafeAreaInsets)))
     }
 
     package func updateRootView() {
@@ -1649,6 +1679,7 @@ extension NSHostingView: ViewRendererHost {
         let preferences = viewGraph.preferenceValues()
         currentResponderCommands = preferences[ResponderCommandsKey.self].value
         focusBridge.preferencesDidChange(preferences)
+        popoverBridge.preferencesDidChange(preferences)
         pullDownMenuBridge.preferencesDidChange(preferences)
         tooltipBridge.preferencesDidChange(preferences)
         // TODO: Notify the remaining preference bridges.
@@ -1794,6 +1825,10 @@ extension NSHostingView: HostingViewProtocol {
 }
 
 extension NSHostingView/*: TestHost*/ {
+    package func setTestSafeAreaInsets(_ insets: EdgeInsets) {
+        explicitSafeAreaInsets = insets
+    }
+
     final package func forEachIdentifiedView(body: (_IdentifiedViewProxy) -> Void) {
         let tree = preferenceValue(_IdentifiedViewsKey.self)
         let adjustment = { [weak self](rect: inout CGRect) in
