@@ -3,7 +3,7 @@
 //  OpenSwiftUI
 //
 //  Audited for 6.5.4
-//  Status: Complete (Blocked by TextInputSuggestions)
+//  Status: Complete
 //  ID: C58093E7172B0A541A997680E343D0D5 (SwiftUI)
 
 #if os(macOS)
@@ -19,16 +19,15 @@ import OpenSwiftUICore
 
 // MARK: - PlatformTextFieldCoordinator
 
-class PlatformTextFieldCoordinator: PlatformViewCoordinator, NSTextViewDelegate, NSTextFieldDelegate, Identifiable, SubmitTriggerSource {
+class PlatformTextFieldCoordinator: PlatformViewCoordinator, NSTextViewDelegate, NSTextFieldDelegate, Identifiable, SubmitTriggerSource, AppKitSuggestionsTextFieldDelegate {
     var configuration: TextField<_TextFieldStyleLabel>
-    // TODO: var suggestionsView: BoundInputsView? (TextInputSuggestions)
+    var suggestionsView: BoundInputsView?
     var trailingAccessory: TextFieldAccessory?
     var borderStyle: BorderStyle?
     var environment: EnvironmentValues?
     var label: PlatformItem = .init()
     var lastText: String = ""
-    // TODO: weak var nsTextField: (any AppKitSuggestionsTextField)? (TextInputSuggestions)
-    weak var nsTextField: NSTextField?
+    weak var nsTextField: (any AppKitSuggestionsTextField)?
     var isViewUpdating: Bool = false
     var isUserEditing: Bool = false
 
@@ -37,11 +36,12 @@ class PlatformTextFieldCoordinator: PlatformViewCoordinator, NSTextViewDelegate,
         super.init()
     }
 
-    func configure(textField: NSTextField) {
+    func configure(textField: any AppKitSuggestionsTextField) {
         self.nsTextField = textField
         textField.target = self
         textField.action = #selector(controlAction(sender:))
         textField.delegate = self
+        textField.swiftUIDelegate = self
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(textViewDidChangeSelection(_:)),
@@ -157,7 +157,14 @@ class PlatformTextFieldCoordinator: PlatformViewCoordinator, NSTextViewDelegate,
             cell.insertsNewLineOnReturn = !environment.submitsOnReturn
         }
 
-        // TODO: Update suggestionsBridge (TextInputSuggestions).
+        let isPresenting = configuration.state.isPresentingSuggestions
+        let suggestionsBridge = textField.suggestionsBridge
+        if suggestionsBridge.isPresentingSuggestions != isPresenting {
+            suggestionsBridge.isPresentingSuggestions = isPresenting
+        }
+        if suggestionsView != nil || suggestionsBridge.suggestionsView != nil {
+            suggestionsBridge.suggestionsView = suggestionsView
+        }
     }
 
     @discardableResult
@@ -307,7 +314,47 @@ class PlatformTextFieldCoordinator: PlatformViewCoordinator, NSTextViewDelegate,
         }
     }
 
-    // TODO: AppKitSuggestionsTextFieldDelegate methods (TextInputSuggestions)
+    func textFieldDidCancel(_ textField: any AppKitSuggestionsTextField) -> Bool {
+        guard shouldReceiveEditChangeEvents,
+              configuration.state.isPresentingSuggestions else {
+            return false
+        }
+        Update.dispatchImmediately(reason: nil) {
+            self.configuration.state.isPresentingSuggestions = false
+        }
+        return true
+    }
+
+    func textFieldShouldPresentSuggestions(_ textField: any AppKitSuggestionsTextField) -> Bool {
+        guard configuration.state.hasSuggestions == true else {
+            return false
+        }
+        Update.dispatchImmediately(reason: nil) {
+            self.configuration.state.isPresentingSuggestions = true
+        }
+        return true
+    }
+
+    func textFieldShouldDismissSuggestions(_ textField: any AppKitSuggestionsTextField) {
+        guard shouldReceiveEditChangeEvents else {
+            return
+        }
+        Update.dispatchImmediately(reason: nil) {
+            self.configuration.state.isPresentingSuggestions = false
+        }
+    }
+
+    func textFieldDidCommitSelection(_ textField: any AppKitSuggestionsTextField, allowEnd: Bool) {
+        guard shouldReceiveEditChangeEvents else {
+            return
+        }
+        Update.dispatchImmediately(reason: nil) {
+            self.configuration.state.isPresentingSuggestions = false
+        }
+        if allowEnd {
+            _ = updateTriggersIfNeeded()
+        }
+    }
 
     deinit {
         NotificationCenter.default.removeObserver(self)
@@ -402,8 +449,9 @@ protocol AppKitSuggestionsTextFieldDelegate: NSTextFieldDelegate {
 
 // MARK: - AppKitTextField
 
-class AppKitTextField: NSTextField, AcceptsFirstMouseCustomizing, VerticalTextField {
-    // TODO: swiftUIDelegate, suggestionsBridge (TextInputSuggestions)
+class AppKitTextField: NSTextField, AcceptsFirstMouseCustomizing, VerticalTextField, AppKitSuggestionsTextField {
+    weak var swiftUIDelegate: (any AppKitSuggestionsTextFieldDelegate)?
+    let suggestionsBridge: AppKitTextInputSuggestionsBridge = AppKitTextInputSuggestionsBridge()
     var selectionStorage: WeakSelectionBasedStorage<TextSelection>?
     var cachedIdealWidth: CGFloat?
     var upperLimit: CGFloat?
@@ -413,6 +461,7 @@ class AppKitTextField: NSTextField, AcceptsFirstMouseCustomizing, VerticalTextFi
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
+        suggestionsBridge.windowBridge.textField = self
     }
 
     required init?(coder: NSCoder) {
@@ -448,11 +497,24 @@ class AppKitTextField: NSTextField, AcceptsFirstMouseCustomizing, VerticalTextFi
         return view.resolvedMenuForSelection(base: menu, storage: selectionStorage)
     }
 
+    override func viewWillMove(toWindow newWindow: NSWindow?) {
+        super.viewWillMove(toWindow: newWindow)
+        suggestionsBridge.textField(self, willMoveToWindow: newWindow)
+    }
+
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool {
         if ResponderBasedHitTesting.isEnabled {
             return customAcceptsFirstMouse ?? super.acceptsFirstMouse(for: event)
         }
         return effectiveAcceptsFirstMouse ?? super.acceptsFirstMouse(for: event)
+    }
+
+    override func textView(_ textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
+        suggestionsBridge.textView(textView, doCommandBy: commandSelector)
+    }
+
+    override func accessibilitySharedFocusElements() -> [Any]? {
+        suggestionsBridge.accessibilitySharedFocusElements
     }
 
     override class var cellClass: AnyClass? {
@@ -471,13 +533,15 @@ class AppKitTextField: NSTextField, AcceptsFirstMouseCustomizing, VerticalTextFi
 
 // MARK: - AppKitSecureTextField
 
-class AppKitSecureTextField: NSSecureTextField, AcceptsFirstMouseCustomizing {
-    // TODO: swiftUIDelegate, suggestionsBridge (TextInputSuggestions)
+class AppKitSecureTextField: NSSecureTextField, AcceptsFirstMouseCustomizing, AppKitSuggestionsTextField {
+    weak var swiftUIDelegate: (any AppKitSuggestionsTextFieldDelegate)?
+    let suggestionsBridge: AppKitTextInputSuggestionsBridge = AppKitTextInputSuggestionsBridge()
     var delegateFocusEffect: Bool = false
     var customAcceptsFirstMouse: Bool?
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
+        suggestionsBridge.windowBridge.textField = self
     }
 
     required init?(coder: NSCoder) {
@@ -488,11 +552,24 @@ class AppKitSecureTextField: NSSecureTextField, AcceptsFirstMouseCustomizing {
         delegateFocusEffect ? nil : super.designatedFocusRing()
     }
 
+    override func viewWillMove(toWindow newWindow: NSWindow?) {
+        super.viewWillMove(toWindow: newWindow)
+        suggestionsBridge.textField(self, willMoveToWindow: newWindow)
+    }
+
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool {
         if ResponderBasedHitTesting.isEnabled {
             return customAcceptsFirstMouse ?? super.acceptsFirstMouse(for: event)
         }
         return effectiveAcceptsFirstMouse ?? super.acceptsFirstMouse(for: event)
+    }
+
+    override func textView(_ textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
+        suggestionsBridge.textView(textView, doCommandBy: commandSelector)
+    }
+
+    override func accessibilitySharedFocusElements() -> [Any]? {
+        suggestionsBridge.accessibilitySharedFocusElements
     }
 }
 
@@ -573,8 +650,14 @@ struct AutomaticBorderTextFieldStyle: TextFieldStyle {
         @Environment(\.menuIndicatorVisibility) var indicatorVisibility
 
         var body: some View {
-            // TODO: StaticIf(HasTextInputSuggestions.self) borderStyle switching
-            SystemTextField(configuration: configuration, borderStyle: .squareBorder)
+            StaticIf(HasTextInputSuggestions.self) {
+                SystemTextField(
+                    configuration: configuration,
+                    borderStyle: indicatorVisibility == .visible ? .roundedBorder : .squareBorder
+                )
+            } else: {
+                SystemTextField(configuration: configuration, borderStyle: .squareBorder)
+            }
         }
     }
 }
@@ -666,7 +749,13 @@ private struct SystemTextField: View {
             }
         }
         .modifier(_AlignmentLayout(horizontal: .center))
-        // TODO: TextInputSuggestions (\.inputText, ApplyMenuIndicatorAccessoryModifier)
+        .environment(\.inputText, configuration.$text)
+        .modifier(
+            ApplyMenuIndicatorAccessoryModifier(
+                overlay: borderStyle != .plain,
+                configuration: configuration
+            )
+        )
     }
 }
 
@@ -714,8 +803,13 @@ private struct ResolvedSystemTextField: View {
 
     var body: some View {
         PlatformItemsReader(for: TextPlatformItemsStrategy()) { label in
-            // TODO: StaticIf(HasTextInputSuggestions.self) suggestions binding
-            _adaptorView(label: label)
+            StaticIf(HasTextInputSuggestions.self) {
+                SearchFieldConfiguration.Suggestions().bindInputs { suggestions in
+                    _adaptorView(label: label, suggestions: suggestions)
+                }
+            } else: {
+                _adaptorView(label: label, suggestions: nil)
+            }
         } source: {
             StaticIf(HasTextFieldLabelDisplayMode<AutomaticTextFieldLabelDisplayMode>.self) {
                 automaticPromptSource
@@ -744,10 +838,11 @@ private struct ResolvedSystemTextField: View {
     }
 
     @ViewBuilder
-    func _adaptorView(label: PlatformItem) -> some View {
+    func _adaptorView(label: PlatformItem, suggestions: BoundInputsView?) -> some View {
         if configuration.isSecure {
             SecureFieldAdaptor(
                 configuration: configuration,
+                suggestionsView: suggestions,
                 borderStyle: borderStyle,
                 label: label
             )
@@ -755,6 +850,7 @@ private struct ResolvedSystemTextField: View {
             PlatformTextFieldAdaptor(
                 configuration: configuration,
                 selectionStorage: selectionStorage,
+                suggestionsView: suggestions,
                 borderStyle: borderStyle,
                 label: label
             )
@@ -767,7 +863,7 @@ private struct ResolvedSystemTextField: View {
 private struct PlatformTextFieldAdaptor: NSViewRepresentable {
     var configuration: TextField<_TextFieldStyleLabel>
     var selectionStorage: WeakSelectionBasedStorage<TextSelection>
-    // TODO: var suggestionsView: BoundInputsView? (TextInputSuggestions)
+    var suggestionsView: BoundInputsView?
     var borderStyle: BorderStyle
     var label: PlatformItem
     @Environment(\.delegatesFocusEffect) private var delegatesFocusEffect
@@ -790,6 +886,9 @@ private struct PlatformTextFieldAdaptor: NSViewRepresentable {
         coordinator.borderStyle = borderStyle
         coordinator.environment = context.environment
         coordinator.label = label
+        if suggestionsView != nil || coordinator.suggestionsView != nil {
+            coordinator.suggestionsView = suggestionsView
+        }
         coordinator.update()
         nsView.selectionStorage = selectionStorage
         nsView.updateLimits(environment: context.environment, axis: configuration.axis)
@@ -828,7 +927,7 @@ private struct PlatformTextFieldAdaptor: NSViewRepresentable {
 
 private struct SecureFieldAdaptor: NSViewRepresentable {
     var configuration: TextField<_TextFieldStyleLabel>
-    // TODO: var suggestionsView: BoundInputsView? (TextInputSuggestions)
+    var suggestionsView: BoundInputsView?
     var borderStyle: BorderStyle
     var label: PlatformItem
     @Environment(\.delegatesFocusEffect) private var delegatesFocusEffect
@@ -850,6 +949,9 @@ private struct SecureFieldAdaptor: NSViewRepresentable {
         coordinator.borderStyle = borderStyle
         coordinator.environment = context.environment
         coordinator.label = label
+        if suggestionsView != nil || coordinator.suggestionsView != nil {
+            coordinator.suggestionsView = suggestionsView
+        }
         coordinator.update()
         nsView.delegateFocusEffect = delegatesFocusEffect
         nsView.customAcceptsFirstMouse = acceptsFirstMouse

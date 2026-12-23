@@ -3,7 +3,7 @@
 //  OpenSwiftUI
 //
 //  Audited for 6.5.4
-//  Status: Complete (Blocked by TextInputSuggestions)
+//  Status: Complete
 //  ID: FDE91272B58F47F15B00F2D96F2F4BB9 (SwiftUI)
 
 import Foundation
@@ -161,7 +161,11 @@ nonisolated public struct TextField<Label>: View where Label: View {
 
     var selection: Binding<TextSelection?>?
 
-    // TODO: TextInputSuggestions (@OptionalViewAlias var suggestions, suggestionsViewAlias)
+    #if os(macOS)
+    @OptionalViewAlias var suggestions: EnvironmentValues.TextInputSuggestions?
+
+    let suggestionsViewAlias = SearchFieldConfiguration.Suggestions()
+    #endif
 
     nonisolated init(
         initialState: TextFieldState,
@@ -262,7 +266,9 @@ nonisolated public struct TextField<Label>: View where Label: View {
             .viewAlias(_TextFieldStyleLabel.self) {
                 label
             }
-            // TODO: TextInputSuggestions / HasTextInputSuggestions
+            .viewAlias(if: HasTextInputSuggestions.self, SearchFieldConfiguration.Suggestions.self) {
+                suggestionsList(suggestions)
+            }
             .modifier(ImplicitTypeSelectEquivalentModifier(value: text))
             .allowsWindowActivationEvents(true)
         #elseif os(iOS) || os(visionOS)
@@ -278,6 +284,23 @@ nonisolated public struct TextField<Label>: View where Label: View {
             }
         #endif
     }
+
+    #if os(macOS)
+    @MainActor
+    private func suggestionsList(
+        _ suggestions: EnvironmentValues.TextInputSuggestions?
+    ) -> some View {
+        _UnaryViewAdaptor {
+            if suggestions != nil {
+                TextInputSuggestions(selection: $state.selection) {
+                    suggestions
+                        .modifier(OnChangeOfSuggestionsModifier(hasSuggestions: $state.hasSuggestions))
+                }
+                .hidden(!state.isPresentingSuggestions)
+            }
+        }
+    }
+    #endif
 }
 
 @available(*, unavailable)
