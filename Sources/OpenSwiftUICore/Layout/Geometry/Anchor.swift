@@ -190,7 +190,7 @@ private class AnchorValueBox<T>: AnchorValueBoxBase<T.AnchorValue>, @unchecked S
 
     override func convert(to transform: ViewTransform) -> T.AnchorValue {
         var value = value
-        value.convert(to: .global, transform: transform)
+        value.convert(from: .global, transform: transform)
         return value
     }
 
