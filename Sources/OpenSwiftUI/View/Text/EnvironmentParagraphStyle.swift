@@ -87,6 +87,30 @@ extension UIWritingToolsBehavior {
     }
 }
 
+// MARK: - UITextStorageDirection + TextSelectionAffinity
+
+extension UITextStorageDirection {
+    @inline(__always)
+    init?(_ affinity: TextSelectionAffinity) {
+        switch affinity {
+        case .automatic: return nil
+        case .upstream: self = .forward
+        case .downstream: self = .backward
+        }
+    }
+}
+
+extension TextSelectionAffinity {
+    @inline(__always)
+    init(_ direction: UITextStorageDirection) {
+        switch direction {
+        case .forward: self = .upstream
+        case .backward: self = .downstream
+        @unknown default: self = .automatic
+        }
+    }
+}
+
 #elseif os(macOS)
 
 // MARK: - NSSelectionAffinity + TextSelectionAffinity

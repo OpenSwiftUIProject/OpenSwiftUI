@@ -778,6 +778,7 @@ func temporarilySuppressingLayoutChanged<Result>(for delay: Double?, work: () ->
 
 extension NSAccessibility.Attribute {
     static let attributedDescription = NSAccessibility.Attribute(rawValue: "AXAttributedDescription")
+    static let placeholderAttributedDescription = NSAccessibility.Attribute(rawValue: "AXPlaceholderAttributedDescription")
     static let traits = NSAccessibility.Attribute(rawValue: "AXTraits")
 }
 

@@ -317,6 +317,42 @@ struct PlatformItem {
     }
 }
 
+// MARK: - PlatformItem + Accessibility
+
+extension PlatformItem {
+    var accessibilityResolvedAttributedLabel: NSAttributedString? {
+        if let label = accessibility?.resolvedAttributedLabel {
+            return label
+        }
+        guard var text = content?.text else {
+            return nil
+        }
+        let env = accessibility?.environment ?? .configuredForPlatform
+        if AccessibilityCore.resolveAttributedTextAttributes(in: &text, environment: env) {
+            return text
+        }
+        return nil
+    }
+
+    var accessibilityEffectiveText: NSAttributedString? {
+        let env = accessibility?.environment ?? .configuredForPlatform
+        if accessibilityLabelIsOptional, var text = content?.text {
+            if AccessibilityCore.resolveAttributedTextAttributes(in: &text, environment: env) {
+                return text
+            }
+            return text
+        }
+        return accessibilityResolvedAttributedLabel
+    }
+
+    private var accessibilityLabelIsOptional: Bool {
+        guard let labelStorage = accessibility?.properties.labelStorage else {
+            return true
+        }
+        return labelStorage.placement == .optional
+    }
+}
+
 // MARK: - PlatformItemsTransform
 
 private struct PlatformItemsTransform<Modifier>: StatefulRule where Modifier: PlatformItemsModifier {

@@ -270,6 +270,28 @@ extension UIKitTextInputTraits {
     }
 }
 
+// MARK: - UITextInputTraits_Private + updatePrivateTraits
+
+extension UITextInputTraits_Private {
+    func updatePrivateTraits(in environment: EnvironmentValues) {
+        guard let dictation = environment.textInputDictation else {
+            return
+        }
+        if (forceEnableDictation ?? false) != dictation.isEnabled {
+            __UITextInputTraitSetForceEnableDictation(self, dictation.isEnabled)
+        }
+        if (forceDisableDictation ?? false) != !dictation.isEnabled {
+            __UITextInputTraitSetForceDisableDictation(self, !dictation.isEnabled)
+        }
+        if (forceSpellingDictation ?? false) != dictation.forceSpelling {
+            __UITextInputTraitSetForceSpellingDictation(self, dictation.forceSpelling)
+        }
+        if (preferOnlineDictation ?? false) != dictation.preferOnline {
+            __UITextInputTraitSetPreferOnlineDictation(self, dictation.preferOnline)
+        }
+    }
+}
+
 // MARK: - UITextField + updateTraitsForText
 
 extension UITextField {
@@ -315,6 +337,22 @@ extension UIKitTextInput {
         if uiAdjustsFontSizeToFitWidth != adjustsFontSizeToFitWidth {
             uiAdjustsFontSizeToFitWidth = adjustsFontSizeToFitWidth
         }
+    }
+
+    func shouldChangeText(
+        in range: NSRange,
+        text: String,
+        replacement: String,
+        validator: (any TextInputValidation)?
+    ) -> Bool {
+        guard let validator else {
+            return true
+        }
+        guard let swiftRange = Range(range, in: text) else {
+            return true
+        }
+        let newText = text.replacingCharacters(in: swiftRange, with: replacement)
+        return validator.validate(newText)
     }
 }
 
@@ -516,6 +554,71 @@ extension UITextField: UIKitTextInput {
                 return
             }
             _setSelectionRange(NSRange(newValue, in: text))
+        }
+    }
+
+    var uiTextAffinity: UITextStorageDirection {
+        get { selectionAffinity }
+        set { selectionAffinity = newValue }
+    }
+}
+
+// MARK: - VerticalTextView + UIKitTextInput
+
+extension VerticalTextView: UIKitTextInput {
+    var uiLayoutAxis: Axis {
+        .vertical
+    }
+
+    var uiIsEditing: Bool {
+        isFirstResponder
+    }
+
+    var uiAttributedText: NSAttributedString? {
+        get { attributedText }
+        set {
+            if let newValue {
+                attributedText = newValue
+            }
+        }
+    }
+
+    var uiAttributedPlaceholder: NSAttributedString? {
+        get { nil }
+        set {
+            if let newValue {
+                _setAttributedPlaceholder(newValue)
+            }
+        }
+    }
+
+    var uiInputAccessoryView: UIView? {
+        get { inputAccessoryView }
+        set { inputAccessoryView = newValue }
+    }
+
+    var uiTextAlignment: NSTextAlignment {
+        get { textAlignment }
+        set { textAlignment = newValue }
+    }
+
+    var uiMinimumFontSize: CGFloat {
+        get { 0 }
+        set {}
+    }
+
+    var uiAdjustsFontSizeToFitWidth: Bool {
+        get { false }
+        set {}
+    }
+
+    var uiSelectedRange: Range<String.Index>? {
+        get { range }
+        set {
+            guard let newValue else {
+                return
+            }
+            selectedRange = NSRange(newValue, in: text!)
         }
     }
 

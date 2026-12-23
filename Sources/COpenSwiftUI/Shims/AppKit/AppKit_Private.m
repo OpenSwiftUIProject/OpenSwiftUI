@@ -39,6 +39,25 @@ BOOL _OpenSwiftUI_AppIsViewBridgeService(void) {
     return NO;
 }
 
+@implementation NSAppearance (OpenSwiftUI_SPI)
+- (CGSize)_frameSizeForWidget_openswiftui_safe_wrapper:(NSDictionary *)options {
+    OPENSWIFTUI_SAFE_WRAPPER_IMP(CGSize, @"_frameSizeForWidget:", CGSizeZero, NSDictionary *);
+    return func(self, selector, options);
+}
+
+- (NSEdgeInsets)_alignmentRectInsetsForWidget_openswiftui_safe_wrapper:(NSDictionary *)options {
+    OPENSWIFTUI_SAFE_WRAPPER_IMP(NSEdgeInsets, @"_alignmentRectInsetsForWidget:", NSEdgeInsetsZero, NSDictionary *);
+    return func(self, selector, options);
+}
+@end
+
+@implementation NSColor (OpenSwiftUI_SPI)
+- (nullable NSColor *)_colorForSelectedTextBackground_openswiftui_safe_wrapper {
+    OPENSWIFTUI_SAFE_WRAPPER_IMP(NSColor *, @"_colorForSelectedTextBackground", nil);
+    return func(self, selector);
+}
+@end
+
 @implementation NSWorkspace (OpenSwiftUI_SPI)
 - (BOOL)accessibilityDisplayShouldShowToolbarButtonShapes_openswiftui_safe_wrapper {
     OPENSWIFTUI_SAFE_WRAPPER_IMP(BOOL, @"accessibilityDisplayShouldShowToolbarButtonShapes", NO);

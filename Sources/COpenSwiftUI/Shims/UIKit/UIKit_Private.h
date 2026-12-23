@@ -81,13 +81,37 @@ OPENSWIFTUI_ASSUME_NONNULL_BEGIN
 - (nullable id)_accessibilitySegmentItemAtIndex:(NSUInteger)index OPENSWIFTUI_SWIFT_NAME(_accessibilitySegmentItem(at:));
 @end
 
-@interface UITextField (OpenSwiftUI_SPI)
+@protocol UITextInputTraits_Private <NSObject, UITextInputTraits>
+@optional
+@property (nonatomic) BOOL forceEnableDictation;
+@property (nonatomic) BOOL forceDisableDictation;
+@property (nonatomic) BOOL forceSpellingDictation;
+@property (nonatomic) BOOL preferOnlineDictation;
+@end
+
+OPENSWIFTUI_EXPORT
+void __UITextInputTraitSetForceEnableDictation(id<UITextInputTraits_Private> traits, BOOL value);
+
+OPENSWIFTUI_EXPORT
+void __UITextInputTraitSetForceDisableDictation(id<UITextInputTraits_Private> traits, BOOL value);
+
+OPENSWIFTUI_EXPORT
+void __UITextInputTraitSetForceSpellingDictation(id<UITextInputTraits_Private> traits, BOOL value);
+
+OPENSWIFTUI_EXPORT
+void __UITextInputTraitSetPreferOnlineDictation(id<UITextInputTraits_Private> traits, BOOL value);
+
+@interface UITextField (OpenSwiftUI_SPI) <UITextInputTraits_Private>
 - (NSRange)selectionRange_openswiftui_safe_wrapper OPENSWIFTUI_SWIFT_NAME(_selectionRange());
 - (void)setSelectionRange_openswiftui_safe_wrapper:(NSRange)range OPENSWIFTUI_SWIFT_NAME(_setSelectionRange(_:));
 @end
 
-@interface UITextView (OpenSwiftUI_SPI)
+@interface UITextView (OpenSwiftUI_SPI) <UITextInputTraits_Private>
 - (void)setAttributedPlaceholder_openswiftui_safe_wrapper:(nullable NSAttributedString *)attributedPlaceholder OPENSWIFTUI_SWIFT_NAME(_setAttributedPlaceholder(_:));
+@end
+
+@interface NSTextStorage (OpenSwiftUI_SPI)
+- (void)coordinateEditing_openswiftui_safe_wrapper:(void (^)(NSTextStorage * _Nullable))block OPENSWIFTUI_SWIFT_NAME(coordinateEditing(_:));
 @end
 
 @interface UIResponder (OpenSwiftUI_SPI)

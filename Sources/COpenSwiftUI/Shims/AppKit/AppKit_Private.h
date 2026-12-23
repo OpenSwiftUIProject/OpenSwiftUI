@@ -119,6 +119,12 @@ typedef OPENSWIFTUI_ENUM(NSInteger, NSViewVibrantBlendingStyle) {
 
 @interface NSAppearance (OpenSwiftUI_SPI)
 - (nullable NSAppearance *)appearanceByApplyingTintColor:(NSColor *)tintColor;
+- (CGSize)_frameSizeForWidget_openswiftui_safe_wrapper:(NSDictionary *)options OPENSWIFTUI_SWIFT_NAME(_frameSize(forWidget:));
+- (NSEdgeInsets)_alignmentRectInsetsForWidget_openswiftui_safe_wrapper:(NSDictionary *)options OPENSWIFTUI_SWIFT_NAME(_alignmentRectInsets(forWidget:));
+@end
+
+@interface NSColor (OpenSwiftUI_SPI)
+- (nullable NSColor *)_colorForSelectedTextBackground_openswiftui_safe_wrapper OPENSWIFTUI_SWIFT_NAME(_colorForSelectedTextBackground());
 @end
 
 @interface NSProgressIndicator (OpenSwiftUI_SPI)
