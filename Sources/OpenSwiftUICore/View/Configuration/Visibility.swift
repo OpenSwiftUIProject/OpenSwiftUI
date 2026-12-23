@@ -12,7 +12,7 @@
 /// configured using the ``View/listRowSeparator(_:edges:)``.
 @available(OpenSwiftUI_v3_0, *)
 @frozen
-public enum Visibility: Hashable, CaseIterable {
+public enum Visibility: Hashable, CaseIterable, Sendable {
 
     /// The element may be visible or hidden depending on the policies of the
     /// component accepting the visibility configuration.

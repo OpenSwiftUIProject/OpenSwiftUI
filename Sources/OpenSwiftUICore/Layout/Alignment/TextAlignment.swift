@@ -12,7 +12,7 @@ package import Foundation
 /// An alignment position for text along the horizontal axis.
 @available(OpenSwiftUI_v1_0, *)
 @frozen
-public enum TextAlignment: Hashable, CaseIterable {
+public enum TextAlignment: Hashable, CaseIterable, Sendable {
     case leading
     case center
     case trailing
