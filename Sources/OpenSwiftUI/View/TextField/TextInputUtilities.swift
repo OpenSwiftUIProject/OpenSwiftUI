@@ -183,14 +183,7 @@ extension NSTextView {
     }
 
     func setTextSelection(_ selection: TextSelection?, affinity: TextSelectionAffinity) {
-        let newAffinity: NSSelectionAffinity? = switch affinity {
-        case .automatic:
-            nil
-        case .upstream:
-            .upstream
-        case .downstream:
-            .downstream
-        }
+        let newAffinity = NSSelectionAffinity(affinity)
         let nsAffinity: NSSelectionAffinity
         if let newAffinity, newAffinity != selectionAffinity {
             nsAffinity = newAffinity
@@ -225,14 +218,7 @@ extension NSTextView {
         else {
             return base
         }
-        selection.affinity = switch selectionAffinity {
-        case .upstream:
-            .upstream
-        case .downstream:
-            .downstream
-        @unknown default:
-            .automatic
-        }
+        selection.affinity = TextSelectionAffinity(selectionAffinity)
         let itemList = Update.ensure {
             editMenu(selection)
         }
@@ -273,41 +259,14 @@ protocol UIKitTextInputTraits: AnyObject {
 extension UIKitTextInputTraits {
     func updateTraits(in environment: EnvironmentValues) {
         uiKeyboardType = environment.keyboardType.type
-        switch environment[AutocorrectionTypeKey.self] {
-        case nil:
-            uiAutoCorrectionType = .default
-        case false:
-            uiAutoCorrectionType = .yes
-        case true:
-            uiAutoCorrectionType = .no
-        }
+        uiAutoCorrectionType = UITextAutocorrectionType(disableAutocorrection: environment[AutocorrectionTypeKey.self])
         uiTextContentType = environment.textContentType.map { UITextContentType(rawValue: $0) }
-        uiAutocapitalizationType = switch environment.textInputAutocapitalization.behavior {
-        case .never: .none
-        case .words: .words
-        case .sentences: .sentences
-        case .characters: .allCharacters
-        }
-        let returnKeyType: UIReturnKeyType = switch environment.submitLabel.role {
-        case .done: .done
-        case .go: .go
-        case .send: .send
-        case .join: .join
-        case .route: .route
-        case .search: .search
-        case .return: .default
-        case .next: .next
-        case .continue: .continue
-        }
+        uiAutocapitalizationType = UITextAutocapitalizationType(environment.textInputAutocapitalization)
+        let returnKeyType = UIReturnKeyType(environment.submitLabel)
         if uiReturnKeyType != returnKeyType {
             uiReturnKeyType = returnKeyType
         }
-        uiWritingToolsBehavior = switch environment.writingToolsBehavior?.value {
-        case .disabled: .none
-        case .automatic, .none: .default
-        case .complete: .complete
-        case .limited: .limited
-        }
+        uiWritingToolsBehavior = UIWritingToolsBehavior(environment.writingToolsBehavior)
     }
 }
 

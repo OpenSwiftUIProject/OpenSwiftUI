@@ -24,3 +24,93 @@ extension NSLineBreakMode {
         }
     }
 }
+
+#if os(iOS) || os(visionOS)
+
+// MARK: - UITextAutocorrectionType
+
+extension UITextAutocorrectionType {
+    @inline(__always)
+    init(disableAutocorrection: Bool?) {
+        switch disableAutocorrection {
+        case nil: self = .default
+        case false: self = .yes
+        case true: self = .no
+        }
+    }
+}
+
+// MARK: - UITextAutocapitalizationType
+
+extension UITextAutocapitalizationType {
+    @inline(__always)
+    init(_ autocapitalization: TextInputAutocapitalization) {
+        switch autocapitalization.behavior {
+        case .never: self = .none
+        case .words: self = .words
+        case .sentences: self = .sentences
+        case .characters: self = .allCharacters
+        }
+    }
+}
+
+// MARK: - UIReturnKeyType
+
+extension UIReturnKeyType {
+    @inline(__always)
+    init(_ submitLabel: SubmitLabel) {
+        switch submitLabel.role {
+        case .done: self = .done
+        case .go: self = .go
+        case .send: self = .send
+        case .join: self = .join
+        case .route: self = .route
+        case .search: self = .search
+        case .return: self = .default
+        case .next: self = .next
+        case .continue: self = .continue
+        }
+    }
+}
+
+// MARK: - UIWritingToolsBehavior
+
+extension UIWritingToolsBehavior {
+    @inline(__always)
+    init(_ behavior: WritingToolsBehavior?) {
+        switch behavior?.value {
+        case .disabled: self = .none
+        case .automatic, .none: self = .default
+        case .complete: self = .complete
+        case .limited: self = .limited
+        }
+    }
+}
+
+#elseif os(macOS)
+
+// MARK: - NSSelectionAffinity + TextSelectionAffinity
+
+extension NSSelectionAffinity {
+    @inline(__always)
+    init?(_ affinity: TextSelectionAffinity) {
+        switch affinity {
+        case .automatic: return nil
+        case .upstream: self = .upstream
+        case .downstream: self = .downstream
+        }
+    }
+}
+
+extension TextSelectionAffinity {
+    @inline(__always)
+    init(_ affinity: NSSelectionAffinity) {
+        switch affinity {
+        case .upstream: self = .upstream
+        case .downstream: self = .downstream
+        @unknown default: self = .automatic
+        }
+    }
+}
+
+#endif
