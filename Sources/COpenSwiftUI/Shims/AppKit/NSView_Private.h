@@ -41,6 +41,7 @@
 - (void)_updateLayerGeometryFromView;
 - (void)_updateLayerShadowFromView;
 - (void)_updateLayerShadowColorFromView;
+- (void)_buildLayerTreeFromRoot;
 
 - (void)measureMin:(CGSize * _Nonnull)min
                max:(CGSize * _Nonnull)max

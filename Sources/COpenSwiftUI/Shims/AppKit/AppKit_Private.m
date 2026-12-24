@@ -158,4 +158,15 @@ BOOL _OpenSwiftUI_AppIsViewBridgeService(void) {
 }
 @end
 
+@implementation NSPopover (OpenSwiftUI_SPI)
+- (void)setSafeAreaContentSize_openswiftui_safe_wrapper:(NSSize)size {
+    SEL selector = NSSelectorFromString(@"setSafeAreaContentSize:");
+    if ([self respondsToSelector:selector]) {
+        ((void (*)(id, SEL, NSSize))objc_msgSend)(self, selector, size);
+    } else {
+        self.contentSize = size;
+    }
+}
+@end
+
 #endif /* __has_include(<AppKit/AppKit.h>) */
