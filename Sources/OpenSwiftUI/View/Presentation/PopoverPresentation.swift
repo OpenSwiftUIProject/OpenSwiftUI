@@ -719,24 +719,21 @@ private struct EmptyAnchorTraitTransformModifier<Value, Key>: PrimitiveViewModif
     }
 }
 
-// MARK: - EnvironmentValues + Popover Keys
+// MARK: - EnvironmentValues + presentationNeedsInitialPreferredContentSize
 
-private struct PresentationNeedsInitialPreferredContentSizeKey: EnvironmentKey {
-    static var defaultValue: Bool { false }
-}
-
-private struct PopoverAutomaticallyDismissesWhenScrolledOutOfViewKey: EnvironmentKey {
-    static var defaultValue: Bool? { nil }
-}
-
+#if OPENSWIFTUI_XCFRAMEWORK_BUILD
 extension EnvironmentValues {
-    var presentationNeedsInitialPreferredContentSize: Bool {
-        get { self[PresentationNeedsInitialPreferredContentSizeKey.self] }
-        set { self[PresentationNeedsInitialPreferredContentSizeKey.self] = newValue }
+    fileprivate var presentationNeedsInitialPreferredContentSize: Bool {
+        get { self[__Key_presentationNeedsInitialPreferredContentSize.self] }
+        set { self[__Key_presentationNeedsInitialPreferredContentSize.self] = newValue }
     }
 
-    var popoverAutomaticallyDismissesWhenScrolledOutOfView: Bool? {
-        get { self[PopoverAutomaticallyDismissesWhenScrolledOutOfViewKey.self] }
-        set { self[PopoverAutomaticallyDismissesWhenScrolledOutOfViewKey.self] = newValue }
+    private struct __Key_presentationNeedsInitialPreferredContentSize: EnvironmentKey {
+        static var defaultValue: Bool { false }
     }
 }
+#else
+extension EnvironmentValues {
+    @Entry fileprivate var presentationNeedsInitialPreferredContentSize: Bool = false
+}
+#endif
