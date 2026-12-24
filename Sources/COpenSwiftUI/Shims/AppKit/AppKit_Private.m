@@ -70,7 +70,29 @@ BOOL _OpenSwiftUI_AppIsViewBridgeService(void) {
 }
 @end
 
+@implementation NSView (OpenSwiftUI_SPI)
+- (NSViewSemanticContext)_effectiveSemanticContext_openswiftui_safe_wrapper {
+    OPENSWIFTUI_SAFE_WRAPPER_IMP(NSViewSemanticContext, @"_effectiveSemanticContext", NSViewSemanticContextUnspecified);
+    return func(self, selector);
+}
+@end
+
 @implementation NSWindow (OpenSwiftUI_SPI)
+- (BOOL)_hasActiveAppearanceIgnoringKeyFocus_openswiftui_safe_wrapper {
+    OPENSWIFTUI_SAFE_WRAPPER_IMP(BOOL, @"_hasActiveAppearanceIgnoringKeyFocus", YES);
+    return func(self, selector);
+}
+
+- (BOOL)hasMainAppearance_openswiftui_safe_wrapper {
+    OPENSWIFTUI_SAFE_WRAPPER_IMP(BOOL, @"hasMainAppearance", self.isMainWindow);
+    return func(self, selector);
+}
+
+- (BOOL)hasKeyAppearance_openswiftui_safe_wrapper {
+    OPENSWIFTUI_SAFE_WRAPPER_IMP(BOOL, @"hasKeyAppearance", self.isKeyWindow);
+    return func(self, selector);
+}
+
 - (void)_accessibilitySetSwiftUIDelegate_openswiftui_safe_wrapper:(nullable id<NSWindowSwiftUIDelegate>)delegate {
     OPENSWIFTUI_SAFE_WRAPPER_IMP(void, @"_accessibilitySetSwiftUIDelegate:", , id<NSWindowSwiftUIDelegate>);
     func(self, selector, delegate);

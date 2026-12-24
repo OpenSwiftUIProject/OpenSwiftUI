@@ -673,6 +673,14 @@ open class NSHostingView<Content>: NSView, NSUserInterfaceValidations, XcodeView
         hasFilter(for: event) ? self : super._firstResponder(for: event)
     }
 
+    @_implementationOnly
+    open override func _windowChangedKeyState() {
+        super._windowChangedKeyState()
+        if inheritedEnvironment == nil, inheritedGraphTraits == nil {
+            invalidateProperties(.environment)
+        }
+    }
+
     private func hasFilter(for event: NSEvent) -> Bool {
         guard lastInterceptedKeyEvent !== event,
               event.type == .keyDown || event.type == .keyUp,
@@ -1397,7 +1405,7 @@ open class NSHostingView<Content>: NSView, NSUserInterfaceValidations, XcodeView
 
     @objc
     func windowDidChangeMain() {
-        // TODO: update main window state
+        invalidateProperties(.environment)
     }
 
     @objc
@@ -1571,11 +1579,8 @@ extension NSHostingView: HitTestingLeafPlatformView {
 extension NSHostingView: ViewRendererHost {
     // FIXME
     package func updateEnvironment() {
-        let superviews = sequence(first: self as NSView, next: \.superview).dropFirst()
         var environment = inheritedEnvironment
-            ?? superviews.first(ofType: AnyPlatformViewHost.self)?.environment
-            ?? initialInheritedEnvironment
-            ?? EnvironmentValues().configuredForRoot()
+            ?? inferredGraphTraits(initialInheritedEnvironment: initialInheritedEnvironment).environment
         if let environmentOverride {
             environment.plist.override(with: environmentOverride.plist)
         }

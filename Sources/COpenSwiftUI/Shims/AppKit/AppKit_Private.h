@@ -117,6 +117,18 @@ typedef OPENSWIFTUI_ENUM(NSInteger, NSViewVibrantBlendingStyle) {
     NSViewVibrantBlendingStyle_1 = 1,
 };
 
+typedef OPENSWIFTUI_ENUM(NSInteger, NSViewSemanticContext) {
+    NSViewSemanticContextUnspecified = 0,
+    NSViewSemanticContextWindow = 1,
+    NSViewSemanticContextStatusBar = 2,
+    NSViewSemanticContextTitlebar = 3,
+    NSViewSemanticContextToolbar = 4,
+    NSViewSemanticContextSourceList = 5,
+    NSViewSemanticContextMenu = 6,
+    NSViewSemanticContextSidebar = 7,
+    NSViewSemanticContextForm = 8,
+};
+
 @interface NSAppearance (OpenSwiftUI_SPI)
 - (nullable NSAppearance *)appearanceByApplyingTintColor:(NSColor *)tintColor;
 - (CGSize)_frameSizeForWidget_openswiftui_safe_wrapper:(NSDictionary *)options OPENSWIFTUI_SWIFT_NAME(_frameSize(forWidget:));
@@ -195,6 +207,8 @@ typedef OPENSWIFTUI_ENUM(NSInteger, NSViewVibrantBlendingStyle) {
 - (void)_setDefaultKeyViewLoop;
 - (nullable NSView *)_recursiveSetDefaultKeyViewLoop;
 - (void)_recursiveGatherAllKeyViewCandidatesInArray:(NSMutableArray *)array OPENSWIFTUI_SWIFT_NAME(_recursiveGatherAllKeyViewCandidates(in:));
+- (void)_windowChangedKeyState;
+@property (readonly) NSViewSemanticContext _effectiveSemanticContext_openswiftui_safe_wrapper OPENSWIFTUI_SWIFT_NAME(_effectiveSemanticContext);
 @end
 
 @interface NSResponder (OpenSwiftUI_SPI)
@@ -216,6 +230,9 @@ typedef OPENSWIFTUI_OPTIONS(NSUInteger, NSWindowShadowOptions) {
 @interface NSWindow (OpenSwiftUI_SPI)
 @property (nonatomic, readonly) BOOL _keyViewRedirectionDisabled;
 @property (nonatomic, readonly) NSWindowShadowOptions shadowOptions;
+@property (readonly) BOOL _hasActiveAppearanceIgnoringKeyFocus_openswiftui_safe_wrapper OPENSWIFTUI_SWIFT_NAME(_hasActiveAppearanceIgnoringKeyFocus);
+@property (readonly) BOOL hasMainAppearance_openswiftui_safe_wrapper OPENSWIFTUI_SWIFT_NAME(hasMainAppearance);
+@property (readonly) BOOL hasKeyAppearance_openswiftui_safe_wrapper OPENSWIFTUI_SWIFT_NAME(hasKeyAppearance);
 + (void)_postActiveFirstResponderChanged;
 - (nullable NSImage *)_cornerMask;
 - (void)addChildWindow:(NSWindow *)childWin ordered:(NSWindowOrderingMode)place shareKey:(BOOL)shareKey;
