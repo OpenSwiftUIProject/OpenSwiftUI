@@ -117,8 +117,26 @@ typedef OPENSWIFTUI_ENUM(NSInteger, NSViewVibrantBlendingStyle) {
     NSViewVibrantBlendingStyle_1 = 1,
 };
 
+typedef OPENSWIFTUI_ENUM(NSInteger, NSViewSemanticContext) {
+    NSViewSemanticContextUnspecified = 0,
+    NSViewSemanticContextWindow = 1,
+    NSViewSemanticContextStatusBar = 2,
+    NSViewSemanticContextTitlebar = 3,
+    NSViewSemanticContextToolbar = 4,
+    NSViewSemanticContextSourceList = 5,
+    NSViewSemanticContextMenu = 6,
+    NSViewSemanticContextSidebar = 7,
+    NSViewSemanticContextForm = 8,
+};
+
 @interface NSAppearance (OpenSwiftUI_SPI)
 - (nullable NSAppearance *)appearanceByApplyingTintColor:(NSColor *)tintColor;
+- (CGSize)_frameSizeForWidget_openswiftui_safe_wrapper:(NSDictionary *)options OPENSWIFTUI_SWIFT_NAME(_frameSize(forWidget:));
+- (NSEdgeInsets)_alignmentRectInsetsForWidget_openswiftui_safe_wrapper:(NSDictionary *)options OPENSWIFTUI_SWIFT_NAME(_alignmentRectInsets(forWidget:));
+@end
+
+@interface NSColor (OpenSwiftUI_SPI)
+- (nullable NSColor *)_colorForSelectedTextBackground_openswiftui_safe_wrapper OPENSWIFTUI_SWIFT_NAME(_colorForSelectedTextBackground());
 @end
 
 @interface NSProgressIndicator (OpenSwiftUI_SPI)
@@ -189,6 +207,8 @@ typedef OPENSWIFTUI_ENUM(NSInteger, NSViewVibrantBlendingStyle) {
 - (void)_setDefaultKeyViewLoop;
 - (nullable NSView *)_recursiveSetDefaultKeyViewLoop;
 - (void)_recursiveGatherAllKeyViewCandidatesInArray:(NSMutableArray *)array OPENSWIFTUI_SWIFT_NAME(_recursiveGatherAllKeyViewCandidates(in:));
+- (void)_windowChangedKeyState;
+@property (readonly) NSViewSemanticContext _effectiveSemanticContext_openswiftui_safe_wrapper OPENSWIFTUI_SWIFT_NAME(_effectiveSemanticContext);
 @end
 
 @interface NSResponder (OpenSwiftUI_SPI)
@@ -200,11 +220,22 @@ typedef OPENSWIFTUI_ENUM(NSInteger, NSViewVibrantBlendingStyle) {
 - (void)setTitlebarAlphaValue_openswiftui_safe_wrapper:(double)value animated:(BOOL)animated OPENSWIFTUI_SWIFT_NAME(_setTitlebarAlphaValue(_:animated:));
 @end
 
+typedef OPENSWIFTUI_OPTIONS(NSUInteger, NSWindowShadowOptions) {
+    NSWindowShadowOptionsNone = 0,
+    NSWindowShadowOptionsMenu = 1 << 1,
+};
+
 @protocol NSWindowSwiftUIDelegate;
 
 @interface NSWindow (OpenSwiftUI_SPI)
 @property (nonatomic, readonly) BOOL _keyViewRedirectionDisabled;
+@property (nonatomic, readonly) NSWindowShadowOptions shadowOptions;
+@property (readonly) BOOL _hasActiveAppearanceIgnoringKeyFocus_openswiftui_safe_wrapper OPENSWIFTUI_SWIFT_NAME(_hasActiveAppearanceIgnoringKeyFocus);
+@property (readonly) BOOL hasMainAppearance_openswiftui_safe_wrapper OPENSWIFTUI_SWIFT_NAME(hasMainAppearance);
+@property (readonly) BOOL hasKeyAppearance_openswiftui_safe_wrapper OPENSWIFTUI_SWIFT_NAME(hasKeyAppearance);
 + (void)_postActiveFirstResponderChanged;
+- (nullable NSImage *)_cornerMask;
+- (void)addChildWindow:(NSWindow *)childWin ordered:(NSWindowOrderingMode)place shareKey:(BOOL)shareKey;
 - (void)_setKeyViewLoopNeedsRecalc:(BOOL)value OPENSWIFTUI_SWIFT_NAME(_setKeyViewLoopNeedsRecalc(_:));
 - (void)_setKeyViewSelectionDirection:(NSSelectionDirection)direction OPENSWIFTUI_SWIFT_NAME(_setKeyViewSelectionDirection(_:));
 - (nullable NSView *)_accessibilityViewCorrectedForFieldEditor:(nullable NSView *)view OPENSWIFTUI_SWIFT_NAME(_accessibilityViewCorrectedForFieldEditor(_:));

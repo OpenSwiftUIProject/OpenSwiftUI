@@ -22,6 +22,16 @@ extension NSEvent: KeyEventProvider {
             keyID: AnyHashable(keyCode)
         )
     }
+
+    var isNewLineOrReturn: Bool {
+        guard type == .keyUp || type == .keyDown, let characters else {
+            return false
+        }
+        return characters.isNewLineOrReturn
+            || specialKey == .carriageReturn
+            || specialKey == .newline
+            || specialKey == .enter
+    }
 }
 
 // MARK: - EventModifiers + NSEvent.ModifierFlags

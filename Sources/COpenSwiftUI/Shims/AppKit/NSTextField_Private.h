@@ -20,9 +20,12 @@ OPENSWIFTUI_ASSUME_NONNULL_BEGIN
 - (BOOL)_performMultiPassIntrinsicSize;
 - (BOOL)textView:(NSTextView *)textView clickedOnLink:(id)link atIndex:(NSUInteger)charIndex
     OPENSWIFTUI_SWIFT_NAME(textView(_:clickedOnLink:at:));
+- (BOOL)textView:(NSTextView *)textView doCommandBySelector:(SEL)commandSelector
+    OPENSWIFTUI_SWIFT_NAME(textView(_:doCommandBy:));
 @end
 
 @interface NSTextFieldCell (OpenSwiftUI_SPI)
+- (CGFloat)_bezelCellSizeHeightPadding;
 - (nullable id)_selectOrEdit:(const CGRect *)frame
                     inView:(nullable NSView *)controlView
                     target:(nullable id)target

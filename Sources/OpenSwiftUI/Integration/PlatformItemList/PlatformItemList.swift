@@ -457,6 +457,7 @@ package struct PlatformItemList {
         enum SystemItem {
             // TODO
             case palette(PaletteSelectionEffect)
+            case textField(PlatformTextFieldCoordinator)
             case divider
             case spacer
             case section
@@ -1136,6 +1137,14 @@ struct PlatformItemListTextRepresentable: PlatformTextRepresentable {
 
 struct IsPlatformItemListSourceInput: ViewInput {
     static var defaultValue: Bool { false }
+}
+
+// MARK: - IsPlatformItemListSourcePredicate
+
+struct IsPlatformItemListSourcePredicate: ViewInputPredicate {
+    static func evaluate(inputs: _GraphInputs) -> Bool {
+        inputs[IsPlatformItemListSourceInput.self]
+    }
 }
 
 #if os(macOS)

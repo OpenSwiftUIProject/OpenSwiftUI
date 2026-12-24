@@ -9,6 +9,7 @@
 
 #if __has_include(<UIKit/UIKit.h>)
 
+#import <objc/message.h>
 #import <objc/runtime.h>
 
 @implementation UIFocusSystem (OpenSwiftUI_SPI)
@@ -207,6 +208,66 @@
 + (instancetype)_bezierPathWithArcRoundedRect_openswiftui_safe_wrapper:(CGRect)rect cornerRadius:(CGFloat)cornerRadius {
     OPENSWIFTUI_SAFE_WRAPPER_IMP(UIBezierPath *, @"_bezierPathWithArcRoundedRect:cornerRadius:", [self bezierPathWithRoundedRect:rect cornerRadius:cornerRadius], CGRect, CGFloat);
     return func(self, selector, rect, cornerRadius);
+}
+@end
+
+void __UITextInputTraitSetForceEnableDictation(id<UITextInputTraits_Private> traits, BOOL value) {
+    SEL selector = @selector(setForceEnableDictation:);
+    if ([traits respondsToSelector:selector]) {
+        ((void (*)(id, SEL, BOOL))objc_msgSend)(traits, selector, value);
+    }
+}
+
+void __UITextInputTraitSetForceDisableDictation(id<UITextInputTraits_Private> traits, BOOL value) {
+    SEL selector = @selector(setForceDisableDictation:);
+    if ([traits respondsToSelector:selector]) {
+        ((void (*)(id, SEL, BOOL))objc_msgSend)(traits, selector, value);
+    }
+}
+
+void __UITextInputTraitSetForceSpellingDictation(id<UITextInputTraits_Private> traits, BOOL value) {
+    SEL selector = @selector(setForceSpellingDictation:);
+    if ([traits respondsToSelector:selector]) {
+        ((void (*)(id, SEL, BOOL))objc_msgSend)(traits, selector, value);
+    }
+}
+
+void __UITextInputTraitSetPreferOnlineDictation(id<UITextInputTraits_Private> traits, BOOL value) {
+    SEL selector = @selector(setPreferOnlineDictation:);
+    if ([traits respondsToSelector:selector]) {
+        ((void (*)(id, SEL, BOOL))objc_msgSend)(traits, selector, value);
+    }
+}
+
+@implementation UITextField (OpenSwiftUI_SPI)
+- (NSRange)selectionRange_openswiftui_safe_wrapper {
+    OPENSWIFTUI_SAFE_WRAPPER_IMP(NSRange, @"selectionRange", NSMakeRange(NSNotFound, 0));
+    return func(self, selector);
+}
+
+- (void)setSelectionRange_openswiftui_safe_wrapper:(NSRange)range {
+    OPENSWIFTUI_SAFE_WRAPPER_IMP(void, @"setSelectionRange:", , NSRange);
+    func(self, selector, range);
+}
+@end
+
+@implementation UITextView (OpenSwiftUI_SPI)
+- (void)setAttributedPlaceholder_openswiftui_safe_wrapper:(nullable NSAttributedString *)attributedPlaceholder {
+    OPENSWIFTUI_SAFE_WRAPPER_IMP(void, @"setAttributedPlaceholder:", , NSAttributedString *);
+    func(self, selector, attributedPlaceholder);
+}
+@end
+
+@implementation NSTextStorage (OpenSwiftUI_SPI)
+- (void)coordinateEditing_openswiftui_safe_wrapper:(void (^)(NSTextStorage * _Nullable))block {
+    SEL selector = NSSelectorFromString(@"coordinateEditing:");
+    if ([self respondsToSelector:selector]) {
+        ((void (*)(id, SEL, void (^)(NSTextStorage * _Nullable)))objc_msgSend)(self, selector, block);
+        return;
+    }
+    [self beginEditing];
+    block(self);
+    [self endEditing];
 }
 @end
 

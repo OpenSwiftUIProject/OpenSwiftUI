@@ -30,4 +30,21 @@ extension NSControl.ControlSize {
         }
     }
 }
+
+extension ControlSize {
+    init(_ controlSize: NSControl.ControlSize) {
+        switch controlSize {
+        case .mini:
+            self = .mini
+        case .small:
+            self = .small
+        case .regular:
+            self = .regular
+        case .large:
+            self = .large
+        default:
+            self = .regular
+        }
+    }
+}
 #endif

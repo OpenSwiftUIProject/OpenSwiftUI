@@ -99,7 +99,7 @@ extension PlatformItemList {
 
 // MARK: - MenuVisitor
 
-private struct MenuVisitor {
+struct MenuVisitor {
     struct Options: OptionSet {
         let rawValue: Int
 

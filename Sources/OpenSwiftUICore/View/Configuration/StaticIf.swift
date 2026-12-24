@@ -295,4 +295,23 @@ extension ViewModifier {
     > where repeat each Q: StyleContext {
         StaticIf(StyleContextAcceptsPredicate<(repeat each Q)>.self, then: self)
     }
+
+    /// Creates a conditional modifier that only applies when either style context is accepted.
+    ///
+    /// - Parameters:
+    ///   - first: The first style context to evaluate against view inputs.
+    ///   - second: The second style context to evaluate against view inputs.
+    /// - Returns: A conditional modifier that applies the current modifier when either style context is accepted.
+    package func requiring<First, Second>(
+        _ first: First,
+        or second: Second
+    ) -> some ViewModifier where First: StyleContext, Second: StyleContext {
+        StaticIf(
+            OrOperationViewInputPredicate<
+                StyleContextAcceptsPredicate<First>,
+                StyleContextAcceptsPredicate<Second>
+            >.self,
+            then: self
+        )
+    }
 }

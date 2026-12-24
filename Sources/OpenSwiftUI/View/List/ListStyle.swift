@@ -78,7 +78,9 @@ struct AnyFormStyleContext: StyleContext {}
 
 struct GroupedFormValueStyleContext: StyleContext {}
 
+#if os(macOS)
 struct GroupedFormTextFieldStyleContext: StyleContext {}
+#endif
 
 struct RadioGroupStyleContext: StyleContext {}
 
@@ -88,11 +90,33 @@ struct GroupedFormLabeledContentStyle: LabeledContentStyle {
     }
 }
 
+#if os(macOS)
 struct GroupedFormTextFieldLabeledContentStyle: LabeledContentStyle {
+    @Environment(\.labelsVisibility) private var labelsVisibility
+
     func makeBody(configuration: Configuration) -> some View {
-        _openSwiftUIUnimplementedFailure()
+        HStack(alignment: .firstTextBaseline) {
+            if labelsVisibility != .hidden {
+                VStack(alignment: .leading, spacing: 2.0) {
+                    LabelGroup {
+                        configuration.label
+                    }
+                }
+            }
+            configuration.content
+                .multilineTextAlignment(labelsVisibility == .hidden ? .leading : .trailing)
+        }
     }
 }
+
+struct GroupedFormTextFieldStyle: TextFieldStyle {
+    func _body(configuration: TextField<_TextFieldStyleLabel>) -> some View {
+        configuration
+            .modifier(TextFieldStyleModifier(style: PlainTextFieldStyle()))
+            .styleContext(GroupedFormTextFieldStyleContext())
+    }
+}
+#endif
 
 struct ToolbarLabeledContentStyle: LabeledContentStyle {
     func makeBody(configuration: Configuration) -> some View {

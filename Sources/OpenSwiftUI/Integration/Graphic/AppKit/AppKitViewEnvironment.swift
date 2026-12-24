@@ -7,6 +7,8 @@
 
 #if os(macOS)
 import COpenSwiftUI
+@_spi(ForOpenSwiftUIOnly)
+@_spi(Private)
 import OpenSwiftUICore
 
 extension NSView {
@@ -43,6 +45,57 @@ extension NSView {
                 control.updateFontForControlSize(in: environment)
             }
         }
+    }
+
+    var inheritedGraphTraits: (
+        environment: EnvironmentValues,
+        viewPhase: _GraphInputs.Phase,
+        focusedValues: FocusedValues
+    )? {
+        var current = superview
+        while let view = current {
+            if let host = view as? AnyPlatformViewHost {
+                return (host.environment, host.viewPhase, host.focusedValues)
+            }
+            current = view.superview
+        }
+        return nil
+    }
+
+    func inferredGraphTraits(
+        initialInheritedEnvironment: EnvironmentValues?
+    ) -> (
+        environment: EnvironmentValues,
+        viewPhase: _GraphInputs.Phase,
+        focusedValues: FocusedValues?
+    ) {
+        let inherited = inheritedGraphTraits
+        var environment: EnvironmentValues
+        if let inheritedEnvironment = inherited?.environment ?? initialInheritedEnvironment {
+            environment = inheritedEnvironment
+        } else {
+            environment = EnvironmentValues().configuredForRoot()
+            if let window {
+                // TODO: displayGamut, displayScale, allControlsNavigable, isSheetPresented, currentDisplay, isWindowSharingIndicatorVisible
+                let windowAppearsActive = window._hasActiveAppearanceIgnoringKeyFocus
+                let windowAppearsMain = window.hasMainAppearance
+                let windowAppearsFocused = window.hasKeyAppearance
+                let windowIsMain = window.isMainWindow
+                let windowIsFocused = window.isKeyWindow
+                let semanticContext = _effectiveSemanticContext
+                environment.appearsActive = (semanticContext == .toolbar || semanticContext == .titlebar)
+                    ? windowAppearsActive
+                    : windowAppearsFocused
+                environment.windowAppearsFocused = windowAppearsFocused
+                environment.windowAppearsMain = windowAppearsMain
+                environment.windowAppearsActive = windowAppearsActive
+                environment.windowIsMain = windowIsMain
+                environment.windowIsFocused = windowIsFocused
+            }
+        }
+        // TODO: layoutDirection, withCurrentWindow, effectiveAppearance, effectiveContentStyle, undoManager
+        let viewPhase = inherited?.viewPhase ?? _GraphInputs.Phase()
+        return (environment, viewPhase, inherited?.focusedValues)
     }
 }
 
