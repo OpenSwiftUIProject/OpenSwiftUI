@@ -7,6 +7,8 @@
 //  ID: CD9513E1DBF2FF41775224EE6D5A7974 (SwiftUI)
 
 #if os(macOS)
+import AppKit
+import COpenSwiftUI
 @_spi(ForOpenSwiftUIOnly)
 import OpenSwiftUICore
 
@@ -52,6 +54,24 @@ class AppDelegate: NSResponder, NSApplicationDelegate {
 
     override func forwardingTarget(for aSelector: Selector!) -> Any? {
         appDelegate
+    }
+
+    override func validRequestor(
+        forSendType sendType: NSPasteboard.PasteboardType?,
+        returnType: NSPasteboard.PasteboardType?
+    ) -> Any? {
+        guard let serviceItem = graph.focusedValues.exportedServiceItem else {
+            return nil
+        }
+        return AppKitServicesRequestor(
+            validatingServiceItem: serviceItem,
+            sendType: sendType,
+            returnType: returnType
+        )
+    }
+
+    override var servicesRequestor: (any NSServicesRequestor)? {
+        graph.focusedValues.exportedServiceItem.map(AppKitServicesRequestor.init(serviceItem:))
     }
 
     func applicationWillFinishLaunching(_ notification: Notification) {

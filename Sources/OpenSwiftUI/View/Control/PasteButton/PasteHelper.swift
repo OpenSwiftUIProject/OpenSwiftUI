@@ -13,7 +13,11 @@ import AppKit
 #endif
 import CoreTransferable
 import Foundation
+@_spi(ForOpenSwiftUIOnly)
 import OpenSwiftUICore
+#if canImport(os)
+import os.log
+#endif
 #if os(iOS) || os(visionOS)
 import UIKit
 #endif
@@ -204,6 +208,19 @@ extension Transferable {
         @_silgen_name("$s16CoreTransferable0B0PAAE20readableContentTypesSay22UniformTypeIdentifiers6UTTypeVGvgZ")
         get
     }
+
+    static var writableContentTypes: [UTType] {
+        if #available(iOS 18.2, macOS 15.2, tvOS 18.2, watchOS 11.2, visionOS 2.2, *) {
+            exportedContentTypes()
+        } else {
+            _writableContentTypes
+        }
+    }
+
+    private static var _writableContentTypes: [UTType] {
+        @_silgen_name("$s16CoreTransferable0B0PAAE20writableContentTypesSay22UniformTypeIdentifiers6UTTypeVGvgZ")
+        get
+    }
 }
 
 // MARK: - NSItemProvider + Transferable
@@ -220,6 +237,28 @@ extension NSItemProvider {
                 }
             }
         }
+    }
+
+    static func transferables<T>(type: T.Type, from itemProviders: [NSItemProvider]) -> [T] where T: Transferable {
+        let results = AtomicBox(wrappedValue: [T?](repeating: nil, count: itemProviders.count))
+        let semaphore = DispatchSemaphore(value: 0)
+        for (index, itemProvider) in itemProviders.enumerated() {
+            _ = itemProvider.loadTransferable(type: T.self) { result in
+                switch result {
+                case let .success(value):
+                    results.wrappedValue[index] = value
+                case let .failure(error):
+                    #if OPENSWIFTUI_SWIFT_LOG
+                    Log.runtimeIssues("Error loading %s: %@", [_typeName(T.self, qualified: false), error as NSError])
+                    #else
+                    os_log(.fault, log: Log.runtimeIssuesLog, "Error loading %s: %@", _typeName(T.self, qualified: false), error as NSError)
+                    #endif
+                }
+                semaphore.signal()
+            }
+            semaphore.wait()
+        }
+        return results.wrappedValue.compactMap { $0 }
     }
 }
 

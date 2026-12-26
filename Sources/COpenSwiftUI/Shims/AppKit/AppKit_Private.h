@@ -195,7 +195,15 @@ typedef OPENSWIFTUI_ENUM(NSInteger, NSViewVibrantBlendingStyle) {
 - (void)_recursiveGatherAllKeyViewCandidatesInArray:(NSMutableArray *)array OPENSWIFTUI_SWIFT_NAME(_recursiveGatherAllKeyViewCandidates(in:));
 @end
 
+@protocol NSServicesRequestor <NSServicesMenuRequestor>
+@optional
+@property (readonly, copy) NSArray *selectionItems;
+@property (readonly) BOOL canReadSelectionFromItems;
+- (void)readSelectionFromItems:(NSArray *)items;
+@end
+
 @interface NSResponder (OpenSwiftUI_SPI)
+@property (nullable, readonly) id<NSServicesRequestor> servicesRequestor;
 - (nullable NSResponder *)_firstResponderForEvent:(NSEvent *)event OPENSWIFTUI_SWIFT_NAME(_firstResponder(for:));
 @end
 
