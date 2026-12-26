@@ -168,6 +168,10 @@ typedef OPENSWIFTUI_ENUM(NSInteger, NSViewVibrantBlendingStyle) {
 + (void)_setUsingModernDocuments_openswiftui_safe_wrapper:(BOOL)value OPENSWIFTUI_SWIFT_NAME(_setUsingModernDocuments(_:));
 @end
 
+@interface NSFilePromiseProvider (OpenSwiftUI_SPI)
+- (BOOL)setDataProvider:(id<NSPasteboardItemDataProvider>)dataProvider forTypes:(NSArray *)types OPENSWIFTUI_SWIFT_NAME(setDataProvider(_:forTypes:));
+@end
+
 @interface NSImage (OpenSwiftUI_SPI)
 @property (nullable, copy) NSString *_defaultAccessibilityDescription;
 - (NSImage *)_imageByApplyingTintColor:(NSColor *)color OPENSWIFTUI_SWIFT_NAME(_image(byApplyingTintColor:));

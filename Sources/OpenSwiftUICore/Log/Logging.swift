@@ -233,6 +233,8 @@ package enum Log {
     
     package static let focus: Logger? = EnableFocusLogging.isEnabled ? Logger(subsystem: subsystem, category: "Focus") : nil
 
+    package static let dragAndDrop: Logger? = EnableDragAndDropLogging.isEnabled ? Logger(subsystem: subsystem, category: "DragAndDrop") : nil
+
     package static let archiving: Logger = Logger(subsystem: subsystem, category: "Archiving")
     package static let archivedToggle: Logger = Logger(subsystem: subsystem, category: "ArchivedToggle")
     package static let archivedButton: Logger = Logger(subsystem: subsystem, category: "ArchivedButton")
@@ -255,6 +257,12 @@ extension Log: Sendable {}
 
 private struct EnableFocusLogging: UserDefaultKeyedFeature {
     static var key: String { "org.OpenSwiftUIProject.OpenSwiftUI.EnableFocusLogging" }
+
+    static var cachedValue: Bool?
+}
+
+private struct EnableDragAndDropLogging: UserDefaultKeyedFeature {
+    static var key: String { "org.OpenSwiftUIProject.OpenSwiftUI.EnableDragAndDropLogging" }
 
     static var cachedValue: Bool?
 }
