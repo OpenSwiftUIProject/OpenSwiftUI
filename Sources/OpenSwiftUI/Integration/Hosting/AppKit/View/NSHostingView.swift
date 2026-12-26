@@ -11,7 +11,7 @@
 @_spi(Private)
 public import OpenSwiftUICore
 import OpenSwiftUI_SPI
-import COpenSwiftUI
+@_spiOnly public import COpenSwiftUI
 
 /// An AppKit view that hosts a OpenSwiftUI view hierarchy.
 ///
@@ -783,6 +783,25 @@ open class NSHostingView<Content>: NSView, NSUserInterfaceValidations, XcodeView
             return _forwardingTarget
         }
         return super.forwardingTarget(for: selector)
+    }
+
+    open override func validRequestor(
+        forSendType sendType: NSPasteboard.PasteboardType?,
+        returnType: NSPasteboard.PasteboardType?
+    ) -> Any? {
+        guard let serviceItem = focusedValues.exportedServiceItem else {
+            return nil
+        }
+        return AppKitServicesRequestor(
+            validatingServiceItem: serviceItem,
+            sendType: sendType,
+            returnType: returnType
+        )
+    }
+
+    @_spi(Private)
+    open override var servicesRequestor: (any NSServicesRequestor)? {
+        focusedValues.exportedServiceItem.map(AppKitServicesRequestor.init(serviceItem:))
     }
 
     open override func showContextMenuForSelection(_ sender: Any?) {

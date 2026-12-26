@@ -192,6 +192,10 @@ typedef OPENSWIFTUI_ENUM(NSInteger, NSViewSemanticContext) {
 + (void)_setUsingModernDocuments_openswiftui_safe_wrapper:(BOOL)value OPENSWIFTUI_SWIFT_NAME(_setUsingModernDocuments(_:));
 @end
 
+@interface NSFilePromiseProvider (OpenSwiftUI_SPI)
+- (BOOL)setDataProvider:(id<NSPasteboardItemDataProvider>)dataProvider forTypes:(NSArray *)types OPENSWIFTUI_SWIFT_NAME(setDataProvider(_:forTypes:));
+@end
+
 @interface NSImage (OpenSwiftUI_SPI)
 @property (nullable, copy) NSString *_defaultAccessibilityDescription;
 - (NSImage *)_imageByApplyingTintColor:(NSColor *)color OPENSWIFTUI_SWIFT_NAME(_image(byApplyingTintColor:));
@@ -217,7 +221,15 @@ typedef OPENSWIFTUI_ENUM(NSInteger, NSViewSemanticContext) {
 @property (readonly) NSViewSemanticContext _effectiveSemanticContext_openswiftui_safe_wrapper OPENSWIFTUI_SWIFT_NAME(_effectiveSemanticContext);
 @end
 
+@protocol NSServicesRequestor <NSServicesMenuRequestor>
+@optional
+@property (readonly, copy) NSArray *selectionItems;
+@property (readonly) BOOL canReadSelectionFromItems;
+- (void)readSelectionFromItems:(NSArray *)items;
+@end
+
 @interface NSResponder (OpenSwiftUI_SPI)
+@property (nullable, readonly) id<NSServicesRequestor> servicesRequestor;
 - (nullable NSResponder *)_firstResponderForEvent:(NSEvent *)event OPENSWIFTUI_SWIFT_NAME(_firstResponder(for:));
 @end
 
