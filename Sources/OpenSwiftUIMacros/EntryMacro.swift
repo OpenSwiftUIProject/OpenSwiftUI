@@ -6,6 +6,78 @@ package import SwiftSyntax
 package import SwiftSyntaxMacros
 
 package struct EntryMacro: AccessorMacro, PeerMacro {
+    private enum EntryKind {
+        case environmentValues
+        case transaction
+        case containerValues
+        case focusedValues
+
+        var keyProtocolName: String {
+            switch self {
+            case .environmentValues:
+                "OpenSwiftUICore.EnvironmentKey"
+            case .transaction:
+                "OpenSwiftUICore.TransactionKey"
+            case .containerValues:
+                "OpenSwiftUICore.ContainerValueKey"
+            case .focusedValues:
+                "OpenSwiftUI.FocusedValueKey"
+            }
+        }
+    }
+
+    private static func entryKind(in context: some MacroExpansionContext) throws -> EntryKind {
+        let enclosingDecl = context.lexicalContext.first { !$0.is(IfConfigDeclSyntax.self) }
+        guard let extensionDecl = enclosingDecl?.as(ExtensionDeclSyntax.self),
+              let kind = entryKind(for: extensionDecl.extendedType) else {
+            throw MacroExpansionErrorMessage(
+                "'@Entry' macro can only attach to var declarations inside extensions of EnvironmentValues, Transaction, ContainerValues, or FocusedValues"
+            )
+        }
+        return kind
+    }
+
+    private static func entryKind(for type: TypeSyntax) -> EntryKind? {
+        let typeName: String
+        let moduleName: String?
+
+        if let identifierType = type.as(IdentifierTypeSyntax.self) {
+            typeName = identifierType.name.text
+            moduleName = nil
+        } else if let memberType = type.as(MemberTypeSyntax.self),
+                  let baseIdentifier = memberType.baseType.as(IdentifierTypeSyntax.self) {
+            moduleName = baseIdentifier.name.text
+            typeName = memberType.name.text
+        } else {
+            return nil
+        }
+
+        switch typeName {
+        case "EnvironmentValues":
+            guard moduleName == nil || moduleName == "OpenSwiftUI" || moduleName == "OpenSwiftUICore" else {
+                return nil
+            }
+            return .environmentValues
+        case "Transaction":
+            guard moduleName == nil || moduleName == "OpenSwiftUI" || moduleName == "OpenSwiftUICore" else {
+                return nil
+            }
+            return .transaction
+        case "ContainerValues":
+            guard moduleName == nil || moduleName == "OpenSwiftUI" || moduleName == "OpenSwiftUICore" else {
+                return nil
+            }
+            return .containerValues
+        case "FocusedValues":
+            guard moduleName == nil || moduleName == "OpenSwiftUI" else {
+                return nil
+            }
+            return .focusedValues
+        default:
+            return nil
+        }
+    }
+
     package static func expansion(
         of node: AttributeSyntax,
         providingAccessorsOf declaration: some DeclSyntaxProtocol,
@@ -24,7 +96,6 @@ package struct EntryMacro: AccessorMacro, PeerMacro {
         guard hasType || hasInitializer else {
             throw MacroExpansionErrorMessage("@Entry requires either a type annotation or an initial value")
         }
-
 
         let identifierText = identifier.text
         let keyName = "__Key_\(identifierText)"
@@ -56,8 +127,37 @@ package struct EntryMacro: AccessorMacro, PeerMacro {
             throw MacroExpansionErrorMessage("@Entry requires a property with valid identifier")
         }
 
+        let kind = try entryKind(in: context)
         let identifierText = identifier.text
         let keyName = "__Key_\(identifierText)"
+
+        if kind == .focusedValues {
+            guard let optionalType = binding.typeAnnotation?.type.as(OptionalTypeSyntax.self) else {
+                throw MacroExpansionErrorMessage("custom 'FocusedValues' property must be Optional")
+            }
+
+            if let initializer = binding.initializer,
+               !initializer.value.is(NilLiteralExprSyntax.self) {
+                throw MacroExpansionErrorMessage("default value for custom 'FocusedValues' property must be 'nil'")
+            }
+
+            let keyStruct = StructDeclSyntax(
+                modifiers: [DeclModifierSyntax(name: .keyword(.private))],
+                name: .identifier(keyName),
+                inheritanceClause: InheritanceClauseSyntax {
+                    InheritedTypeSyntax(type: IdentifierTypeSyntax(name: .identifier(kind.keyProtocolName)))
+                }
+            ) {
+                TypeAliasDeclSyntax(
+                    name: .identifier("Value"),
+                    initializer: TypeInitializerClauseSyntax(
+                        value: optionalType.wrappedType.trimmed
+                    )
+                )
+            }
+
+            return [DeclSyntax(keyStruct)]
+        }
 
         // Determine default value
         let defaultValue: ExprSyntax
@@ -68,8 +168,7 @@ package struct EntryMacro: AccessorMacro, PeerMacro {
         } else if let explicitType = binding.typeAnnotation?.type {
             // Only type annotation, no initializer
             // Check if it's optional type - if so, default to nil
-            let typeString = explicitType.description
-            if typeString.contains("?") {
+            if explicitType.is(OptionalTypeSyntax.self) {
                 defaultValue = ExprSyntax(NilLiteralExprSyntax())
             } else {
                 throw MacroExpansionErrorMessage("@Entry requires an initial value for non-optional types")
@@ -82,7 +181,7 @@ package struct EntryMacro: AccessorMacro, PeerMacro {
             modifiers: [DeclModifierSyntax(name: .keyword(.private))],
             name: .identifier(keyName),
             inheritanceClause: InheritanceClauseSyntax {
-                InheritedTypeSyntax(type: IdentifierTypeSyntax(name: .identifier("OpenSwiftUICore.EnvironmentKey")))
+                InheritedTypeSyntax(type: IdentifierTypeSyntax(name: .identifier(kind.keyProtocolName)))
             }
         ) {
             // Create the variable declaration

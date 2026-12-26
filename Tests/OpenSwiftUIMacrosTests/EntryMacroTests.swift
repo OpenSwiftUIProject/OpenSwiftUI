@@ -294,6 +294,202 @@ final class EntryMacroTests: XCTestCase {
             macros: testEntryMacros
         )
     }
+
+    func testEntryMacroWithFocusedValues() {
+        assertMacroExpansion(
+            """
+            extension FocusedValues {
+                @Entry var exportedServiceItem: ServiceItemHandler?
+            }
+            """,
+            expandedSource:
+            """
+            extension FocusedValues {
+                var exportedServiceItem: ServiceItemHandler? {
+                    get {
+                        self[__Key_exportedServiceItem.self]
+                    }
+                    set {
+                        self[__Key_exportedServiceItem.self] = newValue
+                    }
+                }
+
+                private struct __Key_exportedServiceItem: OpenSwiftUI.FocusedValueKey {
+                    typealias Value = ServiceItemHandler
+                }
+            }
+            """,
+            macros: testMacros
+        )
+        assertMacroExpansion(
+            """
+            extension OpenSwiftUI.FocusedValues {
+                @Entry var handler: (() -> Void)? = nil
+            }
+            """,
+            expandedSource:
+            """
+            extension OpenSwiftUI.FocusedValues {
+                var handler: (() -> Void)? {
+                    get {
+                        self[__Key_handler.self]
+                    }
+                    set {
+                        self[__Key_handler.self] = newValue
+                    }
+                }
+
+                private struct __Key_handler: OpenSwiftUI.FocusedValueKey {
+                    typealias Value = (() -> Void)
+                }
+            }
+            """,
+            macros: testMacros
+        )
+    }
+
+    func testEntryMacroWithFocusedValuesDiagnostics() {
+        assertMacroExpansion(
+            """
+            extension FocusedValues {
+                @Entry var invalid: Int = 0
+            }
+            """,
+            expandedSource:
+            """
+            extension FocusedValues {
+                var invalid: Int {
+                    get {
+                        self[__Key_invalid.self]
+                    }
+                    set {
+                        self[__Key_invalid.self] = newValue
+                    }
+                }
+            }
+            """,
+            diagnostics: [
+                DiagnosticSpec(
+                    message: "custom 'FocusedValues' property must be Optional",
+                    line: 2,
+                    column: 5
+                )
+            ],
+            macros: testMacros
+        )
+        assertMacroExpansion(
+            """
+            extension FocusedValues {
+                @Entry var invalid: Int? = 1
+            }
+            """,
+            expandedSource:
+            """
+            extension FocusedValues {
+                var invalid: Int? {
+                    get {
+                        self[__Key_invalid.self]
+                    }
+                    set {
+                        self[__Key_invalid.self] = newValue
+                    }
+                }
+            }
+            """,
+            diagnostics: [
+                DiagnosticSpec(
+                    message: "default value for custom 'FocusedValues' property must be 'nil'",
+                    line: 2,
+                    column: 5
+                )
+            ],
+            macros: testMacros
+        )
+    }
+
+    func testEntryMacroWithTransactionAndContainerValues() {
+        assertMacroExpansion(
+            """
+            extension Transaction {
+                @Entry var isAnimated: Bool = false
+            }
+            extension ContainerValues {
+                @Entry var label: String?
+            }
+            """,
+            expandedSource:
+            """
+            extension Transaction {
+                var isAnimated: Bool {
+                    get {
+                        self[__Key_isAnimated.self]
+                    }
+                    set {
+                        self[__Key_isAnimated.self] = newValue
+                    }
+                }
+
+                private struct __Key_isAnimated: OpenSwiftUICore.TransactionKey {
+                    static var defaultValue: Bool {
+                        get {
+                            false
+                        }
+                    }
+                }
+            }
+            extension ContainerValues {
+                var label: String? {
+                    get {
+                        self[__Key_label.self]
+                    }
+                    set {
+                        self[__Key_label.self] = newValue
+                    }
+                }
+
+                private struct __Key_label: OpenSwiftUICore.ContainerValueKey {
+                    static var defaultValue: String? {
+                        get {
+                            nil
+                        }
+                    }
+                }
+            }
+            """,
+            macros: testMacros
+        )
+    }
+
+    func testEntryMacroWithUnsupportedExtensionDiagnostic() {
+        assertMacroExpansion(
+            """
+            extension Foo {
+                @Entry var value: Int = 0
+            }
+            """,
+            expandedSource:
+            """
+            extension Foo {
+                var value: Int {
+                    get {
+                        self[__Key_value.self]
+                    }
+                    set {
+                        self[__Key_value.self] = newValue
+                    }
+                }
+            }
+            """,
+            diagnostics: [
+                DiagnosticSpec(
+                    message: "'@Entry' macro can only attach to var declarations inside extensions of EnvironmentValues, Transaction, ContainerValues, or FocusedValues",
+                    line: 2,
+                    column: 5
+                )
+            ],
+            macros: testMacros
+        )
+    }
 }
 
 #endif

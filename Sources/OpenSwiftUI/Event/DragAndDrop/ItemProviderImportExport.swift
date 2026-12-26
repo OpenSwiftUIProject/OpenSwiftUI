@@ -23,16 +23,22 @@ struct ServiceItemHandler {
 
 // MARK: - FocusedValues + ExportedServiceItem
 
+#if OPENSWIFTUI_XCFRAMEWORK_BUILD
 extension FocusedValues {
-    private struct __Key_exportedServiceItem: FocusedValueKey {
-        typealias Value = ServiceItemHandler
-    }
-
     var exportedServiceItem: ServiceItemHandler? {
         get { self[__Key_exportedServiceItem.self] }
         set { self[__Key_exportedServiceItem.self] = newValue }
     }
+
+    private struct __Key_exportedServiceItem: FocusedValueKey {
+        typealias Value = ServiceItemHandler
+    }
 }
+#else
+extension FocusedValues {
+    @Entry var exportedServiceItem: ServiceItemHandler?
+}
+#endif
 
 // MARK: - View + Services
 
