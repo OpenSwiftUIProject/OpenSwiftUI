@@ -11,9 +11,15 @@ import Foundation
 // MARK: - CodableRequirement
 
 protocol CodableRequirement {
+    static func archivedType(named mangledName: String) -> Any.Type?
+
     static func checkedCodableType(
         _ type: Any.Type
     ) -> (any (Decodable & Encodable).Type)?
+}
+
+extension CodableRequirement {
+    static func archivedType(named mangledName: String) -> Any.Type? { nil }
 }
 
 private extension Decodable where Self: Encodable {
@@ -49,7 +55,7 @@ struct AnyCodable<Requirement>: Codable where Requirement: CodableRequirement {
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let mangledName = try container.decode(String.self, forKey: .type)
-        guard let type = _typeByName(mangledName) else {
+        guard let type = Requirement.archivedType(named: mangledName) ?? _typeByName(mangledName) else {
             throw Errors.noType(mangledName: mangledName)
         }
         guard let codableType = Requirement.checkedCodableType(type) else {

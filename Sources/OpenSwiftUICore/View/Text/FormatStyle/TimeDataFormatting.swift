@@ -410,6 +410,23 @@ private protocol SafelyCodableResolvable: Codable, ResolvableStringAttribute {
 
 
 private struct SafelyCodableRequirement: CodableRequirement {
+    #if canImport(Darwin)
+    // System widget archives name SwiftUI's private generic specializations.
+    // Resolve only known wire types to their local counterparts. AnyCodable
+    // still requires the resolved type to conform to SafelyCodableResolvable.
+    static func archivedType(named mangledName: String) -> Any.Type? {
+        let prefix = "7SwiftUI18TimeDataFormattingO10ResolvableVy_AA0cD6SourceVAAE11DateStorageOy10Foundation0H0V_GAA17SystemFormatStyleO0H"
+        switch mangledName {
+        case prefix + "6OffsetVG":
+            return TimeDataFormatting.Resolvable<TimeDataSource<Date>.DateStorage, SystemFormatStyle.DateOffset>.self
+        case prefix + "9ReferenceVG":
+            return TimeDataFormatting.Resolvable<TimeDataSource<Date>.DateStorage, SystemFormatStyle.DateReference>.self
+        default:
+            return nil
+        }
+    }
+    #endif
+
     static func checkedCodableType(
         _ type: Any.Type
     ) -> (any (Decodable & Encodable).Type)? {

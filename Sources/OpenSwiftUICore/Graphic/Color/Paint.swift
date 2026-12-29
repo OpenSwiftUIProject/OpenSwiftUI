@@ -209,6 +209,7 @@ package struct CodableResolvedPaint: ProtobufMessage {
         package static let anchorRect: CodableResolvedPaint.Tag = .init(rawValue: 7)
         package static let shader: CodableResolvedPaint.Tag = .init(rawValue: 8)
         package static let meshGradient: CodableResolvedPaint.Tag = .init(rawValue: 9)
+        package static let axialGradient: CodableResolvedPaint.Tag = .init(rawValue: 10)
     }
 
     package var base: AnyResolvedPaint
@@ -251,6 +252,9 @@ package struct CodableResolvedPaint: ProtobufMessage {
                     base = _AnyResolvedPaint(shader)
                 case Tag.meshGradient.rawValue:
                     let paint: MeshGradient._Paint = try decoder.messageField(field)
+                    base = _AnyResolvedPaint(paint)
+                case Tag.axialGradient.rawValue:
+                    let paint: AxialGradientPaint = try decoder.messageField(field)
                     base = _AnyResolvedPaint(paint)
                 default:
                     try decoder.skipField(field)
