@@ -21,6 +21,66 @@ change data protection. If cleanup fails, the action retains the temporary test
 directory and simulator ownership files for diagnosis. A stopped runner or a
 force-terminated job can prevent cleanup from running.
 
+## SimSlim for iOS Simulators
+
+[SimSlim](https://github.com/MobAI-App/simslim/tree/v0.19.1) can disable
+background services on Apple silicon Macs and in Tart guests. Use a dedicated
+iOS 18.5 or newer simulator. The test profile keeps `com.apple.swcd` so that
+Xcode can collect Shared Web Credentials diagnostics. It disables the other
+172 services in the SimSlim profile. Tests that depend on a disabled service
+can fail. To configure an existing simulator, shut it down and set `UDID` to
+its identifier.
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+bash Scripts/CI/install_simslim.sh "$HOME/.local/bin/simslim"
+simslim on "$UDID" --no-boot --keep com.apple.swcd
+```
+
+After the next boot, run `simslim verify "$UDID" --keep com.apple.swcd` to
+check the test profile. The `status` command reports `partially slim` because
+the profile keeps one service. Run `simslim off "$UDID"` to restore the
+simulator and reboot it.
+
+The test helper configures a fresh source device before Xcode boots it.
+Parallel workers have their own launchd settings. When Xcode reports a clone
+of that source as booted in the testing device set, the helper uses
+`simslim disable` to stop the same services. It does not wait for all boot
+tasks to finish or restart the clone. Short tests can finish before the
+helper applies the full profile. The log reports
+incomplete runs. The helper preserves the test command's parallel settings
+and exit status. After `simctl delete`, macOS can retain launchd logs and
+overrides for the deleted UDID in its temporary directory. New devices have
+different UDIDs.
+
+To try the CI setup locally, generate the Example workspace and prepare the
+test references as usual. From the repository root, use the installed binary
+for both device creation and the test run.
+
+```bash
+(
+  set -e
+  temp_dir=$(mktemp -d)
+  state="$temp_dir/simulator.json"
+  trap 'ruby Scripts/CI/test_simulator.rb cleanup "$state" && rm -r "$temp_dir"' EXIT
+  export OPENSWIFTUI_SIMSLIM_BIN="$HOME/.local/bin/simslim"
+  destination=$(ruby Scripts/CI/test_simulator.rb create "$state" \
+    'platform=iOS Simulator,OS=18.5,name=iPhone 16 Pro')
+  ruby Scripts/CI/test_simulator.rb run "$state" -- \
+    xcodebuild test -workspace Example/Example.xcworkspace \
+    -scheme OSUI_UITests -destination "$destination"
+)
+```
+
+Set the GitHub Actions repository variable `OPENSWIFTUI_SIMSLIM` to `1` to enable
+it for iOS unit, compatibility, UI, and interaction tests. Clear the variable
+to restore the default behavior on the next run. Each job checks the SHA-256
+of the pinned release before installation. To skip the download, place
+`simslim-v0.19.1-macos-arm64.tar.gz` in
+`~/Library/Caches/org.openswiftuiproject.openswiftui.simslim/` in the Tart image.
+Installation and profile errors produce warnings. Device creation and cleanup
+errors still fail the job.
+
 ## Default Matrix
 
 Requests without a platform or configuration selection run the default matrix on both iOS Simulator and macOS:

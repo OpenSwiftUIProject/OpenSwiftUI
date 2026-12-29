@@ -58,6 +58,9 @@ on:
   issue_comment:
     types: [created]
 
+env:
+  OPENSWIFTUI_SIMSLIM: ${{ vars.OPENSWIFTUI_SIMSLIM }}
+
 permissions:
   contents: read
   issues: read

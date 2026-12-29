@@ -18,7 +18,7 @@ const evaluate = (source, bindings) => vm.runInNewContext(
   source.replace(/\.([A-Za-z_][\w-]*-[\w-]+)/g, (_, name) => `[${JSON.stringify(name)}]`),
   { always: () => true, ...bindings },
 );
-const expand = (source, bindings) => String(source).replace(/\$\{\{(.*?)\}\}/g, (_, expression) => evaluate(expression, bindings));
+const expand = (source, bindings) => String(source).replace(/\$\{\{(.*?)\}\}/g, (_, expression) => evaluate(expression, bindings) ?? '');
 const defaults = action => Object.fromEntries(Object.entries(action.inputs).map(([key, value]) => [key, value.default ?? '']));
 const schemes = ['SUI_InteractionTests', 'OSUI_InteractionTests'];
 const destination = 'platform=iOS Simulator,OS=18.5,name=iPhone 16 Pro';
@@ -36,6 +36,8 @@ test('interaction verification does not record SwiftUI references without update
   const result = await runTests(t);
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.deepEqual(result.commands.map(args => args[args.indexOf('-scheme') + 1]), ['OSUI_InteractionTests']);
+  assert.equal(result.steps.simslim.outcome, 'skipped');
+  assert.ok(!result.simulatorEvents.some(args => args[0] === 'simslim'));
 });
 
 test('missing interaction references do not start recording without update', async t => {
@@ -234,6 +236,7 @@ async function runTests(t, fixtures = {}, options = {}) {
   const generatedProject = path.join(directory, 'generated-project.json');
   const simulatorLog = path.join(directory, 'simulator-commands.jsonl');
   const simulatorState = path.join(directory, 'simulators.json');
+  const simslim = path.join(bin, 'simslim');
   await fs.writeFile(simulatorLog, '');
   await fs.writeFile(simulatorState, '[]');
   const suite = options.suite ?? 'InteractionTests';
@@ -253,7 +256,19 @@ async function runTests(t, fixtures = {}, options = {}) {
   await fs.writeFile(path.join(bin, 'mise'), `#!/usr/bin/env node
 const fs = require('node:fs');
 const path = require('node:path');
-const args = process.argv.slice(2);
+const invocation = process.argv.slice(2);
+const executable = invocation.indexOf('--') + 1;
+if (invocation[executable] === 'ruby') {
+  const result = require('node:child_process').spawnSync('ruby', invocation.slice(executable + 1), {
+    stdio: 'inherit',
+    env: { ...process.env, INTERACTION_MISE_PREFIX: JSON.stringify(invocation.slice(0, executable)) },
+  });
+  if (result.error) throw result.error;
+  process.exit(result.status ?? 1);
+}
+const args = process.env.INTERACTION_MISE_PREFIX
+  ? [...JSON.parse(process.env.INTERACTION_MISE_PREFIX), 'tuist', ...invocation]
+  : invocation;
 if (!args.includes('xcodebuild')) {
   if (args.includes('clean')) fs.rmSync(process.env.SNAPSHOT_MANIFEST_CACHE, { force: true });
   if (args.includes('generate')) {
@@ -269,6 +284,25 @@ if (!args.includes('xcodebuild')) {
 }
 fs.appendFileSync(process.env.INTERACTION_TEST_COMMAND_LOG, JSON.stringify(args) + '\\n');
 const scheme = args[args.indexOf('-scheme') + 1];
+const destination = args[args.indexOf('-destination') + 1];
+const log = event => fs.appendFileSync(process.env.SIMULATOR_LOG, JSON.stringify(event) + '\\n');
+let target;
+if (process.env.OPENSWIFTUI_SIMSLIM_BIN && destination.startsWith('platform=iOS Simulator,id=')) {
+  const statePath = process.env.SIMULATOR_STATE;
+  const devices = JSON.parse(fs.readFileSync(statePath));
+  const source = devices.find(device => device.udid === destination.split('id=')[1]);
+  if (!source || source.state !== 'Shutdown') throw new Error('Xcode source must start shut down');
+  if (args.includes('-parallel-testing-enabled')) {
+    target = source;
+  } else {
+    target = { name: 'Clone 1 of ' + source.name, udid: require('node:crypto').randomUUID(), testing: true, isAvailable: true };
+    devices.push(target);
+  }
+  target.state = 'Booted';
+  log(['xcodebuild', scheme, destination, target.udid]);
+  fs.writeFileSync(statePath + '.next', JSON.stringify(devices));
+  fs.renameSync(statePath + '.next', statePath);
+} else log(['xcodebuild', scheme, destination]);
 const result = args[args.indexOf('-resultBundlePath') + 1];
 const fixture = JSON.parse(process.env.INTERACTION_TEST_FIXTURES)[scheme] ?? {};
 const recording = scheme.startsWith('SUI_');
@@ -305,8 +339,32 @@ if (recording && referenceRoot && !fixture.missingReferences) {
   fs.writeFileSync(path.join(referenceDirectory, 'initial.png'), 'reference fixture');
 }
 if (fixture.replaceLock) fs.writeFileSync(path.join(referenceRoot, process.env.SNAPSHOT_PLATFORM, '.lock'), 'another recorder');
-process.exit(fixture.status ?? (recording ? 65 : 0));
+const status = fixture.status ?? (recording ? 65 : 0);
+if (!target || !target.testing || process.env.SIMSLIM_INVALID_PROFILE === 'true') process.exit(status);
+// Keep the fake test child alive until the actual wrapper dispatches SimSlim.
+const deadline = Date.now() + 5000;
+const invocationLine = JSON.stringify(['simslim', 'disable', target.udid, 'com.apple.searchd,com.apple.healthd']);
+let cloneRemoved = false;
+setInterval(() => {
+  const events = fs.readFileSync(process.env.SIMULATOR_LOG, 'utf8').split('\\n');
+  if (fixture.removeClone && events.includes(invocationLine) && Date.now() < deadline) {
+    if (!cloneRemoved) {
+      const statePath = process.env.SIMULATOR_STATE;
+      const devices = JSON.parse(fs.readFileSync(statePath));
+      fs.writeFileSync(statePath + '.next', JSON.stringify(devices.filter(device => device.udid !== target.udid)));
+      fs.renameSync(statePath + '.next', statePath);
+      log(['clone-removed', target.udid]);
+      cloneRemoved = true;
+    }
+    if (!events.includes(JSON.stringify(['simslim-terminated', target.udid]))) return;
+  }
+  if (events.includes(invocationLine) || events.includes('["poll-started"]') || Date.now() >= deadline) {
+    log(['xcodebuild-exit', scheme, status]);
+    process.exit(status);
+  }
+}, 50);
 `, { mode: 0o755 });
+  await fs.symlink('mise', path.join(bin, 'tuist'));
   await fs.writeFile(path.join(bin, 'xcrun'), `#!/usr/bin/env node
 const fs = require('node:fs');
 const path = require('node:path');
@@ -324,11 +382,12 @@ if (args[0] === 'simctl') {
       supportedDeviceTypes: [{ name: 'iPhone 16 Pro', identifier: 'phone-type' }] }] }));
   } else if (command === 'create') {
     const udid = require('node:crypto').randomUUID();
-    devices.push({ name: parameters[0], udid, state: 'Shutdown', testing: false });
+    devices.push({ name: parameters[0], udid, state: 'Shutdown', testing: false, isAvailable: true });
     // Model a worker left by Xcode and an unrelated device that cleanup must preserve.
     const hasTestingSet = process.env.SIMULATOR_LIST_FAILURE !== 'missing-testing';
-    if (hasTestingSet) devices.push({ name: 'Clone 1 of ' + parameters[0], udid: require('node:crypto').randomUUID(), state: 'Booted', testing: true });
-    devices.push({ name: 'Unrelated iPhone', udid: require('node:crypto').randomUUID(), state: 'Booted', testing: hasTestingSet });
+    if (hasTestingSet && !process.env.OPENSWIFTUI_SIMSLIM_BIN) devices.push({ name: 'Clone 1 of ' + parameters[0], udid: require('node:crypto').randomUUID(), state: 'Booted', testing: true, isAvailable: true });
+    devices.push({ name: 'Unrelated iPhone', udid: require('node:crypto').randomUUID(), state: 'Booted', testing: false, isAvailable: true });
+    if (hasTestingSet) devices.push({ name: 'Unrelated iPhone', udid: require('node:crypto').randomUUID(), state: 'Booted', testing: true, isAvailable: true });
     fs.writeFileSync(statePath, JSON.stringify(devices));
     if (process.env.SIMULATOR_CREATE_FAILURE === 'true') process.exit(1);
     console.log(udid);
@@ -342,12 +401,25 @@ if (args[0] === 'simctl') {
       console.error('CoreSimulatorService connection became invalid.');
       process.exit(1);
     }
+    if (testing && failure === 'stalled-poll' && !fs.readFileSync(process.env.SIMULATOR_LOG, 'utf8').includes('xcodebuild-exit')) {
+      const log = event => fs.appendFileSync(process.env.SIMULATOR_LOG, JSON.stringify([event]) + '\\n');
+      process.on('SIGTERM', () => { log('poll-stopped'); process.exit(1); });
+      log('poll-started');
+      setTimeout(() => process.exit(1), 3000);
+      return;
+    }
     console.log(JSON.stringify({ devices: { [runtime]: devices.filter(device => device.testing === testing) } }));
   } else if (command === 'delete' || command === 'shutdown') {
     const device = devices.find(device => device.udid === parameters[0] && device.testing === testing);
     if (!device || device.name === 'Unrelated iPhone') process.exit(2);
     if (command === 'delete') {
-      if (process.env.SIMULATOR_DELETE_FAILURE === 'true') process.exit(1);
+      const failure = process.env.SIMULATOR_DELETE_FAILURE;
+      if (failure === 'true') process.exit(1);
+      if (testing && (failure === 'removed-clone' || failure === 'invalid-clone')) {
+        if (failure === 'removed-clone') fs.writeFileSync(statePath, JSON.stringify(devices.filter(item => item !== device)));
+        console.error('Invalid device: ' + device.udid);
+        process.exit(1);
+      }
       devices.splice(devices.indexOf(device), 1);
     } else device.state = 'Shutdown';
     fs.writeFileSync(statePath, JSON.stringify(devices));
@@ -356,6 +428,38 @@ if (args[0] === 'simctl') {
 }
 if (args.slice(0, 3).join(' ') !== 'xcresulttool get test-results' || !['summary', 'tests'].includes(args[3])) process.exit(2);
 process.stdout.write(fs.readFileSync(path.join(args[args.indexOf('--path') + 1], args[3] + '.json')));
+`, { mode: 0o755 });
+  await fs.writeFile(simslim, `#!/usr/bin/env node
+const fs = require('node:fs');
+const args = process.argv.slice(2);
+const [command, udid, mode] = args;
+if (command === 'profiles' && udid === '--json') {
+  const categories = [
+    { labels: ['com.apple.searchd', 'com.apple.swcd'], alwaysEnabled: ['com.apple.example'] },
+    { labels: ['com.apple.healthd', 'com.apple.searchd'] },
+  ];
+  console.log(process.env.SIMSLIM_INVALID_PROFILE === 'true' ? 'invalid' : JSON.stringify(categories));
+  process.exit(0);
+}
+const devices = JSON.parse(fs.readFileSync(process.env.SIMULATOR_STATE));
+const device = devices.find(device => device.udid === udid);
+const failed = process.env.SIMSLIM_FAILURE === 'true';
+const valid = command === 'on' && device?.name.startsWith('OpenSwiftUI-') && mode === '--no-boot' && device.state === 'Shutdown'
+  || command === 'disable' && device?.name.startsWith('Clone ') && device.state === 'Booted';
+const log = event => fs.appendFileSync(process.env.SIMULATOR_LOG, JSON.stringify(event) + '\\n');
+const hangs = valid && command === 'disable' && process.env.SIMSLIM_HANGS === 'true';
+if (hangs) {
+  process.on('SIGTERM', () => {
+    log(['simslim-terminated', udid]);
+    process.exit(0);
+  });
+  setTimeout(() => process.exit(1), 7000);
+}
+if (!valid) console.error('Unexpected simulator state: ' + JSON.stringify(device));
+if (failed) console.error('SimSlim fixture failed: ' + command);
+console.log('SimSlim progress');
+log(['simslim', ...args]);
+if (!hangs) process.exit(valid ? (failed ? 1 : 0) : 2);
 `, { mode: 0o755 });
 
   let inputs = {
@@ -377,13 +481,17 @@ process.stdout.write(fs.readFileSync(path.join(args[args.indexOf('--path') + 1],
   let stdout = '';
   let stderr = '';
   let failed = false;
-  const selectedSteps = new Set(['reference', 'paths', 'generate-recording', 'record-baseline', 'generate-verification', 'uitest']);
+  const selectedSteps = new Set(['simslim', 'reference', 'paths', 'generate-recording', 'record-baseline', 'generate-verification', 'uitest']);
   for (const step of action.runs.steps) {
     if (!selectedSteps.has(step.id) && !['Clean up snapshot reference lock', 'Fail if baseline recording failed', 'Clean up test simulators'].includes(step.name) && !(options.collectArtifacts && step.name === 'Collect failure artifacts')) continue;
-    const bindings = { inputs, steps };
+    const bindings = { inputs, steps, env: { OPENSWIFTUI_SIMSLIM: options.simslim ? '1' : '' } };
     // Steps without always() only run while no earlier step has failed.
     if (failed && !/always\(\)/.test(step.if ?? '')) continue;
     if (step.if && !evaluate(step.if, bindings)) continue;
+    if (step.id === 'simslim') {
+      steps.simslim = { outcome: 'success', outputs: { path: simslim } };
+      continue;
+    }
     const output = path.join(directory, 'output');
     await fs.writeFile(output, '');
     const result = spawnSync('bash', ['--noprofile', '--norc', '-e', '-o', 'pipefail', '-c', expand(step.run, bindings)], {
@@ -406,6 +514,9 @@ process.stdout.write(fs.readFileSync(path.join(args[args.indexOf('--path') + 1],
         SIMULATOR_CREATE_FAILURE: String(options.simulatorCreateFailure ?? false),
         SIMULATOR_DELETE_FAILURE: String(options.simulatorDeleteFailure ?? false),
         SIMULATOR_LIST_FAILURE: options.simulatorListFailure ?? '',
+        SIMSLIM_FAILURE: String(options.simslimFailure ?? false),
+        SIMSLIM_HANGS: String(options.simslimHangs ?? false),
+        SIMSLIM_INVALID_PROFILE: String(options.simslimInvalidProfile ?? false),
         INTERACTION_TEST_FIXTURES: JSON.stringify(fixtures),
         INTERACTION_TEST_RECORDING_SUMMARY: JSON.stringify(recordingSummary),
         SNAPSHOT_PLATFORM: snapshotPlatform, SNAPSHOT_VERSION: snapshotVersion, TEST_SUITE: suite,
@@ -417,6 +528,7 @@ process.stdout.write(fs.readFileSync(path.join(args[args.indexOf('--path') + 1],
     stderr += result.stderr;
     if (step.id) {
       steps[step.id] = {
+        exitStatus: result.status,
         outcome: result.status === 0 ? 'success' : 'failure',
         outputs: Object.fromEntries((await fs.readFile(output, 'utf8')).trim().split('\n').filter(Boolean).map(line => {
           const index = line.indexOf('=');
@@ -427,10 +539,12 @@ process.stdout.write(fs.readFileSync(path.join(args[args.indexOf('--path') + 1],
     if (result.status !== 0 && !step['continue-on-error']) failed = true;
   }
   const commands = (await fs.readFile(commandLog, 'utf8')).trim().split('\n').filter(Boolean).map(line => JSON.parse(line));
+  const simulatorEvents = (await fs.readFile(simulatorLog, 'utf8')).trim().split('\n').filter(Boolean).map(line => JSON.parse(line));
   const verified = inputs.mode === 'record' ? steps['record-baseline'].outcome === 'success' : steps.uitest.outcome === 'success';
   return {
     generations: (await fs.readFile(generationLog, 'utf8')).trim().split('\n').filter(Boolean).map(line => JSON.parse(line)),
-    simulatorCommands: (await fs.readFile(simulatorLog, 'utf8')).trim().split('\n').filter(Boolean).map(line => JSON.parse(line)),
+    simulatorCommands: simulatorEvents.filter(args => args[0] === 'simctl'),
+    simulatorEvents,
     remainingSimulators: JSON.parse(await fs.readFile(simulatorState, 'utf8')),
     status: failed || !verified ? 1 : 0,
     stdout, stderr, commands, steps, directory, referenceRoot, referenceDirectory,
@@ -455,6 +569,128 @@ test('interaction action records SwiftUI references before OpenSwiftUI verificat
     const environment = JSON.parse(await fs.readFile(path.join(result.artifacts, `${schemes[index]}-environment.json`), 'utf8'));
     assert.equal(environment.referenceRoot, result.referenceRoot);
   }
+});
+
+for (const suite of ['UITests', 'InteractionTests']) {
+  test(`iOS ${suite} slim the source before Xcode starts and each clone after boot`, async t => {
+    const result = await runTests(t, {}, { suite, update: true, simslim: true });
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.equal(result.steps.simslim.outcome, 'success');
+    assert.doesNotMatch(result.stdout + result.stderr, /Unexpected simulator state|::warning::SimSlim failed/);
+    const starts = result.simulatorEvents.filter(args => args[0] === 'xcodebuild');
+    assert.equal(starts.length, 2);
+    assert.equal(new Set(starts.map(args => args[2])).size, 2);
+    assert.equal(new Set(starts.map(args => args[3])).size, 2);
+    const expectedEvents = [];
+    for (const [index, invocation] of starts.entries()) {
+      const [, scheme, testDestination, booted] = invocation;
+      const source = testDestination.match(/^platform=iOS Simulator,id=([0-9a-f-]{36})$/)?.[1];
+      assert.ok(source);
+      assert.match(booted, /^[0-9a-f-]{36}$/);
+      const command = result.commands[index];
+      const parallel = command.indexOf('-parallel-testing-enabled');
+      expectedEvents.push(['simslim', 'on', source, '--no-boot', '--keep', 'com.apple.swcd'], invocation);
+      if (suite === 'InteractionTests') {
+        assert.equal(booted, source);
+        assert.equal(command[parallel + 1], 'NO');
+      } else {
+        assert.notEqual(booted, source);
+        assert.equal(parallel, -1);
+        assert.ok(!result.simulatorCommands.some(args => args.join(' ') === `simctl shutdown ${source}`));
+        expectedEvents.push(['simslim', 'disable', booted, 'com.apple.searchd,com.apple.healthd']);
+      }
+      if (suite === 'UITests') expectedEvents.push(['xcodebuild-exit', scheme, index === 0 ? 65 : 0]);
+    }
+    assert.deepEqual(result.simulatorEvents.filter(args => args[0] !== 'simctl'), expectedEvents);
+    assert.ok(result.remainingSimulators.every(device => device.name === 'Unrelated iPhone' && device.state === 'Booted'));
+  });
+}
+
+for (const [suite, status] of [['InteractionTests', 0], ['UITests', 65]]) {
+  test(`SimSlim failure leaves ${suite} status ${status} authoritative`, async t => {
+    const result = await runTests(t, { [`OSUI_${suite}`]: { status } }, {
+      suite, simslim: true, simslimFailure: true,
+      simulatorListFailure: suite === 'InteractionTests' ? 'missing-testing' : '',
+    });
+    assert.equal(result.status, status === 0 ? 0 : 1, result.stdout + result.stderr);
+    const failures = (result.stdout + result.stderr).match(/::warning::SimSlim failed for [0-9a-f-]{36}/g);
+    assert.equal(failures?.length, suite === 'UITests' ? 2 : 1);
+    assert.equal(result.steps.uitest.exitStatus, status);
+    assert.equal(result.steps.uitest.outcome, status === 0 ? 'success' : 'failure');
+    assert.equal(result.steps['simulator-cleanup'].outcome, 'success');
+    assert.ok(result.remainingSimulators.every(device => device.name === 'Unrelated iPhone' && device.state === 'Booted'));
+  });
+}
+
+test('an invalid SimSlim profile leaves the Xcode status and cleanup intact', async t => {
+  const result = await runTests(t, { OSUI_UITests: { status: 65 } }, {
+    suite: 'UITests', simslim: true, simslimInvalidProfile: true,
+  });
+  assert.equal(result.steps.uitest.exitStatus, 65, result.stdout + result.stderr);
+  assert.match(result.stdout + result.stderr, /::warning::Could not read the SimSlim profile/);
+  assert.equal(result.steps['simulator-cleanup'].outcome, 'success');
+  assert.ok(!result.simulatorEvents.some(args => args[0] === 'simslim' && args[1] === 'disable'));
+  assert.ok(result.remainingSimulators.every(device => device.name === 'Unrelated iPhone' && device.state === 'Booted'));
+});
+
+test('SimSlim setup rejects an invalid archive without blocking tests', async t => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'openswiftui-simslim-'));
+  t.after(() => fs.rm(directory, { recursive: true, force: true }));
+  const install = loadAction('setup-simslim').runs.steps.find(step => step.id === 'install');
+  const output = path.join(directory, 'output');
+  await fs.writeFile(output, '');
+  await fs.writeFile(path.join(directory, 'uname'), '#!/bin/sh\nif [ "$1" = -m ]; then echo arm64; else echo Darwin; fi\n', { mode: 0o755 });
+  await fs.writeFile(path.join(directory, 'curl'), `#!/bin/sh
+while [ "$#" -gt 0 ] && [ "$1" != "--output" ]; do shift; done
+echo invalid > "$2"
+`, { mode: 0o755 });
+  const result = spawnSync('bash', ['-e', '-c', install.run], {
+    cwd: root,
+    encoding: 'utf8',
+    env: { ...process.env, HOME: directory, PATH: `${directory}${path.delimiter}${process.env.PATH}`,
+      SIMSLIM_DIRECTORY: directory, GITHUB_OUTPUT: output },
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout + result.stderr, /FAILED/);
+  assert.match(result.stdout, /::warning::/);
+  assert.equal(await fs.readFile(output, 'utf8'), '');
+  await assert.rejects(fs.access(path.join(directory, 'simslim')), { code: 'ENOENT' });
+});
+
+test('SimSlim stops when Xcode removes a clone before the test command exits', async t => {
+  const result = await runTests(t, { OSUI_UITests: { removeClone: true } }, {
+    suite: 'UITests', simslim: true, simslimHangs: true,
+  });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  const events = result.simulatorEvents.filter(args => args[0] !== 'simctl');
+  const udid = events[1][3];
+  assert.match(result.stdout + result.stderr, /SimSlim stopped before completion/);
+  assert.deepEqual(events.slice(3), [
+    ['clone-removed', udid],
+    ['simslim-terminated', udid],
+    ['xcodebuild-exit', 'OSUI_UITests', 0],
+  ]);
+});
+
+test('a stalled worker lookup stops when the test command exits', async t => {
+  const result = await runTests(t, { OSUI_UITests: { status: 65 } }, {
+    suite: 'UITests', simslim: true, simulatorListFailure: 'stalled-poll',
+  });
+  assert.equal(result.steps.uitest.exitStatus, 65, result.stdout + result.stderr);
+  const events = result.simulatorEvents.map(args => args[0]).filter(name => name !== 'simctl');
+  assert.deepEqual(events.slice(-3), ['poll-started', 'xcodebuild-exit', 'poll-stopped']);
+  assert.equal(result.steps['simulator-cleanup'].outcome, 'success');
+});
+
+test('a running SimSlim process stops before simulator cleanup', async t => {
+  const result = await runTests(t, {}, { suite: 'UITests', simslim: true, simslimHangs: true });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  const udid = result.simulatorEvents.find(args => args[0] === 'simslim' && args[1] === 'disable')?.[2];
+  assert.ok(udid);
+  const testExit = result.simulatorEvents.findIndex(args => args[0] === 'xcodebuild-exit');
+  const terminated = result.simulatorEvents.findIndex(args => args[0] === 'simslim-terminated' && args[1] === udid);
+  const removed = result.simulatorEvents.findIndex(args => args[0] === 'simctl' && args.includes('delete') && args.at(-1) === udid);
+  assert.ok(testExit >= 0 && testExit < terminated && terminated < removed);
 });
 
 for (const scheme of schemes) {
@@ -585,6 +821,8 @@ for (const mode of ['record', 'test']) {
   test(`iOS UI ${mode} uses fresh destinations and cleans up only its devices`, async t => {
     const result = await runTests(t, {}, { suite: 'UITests', update: true, mode });
     assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.equal(result.steps.simslim.outcome, 'skipped');
+    assert.ok(!result.simulatorEvents.some(args => args[0] === 'simslim'));
     const destinations = result.commands.map(args => args[args.indexOf('-destination') + 1]);
     assert.equal(new Set(destinations).size, mode === 'record' ? 1 : 2);
     for (const args of result.commands) {
@@ -607,6 +845,24 @@ test('simulator cleanup runs after test failure and partial creation failure', a
   }
 });
 
+test('simulator cleanup accepts a missing clone only after confirming its removal', async t => {
+  for (const removed of [true, false]) {
+    const result = await runTests(t, {}, {
+      suite: 'UITests', simulatorDeleteFailure: removed ? 'removed-clone' : 'invalid-clone',
+    });
+    assert.equal(result.steps.uitest.outcome, 'success');
+    assert.equal(result.steps['simulator-cleanup'].outcome, removed ? 'success' : 'failure', result.stderr);
+    const state = path.join(result.steps.paths.outputs.root, 'verify-simulator.json');
+    if (removed) {
+      await assert.rejects(fs.access(state), { code: 'ENOENT' });
+      assert.ok(result.remainingSimulators.every(device => device.name === 'Unrelated iPhone'));
+    } else {
+      await fs.access(state);
+      assert.match(result.stderr, /Invalid device:/);
+    }
+  }
+});
+
 test('simulator cleanup reports deletion failure and retains ownership state', async t => {
   const result = await runTests(t, {}, { simulatorDeleteFailure: true });
   assert.equal(result.status, 1);
@@ -617,10 +873,12 @@ test('simulator cleanup reports deletion failure and retains ownership state', a
 });
 
 test('macOS keeps its destination and does not manage simulators', async t => {
-  const result = await runTests(t, {}, { platform: 'macos' });
+  const result = await runTests(t, {}, { platform: 'macos', simslim: true });
   assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.equal(result.steps.simslim.outcome, 'skipped');
   assert.equal(result.commands[0][result.commands[0].indexOf('-destination') + 1], 'platform=macOS');
   assert.deepEqual(result.simulatorCommands, []);
+  assert.ok(!result.simulatorEvents.some(args => args[0] === 'simslim'));
 });
 
 test('simulator selection rejects a missing runtime or device type before running tests', async t => {

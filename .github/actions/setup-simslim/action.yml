@@ -1,0 +1,28 @@
+name: Set up SimSlim
+description: Install the pinned SimSlim release in the runner temporary directory
+
+inputs:
+  directory:
+    description: Temporary directory owned by this job
+    required: true
+
+outputs:
+  path:
+    description: Absolute path to the SimSlim executable
+    value: ${{ steps.install.outputs.path }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install pinned release
+      id: install
+      shell: bash
+      env:
+        SIMSLIM_DIRECTORY: ${{ inputs.directory }}
+      run: |
+        executable="${SIMSLIM_DIRECTORY:?}/simslim"
+        if bash Scripts/CI/install_simslim.sh "$executable"; then
+          echo "path=$executable" >> "$GITHUB_OUTPUT"
+        else
+          echo "::warning::Could not install SimSlim. Running tests without it."
+        fi

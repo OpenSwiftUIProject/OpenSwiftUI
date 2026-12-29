@@ -69,8 +69,12 @@ tuist_xcodebuild() (
     fi
 
     rm -rf "$result_bundle_path"
+    local -a tool=(tuist)
+    if [[ "$action" == test && -n "${OPENSWIFTUI_SIMSLIM_BIN:-}" && -n "${OPENSWIFTUI_TEST_SIMULATOR_STATE:-}" ]]; then
+        tool=(ruby "$TUIST_REPOSITORY_ROOT/Scripts/CI/test_simulator.rb" run "$OPENSWIFTUI_TEST_SIMULATOR_STATE" -- tuist)
+    fi
     # Keep local compilation artifacts outside temporary CI build directories.
-    tuist_mise exec -- tuist xcodebuild "$action" \
+    tuist_mise exec -- "${tool[@]}" xcodebuild "$action" \
         -resultBundlePath "$result_bundle_path" \
         "$@" \
         COMPILATION_CACHE_ENABLE_CACHING=YES \
