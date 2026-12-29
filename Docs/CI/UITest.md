@@ -43,9 +43,11 @@ the profile keeps one service. Run `simslim off "$UDID"` to restore the
 simulator and reboot it.
 
 The test helper configures a fresh source device before Xcode boots it.
-Parallel workers have their own launchd settings. The helper applies the profile
-to each booted clone of that source in Xcode's testing device set, without a
-reboot. Short tests can finish before this step completes. The log reports
+Parallel workers have their own launchd settings. When Xcode reports a clone
+of that source as booted in the testing device set, the helper uses
+`simslim disable` to stop the same services. It does not wait for all boot
+tasks to finish or restart the clone. Short tests can finish before the
+helper applies the full profile. The log reports
 incomplete runs. The helper preserves the test command's parallel settings
 and exit status. After `simctl delete`, macOS can retain launchd logs and
 overrides for the deleted UDID in its temporary directory. New devices have

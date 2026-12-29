@@ -69,6 +69,18 @@ rescue Errno::ESRCH
   child.join
 end
 
+def worker_services(simslim, keep)
+  output, status = Open3.capture2(simslim, 'profiles', '--json')
+  return [] unless status.success?
+
+  categories = JSON.parse(output)
+  return [] unless categories.is_a?(Array) && categories.all? { |item| item.is_a?(Hash) && item['labels'].is_a?(Array) }
+
+  categories.flat_map { |item| item.fetch('labels') }.uniq - keep
+rescue SystemCallError, JSON::ParserError
+  []
+end
+
 def finish_simslim(udid, child)
   if child.join(0)
     if child.value.success?
@@ -85,7 +97,7 @@ end
 command, state_path, destination = ARGV
 simslim = ENV['OPENSWIFTUI_SIMSLIM_BIN']
 # Xcode uses swcutil to collect Shared Web Credentials diagnostics on failure.
-profile = %w[--keep com.apple.swcd]
+keep = %w[com.apple.swcd]
 case command
 when 'create'
   abort('::error::Simulator state already exists.') if File.exist?(state_path)
@@ -110,7 +122,7 @@ when 'create'
   warn "Created test simulator #{state.fetch('name')} (#{udid})."
   # Leave the source shut down so Spotlight cannot create protected data before cloning.
   unless simslim.to_s.empty?
-    unless system(simslim, 'on', udid, '--no-boot', *profile, out: $stderr)
+    unless system(simslim, 'on', udid, '--no-boot', '--keep', keep.join(','), out: $stderr)
       warn "::warning::SimSlim failed for #{udid}. Continuing without the source profile."
     end
   end
@@ -120,6 +132,14 @@ when 'run'
   abort('Usage: test_simulator.rb run STATE_PATH -- COMMAND [ARGUMENTS]') unless destination == '--' && !arguments.empty?
   # A clone has its own launchd overrides. Only parallel workers need a live pass.
   exec(*arguments) if simslim.to_s.empty? || arguments.each_cons(2).include?(%w[-parallel-testing-enabled NO])
+
+  # 'on --no-reboot' waits for bootstatus, which can time out on a cold worker.
+  # 'disable' only acts on a running device and never boots a discarded clone.
+  services = worker_services(simslim, keep)
+  if services.empty?
+    warn '::warning::Could not read the SimSlim profile. Continuing without worker overrides.'
+    exec(*arguments)
+  end
 
   attempted = {}
   operations = {}
@@ -148,7 +168,7 @@ when 'run'
         next if attempted[udid]
 
         attempted[udid] = true
-        pid = Process.spawn(simslim, 'on', udid, '--no-reboot', *profile, pgroup: true, out: $stderr)
+        pid = Process.spawn(simslim, 'disable', udid, services.join(','), pgroup: true, out: $stderr)
         operations[udid] = Process.detach(pid)
       rescue SystemCallError => error
         warn "::warning::SimSlim failed for #{udid}: #{error.message}"

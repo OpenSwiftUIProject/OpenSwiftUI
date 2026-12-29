@@ -340,10 +340,10 @@ if (recording && referenceRoot && !fixture.missingReferences) {
 }
 if (fixture.replaceLock) fs.writeFileSync(path.join(referenceRoot, process.env.SNAPSHOT_PLATFORM, '.lock'), 'another recorder');
 const status = fixture.status ?? (recording ? 65 : 0);
-if (!target || !target.testing) process.exit(status);
+if (!target || !target.testing || process.env.SIMSLIM_INVALID_PROFILE === 'true') process.exit(status);
 // Keep the fake test child alive until the actual wrapper dispatches SimSlim.
 const deadline = Date.now() + 5000;
-const invocationLine = JSON.stringify(['simslim', 'on', target.udid, '--no-reboot', '--keep', 'com.apple.swcd']);
+const invocationLine = JSON.stringify(['simslim', 'disable', target.udid, 'com.apple.searchd,com.apple.healthd']);
 let cloneRemoved = false;
 setInterval(() => {
   const events = fs.readFileSync(process.env.SIMULATOR_LOG, 'utf8').split('\\n');
@@ -427,13 +427,21 @@ process.stdout.write(fs.readFileSync(path.join(args[args.indexOf('--path') + 1],
 const fs = require('node:fs');
 const args = process.argv.slice(2);
 const [command, udid, mode] = args;
+if (command === 'profiles' && udid === '--json') {
+  const categories = [
+    { labels: ['com.apple.searchd', 'com.apple.swcd'], alwaysEnabled: ['com.apple.example'] },
+    { labels: ['com.apple.healthd', 'com.apple.searchd'] },
+  ];
+  console.log(process.env.SIMSLIM_INVALID_PROFILE === 'true' ? 'invalid' : JSON.stringify(categories));
+  process.exit(0);
+}
 const devices = JSON.parse(fs.readFileSync(process.env.SIMULATOR_STATE));
 const device = devices.find(device => device.udid === udid);
 const failed = process.env.SIMSLIM_FAILURE === 'true';
 const valid = command === 'on' && device?.name.startsWith('OpenSwiftUI-') && mode === '--no-boot' && device.state === 'Shutdown'
-  || command === 'on' && device?.name.startsWith('Clone ') && mode === '--no-reboot' && device.state === 'Booted';
+  || command === 'disable' && device?.name.startsWith('Clone ') && device.state === 'Booted';
 const log = event => fs.appendFileSync(process.env.SIMULATOR_LOG, JSON.stringify(event) + '\\n');
-const hangs = valid && mode === '--no-reboot' && process.env.SIMSLIM_HANGS === 'true';
+const hangs = valid && command === 'disable' && process.env.SIMSLIM_HANGS === 'true';
 if (hangs) {
   process.on('SIGTERM', () => {
     log(['simslim-terminated', udid]);
@@ -502,6 +510,7 @@ if (!hangs) process.exit(valid ? (failed ? 1 : 0) : 2);
         SIMULATOR_LIST_FAILURE: options.simulatorListFailure ?? '',
         SIMSLIM_FAILURE: String(options.simslimFailure ?? false),
         SIMSLIM_HANGS: String(options.simslimHangs ?? false),
+        SIMSLIM_INVALID_PROFILE: String(options.simslimInvalidProfile ?? false),
         INTERACTION_TEST_FIXTURES: JSON.stringify(fixtures),
         INTERACTION_TEST_RECORDING_SUMMARY: JSON.stringify(recordingSummary),
         SNAPSHOT_PLATFORM: snapshotPlatform, SNAPSHOT_VERSION: snapshotVersion, TEST_SUITE: suite,
@@ -582,7 +591,7 @@ for (const suite of ['UITests', 'InteractionTests']) {
         assert.notEqual(booted, source);
         assert.equal(parallel, -1);
         assert.ok(!result.simulatorCommands.some(args => args.join(' ') === `simctl shutdown ${source}`));
-        expectedEvents.push(['simslim', 'on', booted, '--no-reboot', '--keep', 'com.apple.swcd']);
+        expectedEvents.push(['simslim', 'disable', booted, 'com.apple.searchd,com.apple.healthd']);
       }
       if (suite === 'UITests') expectedEvents.push(['xcodebuild-exit', scheme, index === 0 ? 65 : 0]);
     }
@@ -606,6 +615,17 @@ for (const [suite, status] of [['InteractionTests', 0], ['UITests', 65]]) {
     assert.ok(result.remainingSimulators.every(device => device.name === 'Unrelated iPhone' && device.state === 'Booted'));
   });
 }
+
+test('an invalid SimSlim profile leaves the Xcode status and cleanup intact', async t => {
+  const result = await runTests(t, { OSUI_UITests: { status: 65 } }, {
+    suite: 'UITests', simslim: true, simslimInvalidProfile: true,
+  });
+  assert.equal(result.steps.uitest.exitStatus, 65, result.stdout + result.stderr);
+  assert.match(result.stdout + result.stderr, /::warning::Could not read the SimSlim profile/);
+  assert.equal(result.steps['simulator-cleanup'].outcome, 'success');
+  assert.ok(!result.simulatorEvents.some(args => args[0] === 'simslim' && args[1] === 'disable'));
+  assert.ok(result.remainingSimulators.every(device => device.name === 'Unrelated iPhone' && device.state === 'Booted'));
+});
 
 test('SimSlim setup rejects an invalid archive without blocking tests', async t => {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'openswiftui-simslim-'));
@@ -659,7 +679,7 @@ test('a stalled worker lookup stops when the test command exits', async t => {
 test('a running SimSlim process stops before simulator cleanup', async t => {
   const result = await runTests(t, {}, { suite: 'UITests', simslim: true, simslimHangs: true });
   assert.equal(result.status, 0, result.stdout + result.stderr);
-  const udid = result.simulatorEvents.find(args => args[0] === 'simslim' && args[3] === '--no-reboot')?.[2];
+  const udid = result.simulatorEvents.find(args => args[0] === 'simslim' && args[1] === 'disable')?.[2];
   assert.ok(udid);
   const testExit = result.simulatorEvents.findIndex(args => args[0] === 'xcodebuild-exit');
   const terminated = result.simulatorEvents.findIndex(args => args[0] === 'simslim-terminated' && args[1] === udid);
