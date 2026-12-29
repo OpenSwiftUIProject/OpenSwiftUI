@@ -137,7 +137,7 @@ struct DisplayListEncodingTests {
         (.platformView(EmptyViewFactory()), Data([0x4a, 0x00])),
         (.platformLayer(EmptyViewFactory()), Data([0x52, 0x00])),
         (.view(EmptyViewFactory()), Data([0x3a, 0x00])),
-    ])
+    ] as [(DisplayList.Content.Value, Data)])
     func contentWireRepresentations(value: DisplayList.Content.Value, expected: Data) throws {
         let data = try ProtobufEncoder.encoding(value)
         #expect(data == expected)

@@ -969,6 +969,43 @@ extension LinearGradient._Paint: ProtobufMessage {
     }
 }
 
+// MARK: - AxialGradientPaint
+
+// Widget archives can store endpoints in drawing coordinates. Applying the
+// path bounds as for LinearGradient._Paint would scale them a second time.
+struct AxialGradientPaint: ResolvedPaint, ProtobufMessage {
+    var gradient = ResolvedGradient()
+    var startPoint = CGPoint.zero
+    var endPoint = CGPoint.zero
+
+    static var leafProtobufTag: CodableResolvedPaint.Tag? { .axialGradient }
+    var isClear: Bool { gradient.isClear }
+    var isOpaque: Bool { gradient.isOpaque }
+    var resolvedGradient: ResolvedGradient? { gradient }
+    var isCALayerCompatible: Bool { false }
+
+    func draw(path: Path, style: PathDrawingStyle, in context: GraphicsContext, bounds: CGRect?) {
+        context.draw(path, with: .gradient(gradient, .axial(startPoint, endPoint)), style: style)
+    }
+
+    init(from decoder: inout ProtobufDecoder) throws {
+        while let field = try decoder.nextField() {
+            switch field.tag {
+            case 1: gradient = try decoder.messageField(field)
+            case 2: startPoint = try decoder.messageField(field)
+            case 3: endPoint = try decoder.messageField(field)
+            default: try decoder.skipField(field)
+            }
+        }
+    }
+
+    func encode(to encoder: inout ProtobufEncoder) throws {
+        try encoder.messageField(1, gradient)
+        try encoder.messageField(2, startPoint)
+        try encoder.messageField(3, endPoint)
+    }
+}
+
 // MARK: - RadialGradient._Paint
 
 @available(OpenSwiftUI_v1_0, *)

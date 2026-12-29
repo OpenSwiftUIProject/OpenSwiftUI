@@ -116,6 +116,22 @@ struct PaintTests {
     }
 
     @Test
+    func archivedAxialGradientPreservesDrawingCoordinates() throws {
+        let data = try #require(Data(hexString:
+            "522e0a190a070a05259a99193e0a0c0a05259a99193e150000803f1002" +
+            "12050d00002c431a0a0d00002c431500002443"
+        ))
+        var decoder = ProtobufDecoder(data)
+        let decoded = try CodableResolvedPaint(from: &decoder)
+        let paint = try #require(decoded.base.as(type: AxialGradientPaint.self))
+        #expect(paint.startPoint == CGPoint(x: 172, y: 0))
+        #expect(paint.endPoint == CGPoint(x: 172, y: 164))
+        #expect(paint.gradient.stops.map(\.location) == [0, 1])
+        let encoded = try ProtobufEncoder.encoding { try decoded.encode(to: &$0) }
+        #expect(encoded == data)
+    }
+
+    @Test
     func anchorFieldsWrapTheCurrentPaintInOrder() throws {
         let color = Color.Resolved(red: 1, green: 0, blue: 0, opacity: 1)
         let data = try ProtobufEncoder.encoding { encoder in

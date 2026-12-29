@@ -318,7 +318,7 @@ extension TextDrawingContext {
 extension NSAttributedString.Metrics: Sendable {}
 
 extension ResolvedStyledText {
-    final package class StringDrawing: ResolvedStyledText {
+    package class StringDrawing: ResolvedStyledText {
         var cache: NSAttributedString.MetricsCache
 
         override package var drawingMargins: EdgeInsets {
@@ -585,8 +585,10 @@ extension ResolvedStyledText {
         }
     }
 
-    // FIXME
-    package class TextLayoutManager: ResolvedStyledText {
+    // Archived text can request the layout manager even for a single glyph.
+    // Use string drawing for measurement and playback until the dedicated
+    // layout implementation is available, retaining the requested axis.
+    final package class TextLayoutManager: StringDrawing {
         override package var majorAxis: Axis {
             layoutProperties.writingMode == .horizontalTopToBottom ? .vertical : .horizontal
         }

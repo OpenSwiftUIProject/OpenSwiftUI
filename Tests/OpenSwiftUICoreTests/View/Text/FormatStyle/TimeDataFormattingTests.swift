@@ -191,6 +191,33 @@ struct TimeDataFormattingTests {
         #expect(representation == resolvable)
     }
 
+    #if canImport(Darwin)
+    @Test
+    func systemWidgetDateFormatsDecodeAsLocalTypes() throws {
+        let anchor = Date(timeIntervalSinceReferenceDate: 3600)
+        let prefix = "7SwiftUI18TimeDataFormattingO10ResolvableVy_AA0cD6SourceVAAE11DateStorageOy10Foundation0H0V_GAA17SystemFormatStyleO0H"
+        func decode<F: Encodable>(_ format: F, suffix: String) throws -> TimeDataFormattingContainer {
+            let body: [String: Any] = [
+                "source": ["identity": [String: String]()],
+                "format": try JSONSerialization.jsonObject(with: JSONEncoder().encode(format)),
+                "secondsUpdateFrequencyBudget": 60,
+            ]
+            let payload = try JSONSerialization.data(withJSONObject: ["type": prefix + suffix, "value": body])
+            return try JSONDecoder().decode(TimeDataFormattingContainer.self, from: payload)
+        }
+
+        typealias Offset = TimeDataFormatting.Resolvable<TimeDataSource<Date>.DateStorage, SystemFormatStyle.DateOffset>
+        typealias Reference = TimeDataFormatting.Resolvable<TimeDataSource<Date>.DateStorage, SystemFormatStyle.DateReference>
+        let offset = try decode(SystemFormatStyle.DateOffset(to: anchor), suffix: "6OffsetVG")
+        let reference = try decode(SystemFormatStyle.DateReference(to: anchor), suffix: "9ReferenceVG")
+        #expect((offset.representation(for: .v6) as? Offset)?.format.anchor == anchor)
+        #expect((reference.representation(for: .v6) as? Reference)?.format.date == anchor)
+        #expect(throws: (any Error).self) {
+            try decode(SystemFormatStyle.DateOffset(to: anchor), suffix: "7UnknownVG")
+        }
+    }
+    #endif
+
     @Test
     func dateFormatStyleUsesCurrentDateForLegacyArchives() throws {
         let locale = Locale(identifier: "en_US_POSIX")
