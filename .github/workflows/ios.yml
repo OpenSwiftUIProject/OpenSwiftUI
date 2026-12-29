@@ -18,6 +18,7 @@ on:
       - 'Scripts/CI/**'
       - 'Scripts/Tuist/**'
       - 'mise*.toml'
+      - '.github/actions/setup-simslim/**'
       - '.github/workflows/ios.yml'
   pull_request:
     paths:
@@ -27,6 +28,7 @@ on:
       - 'Scripts/CI/**'
       - 'Scripts/Tuist/**'
       - 'mise*.toml'
+      - '.github/actions/setup-simslim/**'
       - '.github/workflows/ios.yml'
 
 jobs:
@@ -113,19 +115,41 @@ jobs:
             -skipMacroValidation \
             -skipPackagePluginValidation \
             2>&1 | xcbeautify --renderer github-actions --preserve-unbeautified
+      - name: Set up SimSlim
+        id: simslim
+        if: vars.OPENSWIFTUI_SIMSLIM == '1'
+        uses: ./.github/actions/setup-simslim
+        with:
+          directory: ${{ env.DERIVED_DATA_PATH }}/simslim
       - name: Run test target in debug mode
+        env:
+          OPENSWIFTUI_SIMSLIM_BIN: ${{ steps.simslim.outputs.path }}
         run: |
           set -o pipefail
           source Scripts/Tuist/common.sh
+          test_destination="platform=iOS Simulator,OS=${{ matrix.ios-version }},name=${{ matrix.ios-simulator-name }}"
+          if [[ -n "$OPENSWIFTUI_SIMSLIM_BIN" ]]; then
+            export OPENSWIFTUI_TEST_SIMULATOR_STATE="${TEST_RESULT_BUNDLE_PATH%.xcresult}.simulator.json"
+            test_destination="$(ruby Scripts/CI/test_simulator.rb create "$OPENSWIFTUI_TEST_SIMULATOR_STATE" "$test_destination")"
+          fi
           # Match the package prebuilt setting used by the build step.
           NSUnbufferedIO=YES tuist_xcodebuild "$TEST_RESULT_BUNDLE_PATH" test -IDEPackageEnablePrebuilts=NO \
             -scheme OpenSwiftUI \
             -configuration Debug \
-            -destination "platform=iOS Simulator,OS=${{ matrix.ios-version }},name=${{ matrix.ios-simulator-name }}" \
+            -destination "$test_destination" \
             -derivedDataPath "$DERIVED_DATA_PATH" \
             -skipMacroValidation \
             -skipPackagePluginValidation \
             2>&1 | xcbeautify --renderer github-actions --preserve-unbeautified
+      - name: Clean up test simulator
+        if: always() && steps.simslim.outputs.path != ''
+        shell: bash
+        run: |
+          state_path="${TEST_RESULT_BUNDLE_PATH%.xcresult}.simulator.json"
+          if ! ruby Scripts/CI/test_simulator.rb cleanup "$state_path"; then
+            echo "::error::Simulator ownership file kept at $state_path"
+            exit 1
+          fi
       - name: Clean up isolated DerivedData
         if: always()
         shell: bash

@@ -166,6 +166,13 @@ runs:
           echo "derived-data-path=$test_root/DerivedData"
         } >> "$GITHUB_OUTPUT"
 
+    - name: Install SimSlim for iOS tests
+      id: simslim
+      if: inputs.platform == 'ios' && env.OPENSWIFTUI_SIMSLIM == '1'
+      uses: ./.github/actions/setup-simslim
+      with:
+        directory: ${{ steps.paths.outputs.root }}/simslim-bin
+
     - name: Generate Example project for SwiftUI recording
       id: generate-recording
       if: steps.reference.outputs.needs-record == 'true'
@@ -186,6 +193,7 @@ runs:
       env:
         # SUI baselines must not load OpenSwiftUI's renderer interposers.
         OPENSWIFTUI_SWIFTUI_RENDERER: '0'
+        OPENSWIFTUI_SIMSLIM_BIN: ${{ steps.simslim.outputs.path }}
         TEST_DESTINATION: ${{ inputs.destination }}
         UITEST_ONLY_TESTING: ${{ inputs.only-testing }}
         TEST_RUNNER_SNAPSHOT_REFERENCE_DIR: ${{ steps.reference.outputs.root }}
@@ -287,13 +295,15 @@ runs:
         trap remove_current_lock EXIT INT TERM
 
         test_destination="$TEST_DESTINATION"
+        simulator_state=""
         if [[ "${{ inputs.platform }}" == "ios" ]]; then
-          test_destination="$(ruby ../Scripts/CI/test_simulator.rb create "${{ steps.paths.outputs.root }}/record-simulator.json" "$TEST_DESTINATION")"
+          simulator_state="${{ steps.paths.outputs.root }}/record-simulator.json"
+          test_destination="$(ruby ../Scripts/CI/test_simulator.rb create "$simulator_state" "$TEST_DESTINATION")"
         fi
         result_bundle="${{ steps.paths.outputs.artifacts }}/SUI_${{ inputs.test-suite }}.xcresult"
         test_log="${{ steps.paths.outputs.artifacts }}/SUI_${{ inputs.test-suite }}.log"
         record_status=0
-        NSUnbufferedIO=YES tuist_xcodebuild "$result_bundle" test \
+        NSUnbufferedIO=YES OPENSWIFTUI_TEST_SIMULATOR_STATE="$simulator_state" tuist_xcodebuild "$result_bundle" test \
           -scheme "SUI_${{ inputs.test-suite }}" \
           -destination "$test_destination" \
           -skipMacroValidation \
@@ -364,6 +374,7 @@ runs:
       continue-on-error: true
       shell: bash
       env:
+        OPENSWIFTUI_SIMSLIM_BIN: ${{ steps.simslim.outputs.path }}
         TEST_DESTINATION: ${{ inputs.destination }}
         UITEST_ONLY_TESTING: ${{ inputs.only-testing }}
         TEST_RUNNER_SNAPSHOT_REFERENCE_DIR: ${{ steps.reference.outputs.root }}
@@ -379,13 +390,15 @@ runs:
           test_arguments+=("-only-testing:$UITEST_ONLY_TESTING")
         fi
         test_destination="$TEST_DESTINATION"
+        simulator_state=""
         if [[ "${{ inputs.platform }}" == "ios" ]]; then
-          test_destination="$(ruby ../Scripts/CI/test_simulator.rb create "${{ steps.paths.outputs.root }}/verify-simulator.json" "$TEST_DESTINATION")"
+          simulator_state="${{ steps.paths.outputs.root }}/verify-simulator.json"
+          test_destination="$(ruby ../Scripts/CI/test_simulator.rb create "$simulator_state" "$TEST_DESTINATION")"
         fi
         result_bundle="${{ steps.paths.outputs.artifacts }}/OSUI_${{ inputs.test-suite }}.xcresult"
         test_log="${{ steps.paths.outputs.artifacts }}/OSUI_${{ inputs.test-suite }}.log"
         test_status=0
-        NSUnbufferedIO=YES tuist_xcodebuild "$result_bundle" test \
+        NSUnbufferedIO=YES OPENSWIFTUI_TEST_SIMULATOR_STATE="$simulator_state" tuist_xcodebuild "$result_bundle" test \
           -scheme "OSUI_${{ inputs.test-suite }}" \
           -destination "$test_destination" \
           -skipMacroValidation \

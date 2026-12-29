@@ -229,15 +229,26 @@ jobs:
             echo "OPENSWIFTUI_RESULT_BUNDLE_PATH=$openswiftui_result_bundle_path"
             echo "SWIFTUI_RESULT_BUNDLE_PATH=$swiftui_result_bundle_path"
           } >> "$GITHUB_ENV"
+      - name: Set up SimSlim
+        id: simslim
+        if: vars.OPENSWIFTUI_SIMSLIM == '1'
+        uses: ./.github/actions/setup-simslim
+        with:
+          directory: ${{ env.OPENSWIFTUI_DERIVED_DATA_PATH }}/simslim
       - name: Run compatibility tests on OpenSwiftUI + iOS
         run: |
           set -o pipefail
           source Scripts/Tuist/common.sh
+          test_destination="platform=iOS Simulator,OS=${{ matrix.ios-version }},name=${{ matrix.ios-simulator-name }}"
+          if [[ -n "$OPENSWIFTUI_SIMSLIM_BIN" ]]; then
+            export OPENSWIFTUI_TEST_SIMULATOR_STATE="${OPENSWIFTUI_RESULT_BUNDLE_PATH%.xcresult}.simulator.json"
+            test_destination="$(ruby Scripts/CI/test_simulator.rb create "$OPENSWIFTUI_TEST_SIMULATOR_STATE" "$test_destination")"
+          fi
           # Xcode 26.6 can otherwise link the host macro object into the iOS Simulator test bundle.
           NSUnbufferedIO=YES tuist_xcodebuild "$OPENSWIFTUI_RESULT_BUNDLE_PATH" test -IDEPackageEnablePrebuilts=NO \
             -scheme OpenSwiftUI \
             -configuration Debug \
-            -destination "platform=iOS Simulator,OS=${{ matrix.ios-version }},name=${{ matrix.ios-simulator-name }}" \
+            -destination "$test_destination" \
             -only-testing:OpenSwiftUICompatibilityTests \
             -derivedDataPath "$OPENSWIFTUI_DERIVED_DATA_PATH" \
             -skipMacroValidation \
@@ -245,15 +256,21 @@ jobs:
             2>&1 | xcbeautify --renderer github-actions --preserve-unbeautified
         env:
           OPENSWIFTUI_COMPATIBILITY_TEST: 0
+          OPENSWIFTUI_SIMSLIM_BIN: ${{ steps.simslim.outputs.path }}
       - name: Run compatibility tests on SwiftUI + iOS
         run: |
           set -o pipefail
           source Scripts/Tuist/common.sh
+          test_destination="platform=iOS Simulator,OS=${{ matrix.ios-version }},name=${{ matrix.ios-simulator-name }}"
+          if [[ -n "$OPENSWIFTUI_SIMSLIM_BIN" ]]; then
+            export OPENSWIFTUI_TEST_SIMULATOR_STATE="${SWIFTUI_RESULT_BUNDLE_PATH%.xcresult}.simulator.json"
+            test_destination="$(ruby Scripts/CI/test_simulator.rb create "$OPENSWIFTUI_TEST_SIMULATOR_STATE" "$test_destination")"
+          fi
           # Match the package prebuilt setting used by the OpenSwiftUI compatibility test.
           NSUnbufferedIO=YES tuist_xcodebuild "$SWIFTUI_RESULT_BUNDLE_PATH" test -IDEPackageEnablePrebuilts=NO \
             -scheme OpenSwiftUI \
             -configuration Debug \
-            -destination "platform=iOS Simulator,OS=${{ matrix.ios-version }},name=${{ matrix.ios-simulator-name }}" \
+            -destination "$test_destination" \
             -only-testing:OpenSwiftUICompatibilityTests \
             -derivedDataPath "$SWIFTUI_DERIVED_DATA_PATH" \
             -skipMacroValidation \
@@ -261,6 +278,20 @@ jobs:
             2>&1 | xcbeautify --renderer github-actions --preserve-unbeautified
         env:
           OPENSWIFTUI_COMPATIBILITY_TEST: 1
+          OPENSWIFTUI_SIMSLIM_BIN: ${{ steps.simslim.outputs.path }}
+      - name: Clean up test simulators
+        if: always() && steps.simslim.outputs.path != ''
+        shell: bash
+        run: |
+          cleanup_status=0
+          for result_bundle_path in "$OPENSWIFTUI_RESULT_BUNDLE_PATH" "$SWIFTUI_RESULT_BUNDLE_PATH"; do
+            state_path="${result_bundle_path%.xcresult}.simulator.json"
+            if ! ruby Scripts/CI/test_simulator.rb cleanup "$state_path"; then
+              echo "::error::Simulator ownership file kept at $state_path"
+              cleanup_status=1
+            fi
+          done
+          exit "$cleanup_status"
       - name: Clean up isolated DerivedData
         if: always()
         shell: bash
