@@ -190,8 +190,16 @@ when 'cleanup'
     udid = device.fetch('udid')
     Open3.capture3('xcrun', 'simctl', *device_set, 'shutdown', udid) unless device['state'] == 'Shutdown'
     _, error, status = Open3.capture3('xcrun', 'simctl', *device_set, 'delete', udid)
-    failures << "#{udid}: #{error}" unless status.success?
-    warn "Removed test simulator #{device.fetch('name')} (#{udid})." if status.success?
+    if status.success?
+      warn "Removed test simulator #{device.fetch('name')} (#{udid})."
+      next
+    end
+    # Xcode can remove a worker between the initial lookup and deletion.
+    if !device_set.empty? && error.lines.any? { |line| line.chomp == "Invalid device: #{udid}" }
+      remaining = owned_simulators(state_path, failures, clones_only: true)
+      next if remaining.none? { |_, clone| clone.fetch('udid') == udid }
+    end
+    failures << "#{udid}: #{error}"
   end
   abort("::error::Simulator cleanup failed: #{failures.join('; ')}") unless failures.empty?
   File.delete(state_path)

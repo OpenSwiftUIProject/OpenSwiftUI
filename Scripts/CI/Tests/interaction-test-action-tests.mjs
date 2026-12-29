@@ -413,7 +413,13 @@ if (args[0] === 'simctl') {
     const device = devices.find(device => device.udid === parameters[0] && device.testing === testing);
     if (!device || device.name === 'Unrelated iPhone') process.exit(2);
     if (command === 'delete') {
-      if (process.env.SIMULATOR_DELETE_FAILURE === 'true') process.exit(1);
+      const failure = process.env.SIMULATOR_DELETE_FAILURE;
+      if (failure === 'true') process.exit(1);
+      if (testing && (failure === 'removed-clone' || failure === 'invalid-clone')) {
+        if (failure === 'removed-clone') fs.writeFileSync(statePath, JSON.stringify(devices.filter(item => item !== device)));
+        console.error('Invalid device: ' + device.udid);
+        process.exit(1);
+      }
       devices.splice(devices.indexOf(device), 1);
     } else device.state = 'Shutdown';
     fs.writeFileSync(statePath, JSON.stringify(devices));
@@ -836,6 +842,24 @@ test('simulator cleanup runs after test failure and partial creation failure', a
     assert.equal(result.status, 1);
     if (creationFails) assert.deepEqual(result.commands, []);
     assert.ok(result.remainingSimulators.every(device => device.name === 'Unrelated iPhone'));
+  }
+});
+
+test('simulator cleanup accepts a missing clone only after confirming its removal', async t => {
+  for (const removed of [true, false]) {
+    const result = await runTests(t, {}, {
+      suite: 'UITests', simulatorDeleteFailure: removed ? 'removed-clone' : 'invalid-clone',
+    });
+    assert.equal(result.steps.uitest.outcome, 'success');
+    assert.equal(result.steps['simulator-cleanup'].outcome, removed ? 'success' : 'failure', result.stderr);
+    const state = path.join(result.steps.paths.outputs.root, 'verify-simulator.json');
+    if (removed) {
+      await assert.rejects(fs.access(state), { code: 'ENOENT' });
+      assert.ok(result.remainingSimulators.every(device => device.name === 'Unrelated iPhone'));
+    } else {
+      await fs.access(state);
+      assert.match(result.stderr, /Invalid device:/);
+    }
   }
 });
 
